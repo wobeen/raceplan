@@ -151,6 +151,11 @@
 predict는 다른 무거운 작업(전체 pytest 등) 없이 실행한다. 벽시계 timeout 때문이다. predict는 HEAD가 사전 등록 커밋
 자체일 때만 실행된다(조상이면 거부).
 
+- 예측 커밋 직후 `git ls-tree --name-only <예측 커밋> results/analysis/resolution_rule_holdout_20261202/predict/paths/`의
+  파일 목록이 `protocol_predict.json`의 `paths_sha256` 키와 같은지 확인한다(커밋만으로 경로를 복원할 수 있는지).
+- 결과 보고에서 2차는 `verdict`와 `evidence_for_follow_up`을 함께 쓴다. `confirmed`인데 `evidence_for_follow_up`이
+  거짓이면 "합산 차이만 확인, S3 근거 아님"으로 적는다(출력의 `interpretation` 문장은 두 경우가 같다).
+
 ## 한계
 
 - 1차는 사실상 팽창 A* 한 planner(1.61)와 해상도에 거의 불변인 Hybrid의 시험이다. smoothed는 0.1 m에서 거의 timeout이다.
@@ -178,3 +183,12 @@ predict는 다른 무거운 작업(전체 pytest 등) 없이 실행한다. 벽�
 | P2 주행 전 무결성 실패가 `aborted` 기록을 남기지 않음 | 검증 실패를 `aborted.json`(`stage: verify`)로 기록, 그 출력의 재주행 거부 |
 | P2 family 조건 음성 테스트가 합산 차이까지 무너뜨림 | 합산 차 0.50을 유지하고 한 family만 동률인 합성 행으로 교체 |
 | P3 래스터 상수 출처가 둘 | `fine_grid`가 ③′ rasterizer의 해상도 일치를, `check_pool`이 생성기 지도 0.2 m를 확인 |
+
+### 2차 검토 (`a81de44`, codex): 실행 가능
+
+| 지적 | 조치 |
+|---|---|
+| P1 없음 | — |
+| P2 2차 `interpretation`이 family 조건 미충족 때도 같은 문장 | 판정식은 그대로. 결과 보고에서 `evidence_for_follow_up`을 함께 쓰는 규칙을 실행 절에 고정 |
+| P2 경로 파일의 git 수록은 검증하지 않음 | 예측 커밋 직후 `ls-tree` 목록과 `paths_sha256` 키 대조를 실행 절에 고정 |
+| P3 팽창 A* 단독 정밀도 값 단언 없음 | 테스트에 `inflated_only.precision_reached` 단언 추가 |
