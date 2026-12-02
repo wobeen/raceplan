@@ -56,7 +56,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 11-24 | 출발 lead-in 구제(정책 v2) | 선택 없음 | `LEADIN_RESCUE_DEVELOPMENT.md` |
 | 11-25 | 구제 경로 검증 여유 상향 | 선택 없음, 여유가 도달을 가르지 않음 | `MARGIN_RESCUE_DEVELOPMENT.md` |
 | 11-25 | `leadin_rescue_k3` held-out | 불지지(순증 +2 < 4, 손실 0) | `LEADIN_HOLDOUT.md` |
-| 12-02 | 주행 전 기하량 실패 규칙(조향 스텝 ①, 노출 68 query) | `selected`: LOMO BA 0.902 vs planner 기준 0.645, 규칙은 경로 병목 폭(`bottleneck_w` ≤ 1.36) 중심. held-out 전 | `FAILURE_RULE_DEVELOPMENT.md` |
+| 12-02 | 주행 전 기하량 실패 규칙(조향 스텝 ①, 노출 68 query) | `selected`: LOMO BA 0.902 vs planner 기준 0.645(A*·fallback 139 단위 제외 시 0.882 vs 0.721). 규칙은 경로 국소 여유 지름(`bottleneck_w` = 2×중심선 최소 장애물 거리/차폭 ≤ 1.36) 중심, 통로 폭·환경 난이도 아님. held-out 전 | `FAILURE_RULE_DEVELOPMENT.md` |
 
 공통 관찰(2026-12-02 조향 점검으로 정정):
 

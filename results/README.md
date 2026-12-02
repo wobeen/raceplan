@@ -59,7 +59,7 @@ manifest의 경로와 hash로 원본 일치를 확인한다. 실행이나 리포
 | leadin_rescue_development_20261124 | 정책 v2 첫 개발 비교 360건. 구제 경로 3 query 모두 주행 충돌, 선택 없음 |
 | margin_rescue_development_20261125 | 정책 v2 두 번째 개발 비교 432건(절차 생성 seed 1000–1011). 여유 상향 선택 없음 |
 | leadin_holdout_20261125 | 정책 v2 첫 held-out 288건(seed 2000–2107 소진). leadin_rescue_k3 불지지(순증 +2 < 4) |
-| failure_rule_development_20261202 | 조향 스텝 ①, 노출 68 query 360 단위(새 주행 없음). 주행 전 기하량 규칙 `selected`(LOMO BA 0.902 vs planner 기준 0.645), 규칙은 `bottleneck_w` 중심 |
+| failure_rule_development_20261202 | 조향 스텝 ①, 노출 68 query 360 단위(새 주행 없음). 주행 전 기하량 규칙 `selected`(LOMO BA 0.902 vs planner 기준 0.645). 규칙은 경로 국소 여유 지름 `bottleneck_w` 중심(통로 폭 아님) |
 | recovery_* | 회복 버전별 비교. 기본 CLI와 별도 |
 | obstacle_guard_20261013 | 충돌 감소와 도달 악화 기록 |
 | corridor_width_* / research_* | 과거 통로·비용 후보 연구 |
