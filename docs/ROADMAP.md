@@ -82,7 +82,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 
 ## 결정 대기 (사용자)
 
-1. 연구 방향: 2026-12-02 조향 권고 수용. 스텝 ① 완료(`selected`). 스텝 ② held-out 착수 여부는 사용자 결정 대기.
+1. 연구 방향: 2026-12-02 조향 권고 수용. 스텝 ① 완료(`selected`). 스텝 ② held-out 진행 중(`FAILURE_RULE_HOLDOUT.md`).
 2. 정책 v2와 연구 문서의 main 반영.
 3. `feature/deploy-base`, `feature/seed-maps`의 main 병합, LICENSE 보유자.
 4. 첫 릴리스 진행 여부.
