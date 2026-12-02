@@ -155,6 +155,8 @@ predict는 다른 무거운 작업(전체 pytest 등) 없이 실행한다. 벽�
 
 - 예측 커밋 직후 `git ls-tree --name-only <예측 커밋> results/analysis/resolution_rule_holdout_20261202/predict/paths/`의
   파일 목록이 `protocol_predict.json`의 `paths_sha256` 키와 같은지 확인한다(커밋만으로 경로를 복원할 수 있는지).
+  (결과 후 주: `paths/`에 하위 폴더가 없어 비재귀 목록으로 충분했고 48개 파일 이름이 키와 일치했다. 다음 runner는
+  `git ls-tree -r --name-only`를 쓴다.)
 - 결과 보고에서 2차는 `verdict`와 `evidence_for_follow_up`을 함께 쓴다. `confirmed`인데 `evidence_for_follow_up`이
   거짓이면 "합산 차이만 확인, S3 근거 아님"으로 적는다(출력의 `interpretation` 문장은 두 경우가 같다).
 
