@@ -157,3 +157,56 @@ distance로 heuristic을 바꾸는 연구가 이미 있으므로, 조건 변수�
 - Integrated Planning and Tracking Evaluation: https://doi.org/10.1109/ISCAIT69154.2026.11477394
 - Continuous-Curvature Planning and Control: https://arxiv.org/abs/2405.06290
 - Adaptive Voronoi Corridor Hybrid A*: https://doi.org/10.1109/ISCER70245.2026.11681029
+
+## 8. 2026-12-02 갱신: 조향 스텝 ①·② 이후 위치와 주장 범위
+
+> 아래 문헌은 조향 점검(`fable-steward`)이 웹 검색으로 찾았다. 대부분 초록이나 검색 요약만 확인했고,
+> 체계적 조사는 아니다. 신규성 주장 전에 본문 확인이 필요하다.
+
+### 8.1 추가 선행
+
+| 문헌 | 관련 | RacePlan과의 차이 |
+|---|---|---|
+| [arXiv:2611.24800](https://arxiv.org/abs/2611.24800) | Ackermann 차량에서 planner 2종 × controller 3종 full-factorial 비교. "고정 controller로 planner 비교"를 기존 범주로 명시 | 경로 1개·60회. held-out 지도, 난이도 정규화, 충돌 계층화 없음 |
+| [ROSNavBench](https://www.mdpi.com/2218-6581/15/10/186) | planner–controller 쌍 자동 순위 | 차량 정규화 난이도와 미사용 지도에서의 규칙 검증 없음 |
+| [BARN, arXiv:2008.13315](https://arxiv.org/abs/2008.13315) | 경로상 최근접 장애물 거리 같은 지표로 환경 난이도를 정렬·예측 | "여유 = 난이도"는 선행이다. planner별 폐루프 도달과 고정 임계 검증은 없음 |
+| [arXiv:2611.06453](https://arxiv.org/abs/2611.06453) | 통로 폭 같은 측정 축 위에서 agent별 실패 경계 추정 | agent 전체 평가. planner 분리, 경로 기하 규칙의 고정 검증 없음 |
+| [arXiv:2611.37054](https://arxiv.org/abs/2611.37054) | 추종 오차를 고려한 좁은 수로 계획(제목·요약만) | 미확인 |
+| [Nav2 inflation layer](https://docs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/costmap_2d/costmap_plugins/inflation), [nav2 #4314](https://github.com/ros-navigation/navigation2/issues/4314) | inscribed radius 기반 팽창 관행, Hybrid A*가 팽창 설정에 크게 좌우됨 | 스텝 ①·②의 규칙(중심선 여유 ≥ W/2 + 추종 여유)은 이 관행과 같은 내용이다 |
+
+### 8.2 RacePlan 결과 요약
+
+- 스텝 ①(노출 68 query)에서 주행 전 경로 기하량 규칙을 골랐다. 규칙은 사실상 `bottleneck_w` = 2 × 중심선 최소 장애물
+  거리 / W ≤ 1.364이면 미도달이다.
+- 스텝 ②에서 그 규칙을 고정하고 처음 보는 24개 지도에서 검증했다. 지도는 같은 생성기에서 만들었다.
+  - 본 planner BA는 0.967이고, planner 이름 기준은 0.765였다.
+  - 팽창 A*(계획 전용, 0.29 m)의 도달 예측 정밀도는 0.976이었다.
+- 11월 연구들의 기준인 팽창 없는 A* 경로는 중심선 여유가 0.10 m로 W/2보다 작다. 그래서 그 "A* 대비" 개선 수치는
+  차체가 기하적으로 겹치는 기준 대비 값이다.
+
+### 8.3 주장 범위 (고정)
+
+쓸 수 있는 주장:
+
+- 고정 controller·차량 1종·생성기 3 family에서, 계획 경로의 차폭 정규화 국소 여유 임계(약 W/2 + 0.056 m)가
+  폐루프 도달을 planner 이름보다 잘 예측했다. 이 임계는 미사용 지도에서 고정 검증됐다.
+- 절차: 예측을 주행 전에 커밋하고, 예측한 경로를 replay로 주행해 검증했다. 사전 등록 → 독립 검토 → 1회 실행.
+- 음성 기록: 팽창 없는 A* 기준에서 나온 개선 주장(lead-in 구제 계열 등)은 약한 기준 대비였다.
+
+쓸 수 없는 주장:
+
+- "팽창 A*가 Hybrid A*보다 낫다". 이 Hybrid A*는 여유 0으로 계획했고, 팽창 반경은 임계를 알고 골랐으며, 이것은
+  등록한 질문이 아니었다.
+- "환경 난이도 지표". `bottleneck_w`는 경로 수준이고, 스텝 ② 지도에서 환경 지표 `query_maximin_w`는 거의 변하지 않았다.
+- "새 실패 기제". 내용은 inflation 관행과 같다. 새로운 것은 차폭 단위 임계의 정량화와 고정 검증 절차다.
+- 다른 지도 분포, 다른 차량·추종기로의 일반화. 이것은 스텝 ③′(통로 폭 통제 분포)에서 일부를 시험한다.
+
+### 8.4 3장 질문의 현재 상태
+
+| 결합 요소 | 상태 |
+|---|---|
+| 동일 tracker로 planner 효과 분리 | 유지 |
+| 병목 폭/차량 폭 등 명시적 측정 | 경로 수준 여유는 달성. 환경 수준 지표는 미검증(③′에서 통로 폭을 통제) |
+| path geometry ↔ closed-loop failure 연결 | 스텝 ①·②로 달성 |
+| validation 규칙을 held-out에 고정 적용 | 스텝 ②로 첫 달성 |
+| 조건부 선택 규칙으로 안전성 개선 | 같은 분포에서는 팽창 A*가 46/47이라 개선 여지가 거의 없음(스텝 ③ 보류) |

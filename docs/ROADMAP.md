@@ -50,11 +50,11 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 시기 | 주제 | 결론 | 문서 |
 |---|---|---|---|
 | 10월 | clearance A*, 통로 폭, 회복 v1–v4, guard·접근 감속 | 성공률 개선 근거 없음, 연구 보관 | `RESEARCH_CYCLE_20261013.md`, `RECOVERY_20261013.md` |
-| 11-03 | 방향-state A* | held-out에서 일반 개선 근거 부족 | `TURN_AWARE_HOLDOUT.md` |
+| 11-03 | 방향-state A* | held-out에서 일반 개선 근거 부족 (기준: 팽창 없는 A*, 중심선 여유 0.10 m) | `TURN_AWARE_HOLDOUT.md` |
 | 11-05 | 급회전 제곱 비용 | validation 도달률 회귀, 선택 없음 | `SHARP_TURN_DEVELOPMENT_20261105.md` |
-| 11-23 | A* 경로 후처리(clearance·곡률 평활화) | held-out 사전 판정 통과, query 단위로는 A* 실패 11개 중 5개 복구, 승격 기준 미달 | `SMOOTHING_HOLDOUT.md` |
+| 11-23 | A* 경로 후처리(clearance·곡률 평활화) | held-out 사전 판정 통과, query 단위로는 A* 실패 11개 중 5개 복구, 승격 기준 미달 (기준: 팽창 없는 A*, 여유 0.10 m로 차체가 겹치는 경로) | `SMOOTHING_HOLDOUT.md` |
 | 11-24 | 출발 lead-in 구제(정책 v2) | 선택 없음 | `LEADIN_RESCUE_DEVELOPMENT.md` |
-| 11-25 | 구제 경로 검증 여유 상향 | 선택 없음, 여유가 도달을 가르지 않음 | `MARGIN_RESCUE_DEVELOPMENT.md` |
+| 11-25 | 구제 경로 검증 여유 상향 | 선택 없음, 검증 footprint 여유가 도달을 가르지 않음(스텝 ①·②의 중심선 여유 임계와는 긴장 관계, 미해명) | `MARGIN_RESCUE_DEVELOPMENT.md` |
 | 11-25 | `leadin_rescue_k3` held-out | 불지지(순증 +2 < 4, 손실 0) | `LEADIN_HOLDOUT.md` |
 | 12-02 | 주행 전 기하량 실패 규칙(조향 스텝 ①, 노출 68 query) | `selected`: LOMO BA 0.902 vs planner 기준 0.645(A*·fallback 139 단위 제외 시 0.882 vs 0.721). 규칙은 경로 국소 여유 지름(`bottleneck_w` = 2×중심선 최소 장애물 거리/차폭 ≤ 1.36) 중심, 통로 폭·환경 난이도 아님. held-out 전 | `FAILURE_RULE_DEVELOPMENT.md` |
 | 12-02 | 실패 규칙 held-out(조향 스텝 ②, 신규 24 지도·47 query) | (a) `supported`: 본 planner BA 0.967 vs 기준 0.765(+0.20), bootstrap 하한 0.925. (b) 팽창 A* 도달 예측 정밀도 0.976 `confirmed`. 서술: 팽창 A* 46/47 도달(Hybrid 16/45, smoothed 30/47) | `FAILURE_RULE_HOLDOUT.md` |
