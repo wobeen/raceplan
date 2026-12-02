@@ -134,16 +134,26 @@ def test_lower_side_bootstrap_alone_can_fail_and_short_bands_are_undecidable():
     assert runner.decide(rows, BANDS_OK | {'mid': 11}, clusters_of(rows))['verdict'] == 'undecidable'
 
 
-@pytest.mark.parametrize('control_reached, key', [
-    (8, 'refuted_corridor'), (2, 'refuted_clearance'), (None, 'refuted_ambiguous')])
-def test_refuted_interpretation_uses_the_wide_band_control(control_reached, key):
-    upper = [unit(f'u{i}', 'astar_inflated', i < 4, True, 1.61) for i in range(8)]
+@pytest.mark.parametrize('mid_reached, control_reached, key', [
+    (4, 8, 'refuted_corridor'), (4, 2, 'refuted_clearance'), (4, None, 'refuted_ambiguous'),
+    (6, 7, 'refuted_ambiguous')])   # 0.75 vs 0.875: one unit apart is not a corridor effect
+def test_refuted_interpretation_uses_the_wide_band_control(mid_reached, control_reached, key):
+    upper = [unit(f'u{i}', 'astar_inflated', i < mid_reached, True, 1.61) for i in range(8)]
     control = ([] if control_reached is None else
                [unit(f'w{i}', 'astar_inflated', i < control_reached, True, 1.61, band='wide')
                 for i in range(8)])
     decision = runner.decide(upper + control, BANDS_OK, clusters_of(upper + control))
-    assert decision['upper_side']['verdict'] == 'refuted'
+    assert decision['upper_side']['verdict'] == 'refuted' == decision['upper_verdict']
     assert decision['upper_side']['interpretation'] == runner.INTERPRETATION[key]
+
+
+def test_refuted_control_needs_four_maps():
+    upper = [unit(f'u{i}', 'astar_inflated', i < 4, True, 1.61) for i in range(8)]
+    control = [dict(unit(f'w{i}', 'astar_inflated', True, True, 1.61, band='wide'), map_id=f'w{i % 3}')
+               for i in range(8)]
+    cluster = clusters_of(upper) | {f'w{i}': f'w{i}' for i in range(3)}
+    decision = runner.decide(upper + control, BANDS_OK, cluster)
+    assert decision['upper_side']['interpretation'] == runner.INTERPRETATION['refuted_ambiguous']
 
 
 def test_upper_threshold_is_the_frozen_rule_split():
@@ -161,11 +171,32 @@ def test_bootstrap_rate_lower_is_seeded_and_clustered():
 
 def test_describe_marks_untested_holds_and_breaks():
     rows = [unit(f'm{i}', 'hybrid_astar', True, False, 1.2, band='narrow') for i in range(10)]
-    described = runner.describe(rows, [], {f'm{i}': 'narrow' for i in range(10)})
+    rows += [unit(f'w{i}', 'hybrid_astar', False, False, 1.2, band='wide') for i in range(10)]
+    band_of_case = {f'm{i}': 'narrow' for i in range(10)} | {f'w{i}': 'wide' for i in range(10)}
+    described = runner.describe(rows, [], band_of_case)
     assert described['bands']['narrow']['rule_status'] == 'breaks'
+    assert described['bands']['wide']['rule_status'] == 'holds'
     assert described['bands']['mid']['rule_status'] == 'untested'
     assert described['bands']['narrow']['planners']['hybrid_astar'] == {
         'queries': 10, 'planned': 10, 'reached': 10}
+
+
+def test_build_pool_fills_band_quotas_skips_duplicates_and_stops(monkeypatch):
+    from raceplan.common import OccupancyGrid, Pose2D
+
+    def fake_generate(seed):
+        rng = np.random.default_rng(seed if seed != 2190 else 2186)   # 2190 duplicates 2186
+        occupied = rng.random(runner.SHAPE) < 0.3
+        occupied[:, :12] = False
+        pair = (Pose2D(0.5, 0.5 + 0.1 * (seed % 7), 0.0), Pose2D(0.9, 3.0, 0.0))
+        return runner.band_of(seed)[0], OccupancyGrid(occupied, runner.RESOLUTION), [pair], {}
+
+    monkeypatch.setattr(runner, 'generate', fake_generate)
+    kept, report, skipped, last = runner.build_pool(range(2186, 2300), ({}, set()), per_band=2)
+    bands = [band for band, *_ in kept.values()]
+    assert sorted(bands) == ['mid', 'mid', 'narrow', 'narrow', 'wide', 'wide']
+    assert [row['seed'] for row in skipped] == [2190]
+    assert last == max(kept) and 2190 not in kept
 
 
 def test_inflated_astar_cannot_plan_the_narrow_gap_but_plans_the_mid_gap():

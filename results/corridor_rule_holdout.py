@@ -66,6 +66,8 @@ MIN_UPPER_PRECISION = 0.80
 RULE_THRESHOLD = step2.frozen_rule()['threshold']   # root split of the frozen rule (bottleneck_w)
 LOWER_BANDS = ('mid', 'wide')           # environments >= 1.36 W, like step 2; narrow is reported only
 MIN_CONTROL_UNITS = 8
+MIN_CONTROL_MAPS = 4
+MIN_CONTROL_GAP = 0.25                  # wide control reached share minus mid precision
 MIN_BAND_STATUS_UNITS = 8
 OVERLAP_THRESHOLD = 1.0                 # bottleneck_w >= 1: centreline keeps W/2, no geometric overlap
 TOLERANCE = 1e-9
@@ -84,8 +86,11 @@ DECISION_RULE = (
     'its threshold; low-curvature exception units are reported separately). Untested if fewer '
     f'than {MIN_UPPER_PREDICTED} units or fewer than {MIN_UPPER_MAPS} maps; confirmed iff precision '
     f'>= {MIN_UPPER_PRECISION} (tolerance {TOLERANCE}); otherwise refuted. The refuted '
-    'interpretation depends on the wide-band control (units with bottleneck_w above the threshold '
-    f'in the wide band; at least {MIN_CONTROL_UNITS} units, reached share >= {MIN_UPPER_PRECISION}).'
+    'interpretation uses the wide-band control (units with bottleneck_w above the threshold in '
+    f'the wide band, at least {MIN_CONTROL_UNITS} units on {MIN_CONTROL_MAPS} maps): corridor if '
+    f'its reached share >= {MIN_UPPER_PRECISION} and exceeds the mid precision by >= '
+    f'{MIN_CONTROL_GAP}; clearance if its share < {MIN_UPPER_PRECISION} and exceeds the mid '
+    f'precision by < {MIN_CONTROL_GAP}; ambiguous otherwise. Both (a) and (b) verdicts are reported.'
 )
 FOLLOW_UP = {
     'supported': 'record; next direction needs a steering check and user approval',
@@ -420,14 +425,19 @@ def decide(rows, band_queries, cluster_of):
         upper_verdict = 'refuted'
     control = [r for r in labelled if r['band'] == 'wide' and r['bottleneck_w'] > RULE_THRESHOLD]
     control_rate = float(np.mean([r['reached'] for r in control])) if control else None
+    control_maps = len({r['map_id'] for r in control})
     if upper_verdict != 'refuted':
         upper_interpretation = INTERPRETATION[upper_verdict]
-    elif len(control) < MIN_CONTROL_UNITS:
+    elif len(control) < MIN_CONTROL_UNITS or control_maps < MIN_CONTROL_MAPS:
         upper_interpretation = INTERPRETATION['refuted_ambiguous']
-    elif control_rate >= MIN_UPPER_PRECISION - TOLERANCE:
+    elif (control_rate >= MIN_UPPER_PRECISION - TOLERANCE
+          and control_rate - precision >= MIN_CONTROL_GAP - TOLERANCE):
         upper_interpretation = INTERPRETATION['refuted_corridor']
-    else:
+    elif (control_rate < MIN_UPPER_PRECISION - TOLERANCE
+          and control_rate - precision < MIN_CONTROL_GAP - TOLERANCE):
         upper_interpretation = INTERPRETATION['refuted_clearance']
+    else:
+        upper_interpretation = INTERPRETATION['refuted_ambiguous']
     mid_below = [r for r in seen if r['band'] == 'mid' and r['bottleneck_w'] >= OVERLAP_THRESHOLD
                  and not r['rule_predicts_reached']]
     below_by_band = {}
@@ -453,7 +463,8 @@ def decide(rows, band_queries, cluster_of):
                            'by_planner': dict(Counter(r['planner'] for r in upper)),
                            'precision_reached': precision, 'verdict': upper_verdict,
                            'interpretation': upper_interpretation,
-                           'wide_band_control': {'units': len(control), 'reached_share': control_rate},
+                           'wide_band_control': {'units': len(control), 'maps': control_maps,
+                                                 'reached_share': control_rate},
                            'per_map_reached': {m: [r['reached'] for r in upper if r['map_id'] == m]
                                                for m in sorted(upper_maps)},
                            'low_curvature_exception_units': {
@@ -462,7 +473,7 @@ def decide(rows, band_queries, cluster_of):
                            'mid_band_below_threshold_seen': {
                                'units': len(mid_below),
                                'failed': sum(not r['reached'] for r in mid_below)}},
-            'verdict': verdict, 'follow_up': FOLLOW_UP[verdict],
+            'verdict': verdict, 'upper_verdict': upper_verdict, 'follow_up': FOLLOW_UP[verdict],
             'descriptive_seen_balanced_accuracy': {
                 'units': len(seen),
                 'rule': ba([r['rule_predicts_reached'] for r in seen]),
