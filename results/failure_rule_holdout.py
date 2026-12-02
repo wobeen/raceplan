@@ -27,11 +27,12 @@ import numpy as np
 from PIL import Image
 import yaml
 
-from raceplan.common import Pose2D, load_occupancy_map, load_scenario
+from raceplan.common import OccupancyGrid, Pose2D, load_occupancy_map, load_scenario
 from raceplan.defaults import baseline_hybrid_astar, baseline_vehicle
 from raceplan.metrics import Clearance
 from raceplan.planners import AStarPlanner
 from raceplan.planners.custom import load_custom_planner
+from raceplan.planners.execution import plan_once
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -82,10 +83,10 @@ DECISION_RULE = (
     'raw A* path of the same query (A* itself and post-processor fallbacks are reported only). '
     'Label reached iff >= 2 of 3 seeds reached. (a) Seen planners (hybrid_astar, '
     'smoothed_low_clearance): undecidable if either class has fewer than '
-    f'{MIN_CLASS_UNITS} seen primary units; supported iff the frozen rule balanced accuracy on all '
-    f'primary units >= {MIN_BALANCED_ACCURACY} (tolerance {TOLERANCE}), the 2.5th percentile of '
+    f'{MIN_CLASS_UNITS} seen primary units; supported iff on seen primary units the frozen rule '
+    f'balanced accuracy >= {MIN_BALANCED_ACCURACY} (tolerance {TOLERANCE}), the 2.5th percentile of '
     f'{BOOTSTRAP_RESAMPLES} map-cluster bootstrap resamples (seed {BOOTSTRAP_SEED}) of that balanced '
-    f'accuracy > {MIN_BOOTSTRAP_LOWER} (strict, no tolerance), and on seen primary units the rule '
+    f'accuracy > {MIN_BOOTSTRAP_LOWER} (strict, no tolerance), and the rule '
     f'balanced accuracy exceeds the frozen planner-name baseline by >= {MIN_MARGIN_OVER_BASELINE} '
     f'(tolerance {TOLERANCE}); otherwise not_supported. (b) Unseen planner astar_inflated: '
     f'untested if fewer than {MIN_UNSEEN_PREDICTED} of its primary units are predicted reached; '
@@ -108,10 +109,12 @@ INTERPRETATION = {
     ('supported', 'untested'): 'supported for seen planners; unseen-planner generalisation untested',
     'not_supported': 'the frozen rule does not beat planner identity (which already encodes each '
                      "planner's validation gate and fallback) by 0.10 on seen planners, or its "
-                     'held-out balanced accuracy is too low; part (b) is descriptive only',
+                     'seen-planner held-out balanced accuracy or bootstrap bound is too low; '
+                     'part (b) is descriptive only',
     'undecidable': 'too few seen primary units of one class; part (b) is descriptive only',
 }
-PREDICTION_FILES = ('predictions.csv', 'queries.csv', 'novelty.json', 'protocol_predict.json')
+PREDICTION_FILES = ('predictions.csv', 'queries.csv', 'novelty.json', 'protocol_predict.json',
+                    'run_start.json')
 COMMITTED = ROOT / 'results/analysis/failure_rule_holdout_20261202/predict'
 
 
@@ -229,13 +232,19 @@ def planners():
             SMOOTHED: load_custom_planner(f'{BASE_PLUGIN}:SmoothedLowClearance')[0]}
 
 
-def plan_case(scenario: Path, instances):
-    """One plan per planner on the physical map, recorded for replay."""
+def plan_case(scenario: Path):
+    """One plan per planner on the physical map, recorded for replay.
+
+    Fresh planner instances per query and ``plan_once`` exactly as ``experiment`` calls it:
+    a custom planner's exception or contract violation becomes a planning_error record.
+    """
     loaded = load_scenario(scenario)
     grid = load_occupancy_map(loaded.map_path).grid
     plans = {}
-    for name, planner in instances.items():
-        result = planner.plan(grid, loaded.start, loaded.goal, timeout_s=loaded.timeout_s)
+    for name, planner in planners().items():
+        planning_grid = OccupancyGrid(grid.occupied, grid.resolution, grid.origin_x, grid.origin_y)
+        result = plan_once(planner, planning_grid, loaded.start, loaded.goal,
+                           timeout_s=loaded.timeout_s, is_custom=name in (INFLATED, SMOOTHED)).result
         plans[name] = {
             'status': result.status.value,
             'poses': [[p.x, p.y, p.yaw] for p in result.path.poses] if result.path else [],
@@ -249,6 +258,31 @@ def plan_case(scenario: Path, instances):
 def same_xy(first, second) -> bool:
     return len(first) == len(second) and all(a[0] == b[0] and a[1] == b[1]
                                              for a, b in zip(first, second))
+
+
+def case_rows(scenario: Path, record, loaded, grid, tree, baseline):
+    """Prediction rows and the query row for one case (shared by predict and drive)."""
+    case = case_name(scenario)
+    map_id = previous.digest(Path(loaded.map_path).with_suffix('.pgm'))
+    rows = prediction_rows(case, record, loaded, grid, map_id, tree, baseline)
+    return rows, {'case': case, 'map_id': map_id, 'family': scenario.parent.name.split('_', 1)[1],
+                  'query_maximin_w': rows[0]['query_maximin_w']}
+
+
+def recompute_predictions(output: Path):
+    """Re-derive every prediction from the committed paths and inputs (no planning)."""
+    tree, baseline = frozen_rule(), frozen_baseline()
+    expected = []
+    for query in previous.read_csv(output / 'queries.csv'):
+        seed_folder, name = query['case'].split('__')
+        scenario = output / 'inputs' / seed_folder / f'{name}.yaml'
+        record = json.loads((output / 'paths' / f"{query['case']}.json").read_text(encoding='utf-8'))
+        loaded = load_scenario(scenario)
+        rows, _ = case_rows(scenario, record, loaded, load_occupancy_map(loaded.map_path).grid,
+                            tree, baseline)
+        expected += [{k: str(v) for k, v in row.items()} for row in rows]
+    if expected != previous.read_csv(output / 'predictions.csv'):
+        raise ValueError('predictions.csv does not match the frozen rule on the committed paths')
 
 
 def prediction_rows(case: str, record, loaded, grid, map_id: str, tree, baseline):
@@ -295,19 +329,14 @@ def predict(output: Path, prereg_commit: str, pool_seeds=POOL_SEEDS, per_family=
             'scanned_seeds': [min(pool_seeds), last]})
         scenarios, unavailable = write_inputs(output / 'inputs', pool)
         stage = 'plan'
-        instances = planners()
         rows, queries = [], []
         (output / 'paths').mkdir()
         for scenario in scenarios:
-            case = case_name(scenario)
-            record, loaded, grid = plan_case(scenario, instances)
-            previous.write_json(output / 'paths' / f'{case}.json', record)
-            map_id = previous.digest(Path(loaded.map_path).with_suffix('.pgm'))
-            local = prediction_rows(case, record, loaded, grid, map_id, tree, baseline)
+            record, loaded, grid = plan_case(scenario)
+            previous.write_json(output / 'paths' / f'{case_name(scenario)}.json', record)
+            local, query = case_rows(scenario, record, loaded, grid, tree, baseline)
             rows += local
-            queries.append({'case': case, 'map_id': map_id,
-                            'family': scenario.parent.name.split('_', 1)[1],
-                            'query_maximin_w': local[0]['query_maximin_w']})
+            queries.append(query)
         previous.write_csv(output / 'predictions.csv', rows)
         previous.write_csv(output / 'queries.csv', queries)
         protocol = {
@@ -376,6 +405,7 @@ def verify_committed_predictions(output: Path, committed: Path, predictions_comm
         raise ValueError('source files differ from the predict phase')
     if protocol['decision_rule'] != DECISION_RULE or protocol['prereg_commit'] != prereg_commit:
         raise ValueError('decision rule or pre-registration commit differs from the predict phase')
+    recompute_predictions(output)
     return protocol
 
 
@@ -455,16 +485,16 @@ def decide(rows):
     counts = {'reached': int(y_seen.sum()), 'not_reached': int((~y_seen).sum())}
     rule_ba_all = ba(y_all, rule_all)
     rule_ba_seen, base_ba_seen = ba(y_seen, rule_seen), ba(y_seen, base_seen)
-    lower, dropped = (bootstrap_lower(y_all, rule_all, [r['map_id'] for r in primary])
-                      if y_all.any() and not y_all.all() else (None, 0))
+    lower, dropped = (bootstrap_lower(y_seen, rule_seen, [r['map_id'] for r in seen])
+                      if y_seen.any() and not y_seen.all() else (None, 0))
     unmet = []
     if min(counts.values()) < MIN_CLASS_UNITS:
         verdict, unmet = 'undecidable', [f'seen class units >= {MIN_CLASS_UNITS}']
     else:
-        if not rule_ba_all >= MIN_BALANCED_ACCURACY - TOLERANCE:
-            unmet.append(f'rule balanced accuracy >= {MIN_BALANCED_ACCURACY}')
+        if not rule_ba_seen >= MIN_BALANCED_ACCURACY - TOLERANCE:
+            unmet.append(f'seen rule balanced accuracy >= {MIN_BALANCED_ACCURACY}')
         if lower is None or not lower > MIN_BOOTSTRAP_LOWER:
-            unmet.append(f'bootstrap 2.5th percentile > {MIN_BOOTSTRAP_LOWER}')
+            unmet.append(f'seen bootstrap 2.5th percentile > {MIN_BOOTSTRAP_LOWER}')
         if not rule_ba_seen - base_ba_seen >= MIN_MARGIN_OVER_BASELINE - TOLERANCE:
             unmet.append(f'seen margin over baseline >= {MIN_MARGIN_OVER_BASELINE}')
         verdict = 'not_supported' if unmet else 'supported'

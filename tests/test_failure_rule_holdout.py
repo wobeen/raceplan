@@ -121,7 +121,8 @@ def test_unseen_planner_cannot_move_the_seen_margin():
     extra = [unit(f'm{i}', 'astar_inflated', i % 2 == 0, True, base=True) for i in range(20)]
     with_unseen = runner.decide(seen_rows() + extra)
     alone = runner.decide(seen_rows())
-    assert with_unseen['seen_margin'] == alone['seen_margin']
+    for key in ('seen_margin', 'rule_balanced_accuracy_seen', 'bootstrap_lower', 'verdict'):
+        assert with_unseen[key] == alone[key]
     assert with_unseen['unseen_planner'] == {'units': 20, 'predicted_reached': 20,
                                              'precision_reached': 0.5, 'verdict': 'refuted'}
     assert with_unseen['interpretation'] == runner.INTERPRETATION['supported', 'refuted']
@@ -179,6 +180,50 @@ def test_committed_predictions_must_be_tracked(tmp_path):
         runner.committed_in_git(folder, 'HEAD')
 
 
+def test_committed_predictions_must_be_unchanged_since_the_predictions_commit(tmp_path, monkeypatch):
+    import subprocess
+    repo = tmp_path / 'repo'
+    folder = repo / 'predict'
+    folder.mkdir(parents=True)
+    for name in runner.PREDICTION_FILES:
+        (folder / name).write_text(name, encoding='utf-8')
+    git = ['git', '-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'core.autocrlf=false']
+    subprocess.run(git + ['init', '-q'], cwd=repo, check=True)
+    subprocess.run(git + ['add', '.'], cwd=repo, check=True)
+    subprocess.run(git + ['commit', '-qm', 'predictions'], cwd=repo, check=True)
+    commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=repo, check=True,
+                            capture_output=True, text=True).stdout.strip()
+    monkeypatch.setattr(runner, 'ROOT', repo)
+    runner.committed_in_git(folder, commit)
+    (folder / 'queries.csv').write_text('edited', encoding='utf-8')
+    subprocess.run(git + ['commit', '-qam', 'edit'], cwd=repo, check=True)
+    with pytest.raises(ValueError, match='changed after'):
+        runner.committed_in_git(folder, commit)
+
+
+def test_primary_excludes_paths_identical_to_astar_and_inflated_paths_predict_reached():
+    grid = corridor(5)
+    start, goal = Pose2D(1.1, 1.7, 0.0), Pose2D(9.3, 1.7, 0.0)
+    instances = runner.planners()
+    plans = {}
+    for name in runner.PLANNERS:
+        result = (instances[runner.ASTAR] if name == runner.SMOOTHED else instances[name]).plan(
+            grid, start, goal, timeout_s=2.0)
+        plans[name] = {'status': result.status.value,
+                       'poses': [[p.x, p.y, p.yaw] for p in result.path.poses] if result.path else []}
+
+    class Loaded:
+        pass
+    loaded = Loaded()
+    loaded.start, loaded.goal = start, goal
+    rows = {r['planner']: r for r in runner.prediction_rows(
+        'c', {'plans': plans}, loaded, grid, 'm', runner.frozen_rule(), runner.frozen_baseline())}
+    assert rows['astar']['primary'] is False and rows['smoothed_low_clearance']['primary'] is False
+    inflated = rows['astar_inflated']
+    assert inflated['primary'] is True and inflated['bottleneck_w'] >= 1.82
+    assert inflated['rule_predicts_reached'] is True and inflated['baseline_predicts_reached'] is True
+
+
 def test_predict_then_drive_on_a_smoke_seed(tmp_path, monkeypatch):
     head = runner.previous.git('rev-parse', 'HEAD')
     state = {'run_commit': head, 'tracked_tree_dirty': False, 'prereg_commit': head}
@@ -217,6 +262,25 @@ def test_predict_then_drive_on_a_smoke_seed(tmp_path, monkeypatch):
     parent = runner.previous.git('rev-parse', 'HEAD~1')
     refused('ancestor', lambda: state.update(prereg_commit=parent),
             lambda: state.update(prereg_commit=head))
+    rule = runner.DECISION_RULE
+    refused('decision rule', lambda: monkeypatch.setattr(runner, 'DECISION_RULE', rule + ' '),
+            lambda: monkeypatch.setattr(runner, 'DECISION_RULE', rule))
+    sources = runner.source_files
+    refused('source files', lambda: monkeypatch.setattr(
+        runner, 'source_files', lambda: sources() + [ROOT / 'pyproject.toml']),
+        lambda: monkeypatch.setattr(runner, 'source_files', sources))
+    # a consistent edit of raw and committed predictions still fails the recomputation
+    raw = (output / 'predictions.csv').read_text(encoding='utf-8')
+    flipped = raw.replace('True', 'Frue', 1).replace('False', 'True', 1).replace('Frue', 'False', 1)
+
+    def flip():
+        for target in (output, committed):
+            (target / 'predictions.csv').write_text(flipped, encoding='utf-8')
+
+    def unflip():
+        for target in (output, committed):
+            (target / 'predictions.csv').write_text(raw, encoding='utf-8')
+    refused('frozen rule', flip, unflip)
 
     decision = runner.drive(output, 'HEAD', 'HEAD', committed)
     assert decision['verdict'] == 'undecidable'
