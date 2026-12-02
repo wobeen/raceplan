@@ -248,7 +248,8 @@ def test_inputs_must_be_tracked_files():
         runner.check_tracked(['results/analysis/no_such_run/drive/labelled.csv'])
 
 
-def test_run_end_to_end_on_synthetic_sources(tmp_path, monkeypatch):
+@pytest.mark.parametrize('evidence', [True, False])
+def test_run_end_to_end_on_synthetic_sources(tmp_path, monkeypatch, evidence):
     sources = synthetic_sources(tmp_path)
     head = 'a' * 40
     monkeypatch.setattr(runner.previous, 'repository_state',
@@ -257,15 +258,17 @@ def test_run_end_to_end_on_synthetic_sources(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, 'ROOT', tmp_path)
     monkeypatch.setattr(runner, 'source_files', lambda: [])
     (tmp_path / 'uv.lock').write_text('lock', encoding='utf-8')
-    original = runner.load_units
-    monkeypatch.setattr(runner, 'load_units', lambda s: original(s, root=tmp_path))
+    original_load, original_decide = runner.load_units, runner.decide
+    monkeypatch.setattr(runner, 'load_units', lambda s: original_load(s, root=tmp_path))
+    # the synthetic sources have no s2 maps; force the evidence flag to check that models.json follows it
+    monkeypatch.setattr(runner, 'decide', lambda *a: original_decide(*a) | {'evidence_for_holdout': evidence})
     output = tmp_path / 'out'
     decision = runner.run(output, 'HEAD', sources)
     assert decision['counts']['failed'] == 8 and decision['verdict'] in ('selected', 'not_selected')
     for name in ('run_start.json', 'protocol_start.json', 'protocol.json', 'decision.json', 'models.json', 'units.csv'):
         assert (output / name).exists()
     models = json.loads((output / 'models.json').read_text(encoding='utf-8'))
-    assert models['frozen'] is decision['evidence_for_holdout']
+    assert models['frozen'] is evidence
     assert 'contact' in models['candidate']['standardized_coefficients']
     with pytest.raises(ValueError, match='already exists'):
         runner.run(output, 'HEAD', sources)

@@ -20,7 +20,7 @@
 ## 질문
 
 팽창 A* 경로의 폐루프 도달을 예측할 때, 기준 모형(점 여유 `bottleneck_w`, 곡률 `curvature_ratio`, 우회도 `detour`,
-family, 해상도)에 footprint 접촉 표시(`min_clearance_w` = 0)를 더하면 지도 단위 제외 검증의 Brier 점수가 0.02 이상
+family, 해상도)에 footprint 접촉 표시(`min_clearance_w` = 0)를 더하면 지도 cluster 단위 제외 검증의 Brier 점수가 0.02 이상
 낮아지는가.
 
 ### 예상 (미리 공개)
@@ -82,11 +82,17 @@ family, 해상도)에 footprint 접촉 표시(`min_clearance_w` = 0)를 더하�
 | gain ≥ 0.02 (허용오차 1e-9) | `selected` |
 | 그 밖 | `not_selected` |
 | 실행 중 예외, 입력 수 불일치, 경로 파일 비추적 | `aborted`(출력 폴더에 `aborted.json`) |
+
+`decision.json`이 있으면 그 판정이 유효하다. 판정 뒤 `models` 단계에서 예외가 나 `aborted.json`도 남으면, 고정 모형이 없다고
+기록하고 재실행하지 않는다(`selected` + 근거 참이어도 S3-H는 그 사실을 안고 별도 결정).
+
+| 조건 | 판정 |
+|---|---|
 | `labelled.csv`·`queries.csv` 비추적, 트리 수정, HEAD ≠ 사전 등록 커밋 | 실행 전 거부(출력 없음) |
 
 예상 규모(위 단위와 라벨 절)로는 `untested` 조건에 걸리지 않는다. 판정은 `selected` 또는 `not_selected`로 갈린다.
 
-S3-H 근거 조건(사전 고정): `selected`이고, 같은 LOMO 예측으로 S2 지도만 계산한 gain(`confirmation_gain`, 재적합 없음)도
+S3-H 근거 조건(사전 고정): `selected`이고, 같은 cluster 제외 예측으로 S2 지도만 계산한 gain(`confirmation_gain`, 재적합 없음)도
 0.02 이상일 때만 `evidence_for_holdout`이 참이다. S2는 접촉 연관을 사전 등록으로 확인한 유일한 출처다.
 
 ### 해석 (고정)
@@ -113,6 +119,7 @@ S3-H 근거 조건(사전 고정): `selected`이고, 같은 LOMO 예측으로 S2
 | `untested` 하한 | 명시 없음 | 클래스 8, 접촉·비접촉 8, 접촉 4개 이상 출처 2 | 다른 스텝의 하한 관례 |
 | D 단계 bootstrap | H에서만 하한 > 0 | D에서는 서술만 | 권고대로 D는 선별 단계 |
 | S2 근거 조건 | 없음 | `confirmation_gain` ≥ 0.02일 때만 S3-H 근거 | 착수 전 점검 P1 |
+| 검증 fold | 지도 단위 제외 | 같은 raw A* 경로를 공유하는 지도 cluster 단위 제외(점수는 지도별) | 1차 독립 검토 P2(스텝 ② 복제 query 교훈). 빼는 범위만 넓어지고 라벨과 무관 |
 
 ## 착수 전 점검 반영 (2026-12-03, `fable-steward`, 유지·조건부)
 
@@ -129,7 +136,7 @@ S3-H 근거 조건(사전 고정): `selected`이고, 같은 LOMO 예측으로 S2
 
 ## 서술 지표 (판정에 쓰지 않음)
 
-- 지도 bootstrap(2000회, seed 0)으로 지도별 gain 평균의 95% 구간. cluster 수.
+- 지도 단위 bootstrap(2000회, seed 0, cluster가 아니라 지도를 다시 뽑음)으로 지도별 gain 평균의 95% 구간. cluster 수.
 - 0.5 임계 BA(기준·후보).
 - 출처별 LOMO 점수, 출처 하나를 빼고 학습한 점수(leave-one-source-out). 특히 `s2`를 `step2`·`step3p`로 예측한 점수.
 - 접촉 하나만 쓴 모형의 LOMO 점수.
@@ -144,7 +151,9 @@ S3-H 근거 조건(사전 고정): `selected`이고, 같은 LOMO 예측으로 S2
 
 - runner는 추적 파일이 수정된 트리, HEAD가 사전 등록 커밋 자체가 아닌 경우, 입력 CSV가 추적 파일이 아닌 경우를 실행 전에
   거부한다. `--prereg-commit`에는 `HEAD`가 아니라 검토받은 커밋 hash를 그대로 넘긴다.
-- 출력: `run_start.json`, `protocol_start.json`(입력·소스 해시, 적합 전), `protocol.json`, `units.csv`(단위·특징·LOMO 확률), `models.json`, `decision.json`. 예외면 `aborted.json`.
+- 출력: `run_start.json`, `protocol_start.json`(입력·소스 해시, 적합 전), `units.csv`(단위·특징·LOMO 확률), `decision.json`,
+  `models.json`(전체 자료 적합 계수), `protocol.json` 순서로 쓴다. 예외면 `aborted.json`(판정 뒤 `models` 단계에서 나면
+  `decision.json`은 남는다).
 - 결과 커밋 전 전체 pytest를 돌린다. 실제 입력은 등록된 1회 실행에서만 읽는다(테스트는 합성 입력만 쓴다).
 
 ## 한계
@@ -174,3 +183,15 @@ S3-H 근거 조건(사전 고정): `selected`이고, 같은 LOMO 예측으로 S2
 | P3 서술 지표 예외가 판정을 `aborted`로 만듦 | 서술 지표 예외는 `descriptive.error`로만 기록 |
 | P3 `--prereg-commit HEAD` | 실행 절에 hash를 그대로 넘기라고 적음 |
 | P3 테스트 약함·누락 | 준분리 단언 강화, 비접촉 < 8 단독, 출처마다 접촉 < 4 경우 추가 |
+
+### 2차 검토 (`f01c11f`, codex 사용량 한도로 claude-opus-5-5): 실행 가능(조향 기록 조건)
+
+| 지적 | 조치 |
+|---|---|
+| P1 없음 | — |
+| P2 fold 정의 변경(지도 → cluster)이 착수 전 점검의 "판정식이 바뀌면 실행 전 재점검"에 걸림 | 실행 전에 `fable-steward` 짧은 재점검을 받고 `STEERING.md`에 기록 |
+| P3 판정 문자열에 "leave-one-map-out" 잔존 | "held-out-cluster predictions"로 수정 |
+| P3 검토 커밋과 실행 커밋의 차이 | 결과 절에 `git diff --stat` 기록 |
+| P3 `frozen` 테스트가 상수 결함을 못 잡음 | 근거 플래그 참·거짓 두 경우로 `models.json` 확인 |
+| P3 판정 뒤 전체 적합 예외가 판정을 잃게 함 | `decision.json`을 `models.json`보다 먼저 씀 |
+| P3 bootstrap 단위가 지도 | 서술 지표 절에 명시 |
