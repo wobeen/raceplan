@@ -4,10 +4,10 @@ Pre-registered in docs/FOOTPRINT_RULE_DEVELOPMENT.md under research policy v2.  
 planned or driven: the inputs are the committed labelled units of three exposed held-out runs
 (step 2, step 3', S2).  A unit is one planned astar_inflated path (query x planner); its label is
 "reached" (at least 2 of 3 seeds).  Two L2-regularized logistic models are compared with
-leave-one-map-out: the base model (point clearance, curvature, detour, family, resolution) and
-the same model plus one indicator, footprint contact (min_clearance_w == 0).  The score is the
-Brier score averaged per map with equal map weight; ``decide`` compares the improvement with the
-registered gate.
+leave-one-cluster-out (maps sharing an identical raw A* path form one cluster): the base model
+(point clearance, curvature, detour, family, resolution) and the same model plus one indicator,
+footprint contact (min_clearance_w <= 0).  The score is the Brier score averaged per map with
+equal map weight; ``decide`` compares the improvement with the registered gate.
 """
 from __future__ import annotations
 
@@ -69,7 +69,8 @@ DECISION_RULE = (
     f'L2-regularized logistic regression minimizing sum(-log-likelihood) + ({L2_PENALTY}/2)*||beta||^2 '
     'on features standardized with the training rows (population sd; zero-sd columns set to 0), '
     f'intercept unpenalized, Newton with step halving to {NEWTON_TOLERANCE}; base features '
-    f'{list(BASE)}, candidate = base + contact (min_clearance_w <= 0). Leave-one-map-out predictions; '
+    f'{list(BASE)}, candidate = base + contact (min_clearance_w <= 0). Predictions leave out one map '
+    'cluster at a time (maps sharing an identical raw A* path are one cluster); '
     'score = mean over maps of the per-map Brier score. gain = base score - candidate score. untested '
     f'if reached or failed units < {MIN_CLASS_UNITS}, contact or non-contact units < {MIN_GROUP_UNITS}, '
     f'or fewer than {MIN_CONTACT_SOURCES} sources with >= {MIN_CONTACT_PER_SOURCE} contact units; '
@@ -91,6 +92,8 @@ INTERPRETATION = {
 }
 FOLLOW_UP = {
     'selected': 'record; S3-H needs its own pre-registration, review, steering check and user approval',
+    'selected_discovery_driven': "record; not evidence for S3-H (driven by the step-3' discovery sample); "
+                                 'steering check, returning to features/GUI is the default',
     'not_selected': 'record negative; steering check (consecutive negative: consider returning to '
                     'features/GUI) and user decision',
     'untested': 'record; no rerun',
@@ -101,7 +104,7 @@ FOLLOW_UP = {
 # ---------------------------------------------------------------- inputs
 def load_units(sources=SOURCES, root=ROOT):
     """(rows, input sha256) for every planned inflated A* unit; checks registered counts."""
-    rows, hashes = [], {}
+    rows, hashes, path_files = [], {}, []
     for name, spec in sources.items():
         folder = root / spec['folder']
         for relative in INPUT_FILES:
@@ -124,6 +127,11 @@ def load_units(sources=SOURCES, root=ROOT):
             values = {k: float(r[k]) for k in (*NUMERIC, 'min_clearance_w')}
             if not all(np.isfinite(list(values.values()))):
                 raise ValueError(f"{name}/{r['case']}: non-finite feature")
+            relative = (Path(spec['folder']) / 'predict/paths' / f"{r['case']}.json").as_posix()
+            record = json.loads((root / relative).read_text(encoding='utf-8'))
+            hashes[relative] = previous.digest(root / relative)
+            path_files.append(relative)
+            astar = [[round(p[0], 9), round(p[1], 9)] for p in record['plans']['astar']['poses']]
             source_rows.append({'source': name, 'case': r['case'], 'map_id': f"{name}:{r['map_id']}",
                                 'family': family, 'resolution': spec['resolution'],
                                 'reached': r['reached'] == 'True', **values,
@@ -131,20 +139,41 @@ def load_units(sources=SOURCES, root=ROOT):
                                 'family_slalom_walls': float(family == 'slalom_walls'),
                                 'family_staggered_windows': float(family == 'staggered_windows'),
                                 'family_wall_gap': float(family == 'wall_gap'),
-                                'contact': float(values['min_clearance_w'] <= 0.0)})
+                                'contact': float(values['min_clearance_w'] <= 0.0),
+                                'astar_path': json.dumps(astar) if astar else None})
         reached = sum(r['reached'] for r in source_rows)
         contact = sum(r['contact'] for r in source_rows)
         if reached != spec['reached'] or contact != spec['contact']:
             raise ValueError(f"{name}: {reached} reached and {contact} contact units, registered "
                              f"{spec['reached']} and {spec['contact']}")
         rows += source_rows
-    return rows, hashes
+    assign_clusters(rows)
+    return rows, hashes, path_files
+
+
+def assign_clusters(rows):
+    """row['cluster']: maps merged when they share an identical raw A* path (union-find)."""
+    parent = {r['map_id']: r['map_id'] for r in rows}
+
+    def find(item):
+        while parent[item] != item:
+            parent[item] = parent[parent[item]]
+            item = parent[item]
+        return item
+
+    first = {}
+    for r in rows:
+        if r['astar_path'] is not None:
+            other = first.setdefault(r['astar_path'], r['map_id'])
+            parent[find(r['map_id'])] = find(other)
+    for r in rows:
+        r['cluster'] = find(r['map_id'])
 
 
 def check_tracked(paths):
     """Inputs must be committed files; repository_state already refuses a dirty tracked tree."""
-    for path in paths:
-        previous.git('ls-files', '--error-unmatch', path)
+    if paths:
+        previous.git('ls-files', '--error-unmatch', '--', *paths)
 
 
 # ---------------------------------------------------------------- model
@@ -184,7 +213,7 @@ def fit_logistic(x, y, penalty=L2_PENALTY):
         else:
             raise ValueError('step halving found no decrease')
         beta, current = trial, value
-        if np.max(np.abs(size * step)) < NEWTON_TOLERANCE:
+        if np.max(np.abs(step)) < NEWTON_TOLERANCE:   # the full Newton step is negligible
             return {'mean': mean, 'scale': scale, 'used': sd > 0, 'beta': beta}
     raise ValueError('Newton did not converge')
 
@@ -199,12 +228,13 @@ def matrix(rows, names):
 
 
 def leave_one_map_out(rows, names):
+    """Predictions with each map cluster (maps sharing a raw A* path) left out in turn."""
     y = np.array([r['reached'] for r in rows], float)
     x = matrix(rows, names)
-    maps = np.array([r['map_id'] for r in rows])
+    clusters = np.array([r['cluster'] for r in rows])
     p = np.empty(len(rows))
-    for m in sorted(set(maps)):
-        test = maps == m
+    for c in sorted(set(clusters)):
+        test = clusters == c
         p[test] = predict_logistic(fit_logistic(x[~test], y[~test]), x[test])
     return p
 
@@ -274,11 +304,10 @@ def decide(rows, p_base, p_candidate):
                          - map_score(confirmation, np.asarray(p_candidate)[idx])) if idx else None
     evidence = (verdict == 'selected' and confirmation_gain is not None
                 and confirmation_gain >= MIN_GAIN - TOLERANCE)
-    interpretation = INTERPRETATION[verdict]
-    if verdict == 'selected' and not evidence:
-        interpretation = INTERPRETATION['selected_discovery_driven']
-    return {'rule': DECISION_RULE, 'verdict': verdict, 'interpretation': interpretation,
-            'follow_up': FOLLOW_UP[verdict], 'counts': counts, 'maps': len(base_maps),
+    key = 'selected_discovery_driven' if verdict == 'selected' and not evidence else verdict
+    return {'rule': DECISION_RULE, 'verdict': verdict, 'interpretation': INTERPRETATION[key],
+            'follow_up': FOLLOW_UP[key], 'counts': counts, 'maps': len(base_maps),
+            'clusters': len({r['cluster'] for r in rows}),
             'base_brier': base_score, 'candidate_brier': candidate_score, 'gain': gain,
             'confirmation_source': CONFIRMATION_SOURCE, 'confirmation_gain': confirmation_gain,
             'evidence_for_holdout': evidence,
@@ -318,8 +347,8 @@ def descriptive(rows, p_base, p_candidate):
 
 
 # ---------------------------------------------------------------- run
-UNIT_COLUMNS = ('source', 'case', 'map_id', 'family', 'resolution', 'reached', *NUMERIC, 'min_clearance_w',
-                'contact', 'lomo_p_base', 'lomo_p_candidate')
+UNIT_COLUMNS = ('source', 'case', 'map_id', 'cluster', 'family', 'resolution', 'reached', *NUMERIC,
+                'min_clearance_w', 'contact', 'lomo_p_base', 'lomo_p_candidate')
 
 
 def source_files():
@@ -338,7 +367,8 @@ def run(output: Path, prereg_commit: str, sources=SOURCES):
     previous.write_json(output / 'run_start.json', {**state, 'phase': 'development'})
     stage = 'load'
     try:
-        rows, inputs = load_units(sources)
+        rows, inputs, path_files = load_units(sources)
+        check_tracked(path_files)
         protocol = {'kind': 'development_on_exposed_labels_no_planning_no_driving',
                     'policy': 'research policy v2; steering S3-D', **state,
                     'uv_lock_sha256': previous.digest(ROOT / 'uv.lock'),
@@ -351,9 +381,12 @@ def run(output: Path, prereg_commit: str, sources=SOURCES):
         stage = 'fit'
         p_base, p_candidate = leave_one_map_out(rows, BASE), leave_one_map_out(rows, CANDIDATE)
         decision = decide(rows, p_base, p_candidate)
-        decision['descriptive'] = descriptive(rows, p_base, p_candidate)
+        try:
+            decision['descriptive'] = descriptive(rows, p_base, p_candidate)
+        except Exception as exc:   # descriptive only: never turns a computed verdict into aborted
+            decision['descriptive'] = {'error': f'{type(exc).__name__}: {exc}'}
         y = np.array([r['reached'] for r in rows], float)
-        models = {'frozen': decision['verdict'] == 'selected',
+        models = {'frozen': decision['evidence_for_holdout'],
                   'base': {'features': list(BASE), **describe(fit_logistic(matrix(rows, BASE), y), BASE)},
                   'candidate': {'features': list(CANDIDATE),
                                 **describe(fit_logistic(matrix(rows, CANDIDATE), y), CANDIDATE)}}

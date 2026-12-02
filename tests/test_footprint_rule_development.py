@@ -53,7 +53,7 @@ def test_quasi_separated_data_with_an_outlier_still_converges():
     x = np.column_stack([bottleneck, contact])
     model = runner.fit_logistic(x, reached)
     p = runner.predict_logistic(model, x)
-    assert np.all(np.isfinite(model['beta'])) and p[:6].min() > p[6:].max() - 0.5
+    assert np.all(np.isfinite(model['beta'])) and p[:6].min() > p[6:].max()
     assert runner.fit_logistic(x, reached, penalty=1e-6)['beta'][2] < 0   # nearly separable, still finite
 
 
@@ -61,7 +61,8 @@ def row(i, map_id, reached, contact=False, source='a', **extra):
     values = {'source': source, 'case': f'c{i}', 'map_id': map_id, 'family': 'offset_islands', 'resolution': 0.1,
               'reached': reached, 'bottleneck_w': 1.6, 'curvature_ratio': 5.0 + i % 3, 'detour': 1.1 + 0.01 * i,
               'min_clearance_w': 0.0 if contact else 0.1, 'resolution_0_1': 1.0, 'family_slalom_walls': 0.0,
-              'family_staggered_windows': 0.0, 'family_wall_gap': 0.0, 'contact': float(contact)}
+              'family_staggered_windows': 0.0, 'family_wall_gap': 0.0, 'contact': float(contact),
+              'cluster': map_id}
     return values | extra
 
 
@@ -73,6 +74,16 @@ def test_leave_one_map_out_never_sees_the_held_out_labels():
     held = [i for i, r in enumerate(rows) if r['map_id'] == 'm2']
     assert np.allclose(p[held], q[held])
     assert not np.allclose(np.delete(p, held), np.delete(q, held))
+
+
+def test_maps_sharing_a_raw_astar_path_are_left_out_together():
+    rows = [row(i, f'm{i % 6}', i % 2 == 0, contact=i % 3 == 0) for i in range(24)]
+    rows = [dict(r, cluster='m0') if r['map_id'] == 'm1' else r for r in rows]
+    p = runner.leave_one_map_out(rows, runner.CANDIDATE)
+    flipped = [dict(r, reached=not r['reached']) if r['map_id'] == 'm1' else r for r in rows]
+    q = runner.leave_one_map_out(flipped, runner.CANDIDATE)
+    m0 = [i for i, r in enumerate(rows) if r['map_id'] == 'm0']
+    assert np.allclose(p[m0], q[m0])        # m1's labels never trained the model that scores m0
 
 
 def test_standardization_uses_only_the_training_maps():
@@ -117,6 +128,12 @@ def test_untested_when_contact_sits_in_one_source_or_a_class_is_small():
     assert runner.decide(few_failed, p, p * 0)['verdict'] == 'untested'
     few_contact = [dict(r, contact=0.0) if r['case'] in ('c0', 'c2') else r for r in eligible_rows()]
     assert runner.decide(few_contact, p, p * 0)['verdict'] == 'untested'     # 6 contact units
+    few_free = [dict(r, contact=1.0) if r['case'] in ('c1', 'c3') else r for r in eligible_rows()]
+    assert runner.decide(few_free, p, p * 0)['verdict'] == 'untested'        # 6 non-contact units
+    spread = [dict(r, source='c') if r['case'] in ('c0', 'c4') else dict(r, source='d') if r['case'] in ('c2', 'c6')
+              else r for r in eligible_rows()]
+    assert runner.eligibility(spread)['contact_per_source'] == {'a': 2, 'b': 2, 'c': 2, 'd': 2}
+    assert runner.decide(spread, p, p * 0)['verdict'] == 'untested'          # contact spread, each source < 4
 
 
 @pytest.mark.parametrize('s2_candidate_brier, evidence', [(0.02, True), (0.03, False)])
@@ -130,15 +147,16 @@ def test_a_pass_counts_for_s3h_only_if_the_s2_maps_gain_too(s2_candidate_brier, 
     assert decision['evidence_for_holdout'] is evidence
     key = 'selected' if evidence else 'selected_discovery_driven'
     assert decision['interpretation'] == runner.INTERPRETATION[key]
+    assert decision['follow_up'] == runner.FOLLOW_UP[key]
 
 
 LABEL_HEADER = ('case', 'map_id', 'planner', 'planning_status', 'primary', 'min_clearance_w', 'curvature_ratio',
                 'bottleneck_w', 'detour', 'reached')
 
 
-def write_source(folder: Path, units):
+def write_source(folder: Path, units, shared=()):
     (folder / 'drive').mkdir(parents=True)
-    (folder / 'predict').mkdir(parents=True)
+    (folder / 'predict/paths').mkdir(parents=True)
     with (folder / 'drive/labelled.csv').open('w', newline='', encoding='utf-8') as stream:
         writer = csv.DictWriter(stream, fieldnames=LABEL_HEADER)
         writer.writeheader()
@@ -148,6 +166,12 @@ def write_source(folder: Path, units):
         writer.writeheader()
         writer.writerows({'case': u['case'], 'map_id': u['map_id'], 'family': 'slalom_walls'}
                          for u in units if u['planner'] == runner.PLANNER)
+    for k, u in enumerate(units):
+        # raw A* paths differ per query except for the cases in `shared`
+        poses = [[0.0, 0.0, 0.0], [1.0, 0.5, 0.0]] if u['case'] in shared else [[0.0, 0.0, 0.0], [float(k), 1.0, 0.0]]
+        poses[1][1] += 100.0 * (folder.name == 'y')                         # paths never coincide across sources
+        record = {'start': [0, 0, 0], 'goal': [1, 1, 0], 'plans': {'astar': {'poses': poses}}}
+        (folder / f"predict/paths/{u['case']}.json").write_text(json.dumps(record), encoding='utf-8')
 
 
 def synthetic_sources(tmp_path, units_per_source=12):
@@ -166,7 +190,7 @@ def synthetic_sources(tmp_path, units_per_source=12):
         units.append({'case': f'{name}t', 'map_id': 'map9', 'planner': runner.PLANNER, 'planning_status': 'timeout',
                       'primary': 'False', 'min_clearance_w': '', 'curvature_ratio': '', 'bottleneck_w': '',
                       'detour': '', 'reached': ''})
-        write_source(tmp_path / name, units)
+        write_source(tmp_path / name, units, shared=('x0', 'x2') if name == 'x' else ())   # map0 ~ map1 in x
         sources[name] = {'folder': name, 'resolution': res, 'family': family,
                          'units': units_per_source, 'maps': units_per_source // 2, 'reached': 8, 'contact': 6}
     return sources
@@ -174,15 +198,18 @@ def synthetic_sources(tmp_path, units_per_source=12):
 
 def test_load_keeps_planned_inflated_units_and_checks_registered_counts(tmp_path):
     sources = synthetic_sources(tmp_path)
-    rows, hashes = runner.load_units(sources, root=tmp_path)
+    rows, hashes, path_files = runner.load_units(sources, root=tmp_path)
     assert len(rows) == 24 and {r['source'] for r in rows} == {'x', 'y'}
     assert {r['family'] for r in rows if r['source'] == 'y'} == {'wall_gap'}       # override
     assert {r['family_wall_gap'] for r in rows if r['source'] == 'x'} == {0.0}
     assert sum(r['contact'] for r in rows) == 12                                     # exactly 0.0 is contact
     assert {r['resolution_0_1'] for r in rows if r['source'] == 'x'} == {0.0}
     assert len({r['map_id'] for r in rows}) == 12                                    # map ids kept per source
-    assert set(hashes) == {'x/drive/labelled.csv', 'x/predict/queries.csv',
-                           'y/drive/labelled.csv', 'y/predict/queries.csv'}
+    assert len({r['cluster'] for r in rows}) == 11                                   # x map0 and map1 share a path
+    assert {r['cluster'] for r in rows if r['map_id'] in ('x:map0', 'x:map1')} == {'x:map0'}
+    assert len(path_files) == 24 and 'x/predict/paths/x0.json' in hashes
+    assert {'x/drive/labelled.csv', 'x/predict/queries.csv', 'y/drive/labelled.csv',
+            'y/predict/queries.csv'} <= set(hashes)
     for key, value in (('units', 11), ('maps', 5), ('reached', 9), ('contact', 5)):
         changed = {n: dict(s) for n, s in sources.items()}
         changed['x'][key] = value
@@ -238,7 +265,7 @@ def test_run_end_to_end_on_synthetic_sources(tmp_path, monkeypatch):
     for name in ('run_start.json', 'protocol_start.json', 'protocol.json', 'decision.json', 'models.json', 'units.csv'):
         assert (output / name).exists()
     models = json.loads((output / 'models.json').read_text(encoding='utf-8'))
-    assert models['frozen'] is (decision['verdict'] == 'selected')
+    assert models['frozen'] is decision['evidence_for_holdout']
     assert 'contact' in models['candidate']['standardized_coefficients']
     with pytest.raises(ValueError, match='already exists'):
         runner.run(output, 'HEAD', sources)

@@ -48,9 +48,9 @@ family, 해상도)에 footprint 접촉 표시(`min_clearance_w` = 0)를 더하�
 | `step3p` | `results/analysis/corridor_rule_holdout_20261202` | 0.1 m | `wall_gap`(고정. `queries.csv`의 family 열은 통로 구간) | 32 | 16 |
 | `s2` | `results/analysis/resolution_rule_holdout_20261202` | 0.1 m | `queries.csv`의 3 family | 48 | 24 |
 
-- 각 출처의 `drive/labelled.csv`와 `predict/queries.csv`를 읽는다. 둘 다 추적 파일이어야 한다. sha256은 저장소 기준
-  상대경로 키로 기록한다(S2 정정 부록의 경로 기준 지적 반영).
-- 단위 수나 지도 수가 위 표와 다르면 중단한다(`aborted`).
+- 각 출처의 `drive/labelled.csv`와 `predict/queries.csv`, 단위마다 `predict/paths/<case>.json`(raw A* 경로, cluster용)을
+  읽는다. 모두 추적 파일이어야 한다. sha256은 저장소 기준 상대경로 키로 기록한다(S2 정정 부록의 경로 기준 지적 반영).
+- 단위·지도·도달·접촉 수가 위 표·아래 절과 다르면 중단한다(`aborted`).
 - 특징은 각 스텝의 predict 단계가 저장 경로에서 계산해 커밋한 값을 그대로 쓴다. 다시 계산하지 않는다.
 
 ## 단위와 라벨
@@ -68,7 +68,7 @@ family, 해상도)에 footprint 접촉 표시(`min_clearance_w` = 0)를 더하�
 | 기준 특징 | `bottleneck_w`, `curvature_ratio`, `detour`, `resolution_0_1`(0.1 m면 1), `family_slalom_walls`, `family_staggered_windows`, `family_wall_gap`(기준 범주 offset_islands) |
 | 후보 특징 | 기준 + `contact`(`min_clearance_w` ≤ 0이면 1) |
 | 모형 | L2 로지스틱 회귀. 목적함수 Σ(−로그우도) + (1.0/2)‖β‖²(절편 제외). 학습 fold에서 모표준편차로 표준화(표준편차 0인 열은 0). Newton법 + 목적함수 감소 기준 step halving(최대 40회), 수렴 1e-10, 최대 100회 |
-| 검증 | 지도 단위 제외(LOMO). 지도 id는 출처별로 구분한다 |
+| 검증 | 지도 cluster 단위 제외. 같은 raw A* 경로(x, y를 1e-9로 반올림)를 공유하는 지도는 한 cluster로 묶어 함께 뺀다(스텝 ② 결과의 "복제 query는 한 cluster로" 교훈, ③′ `clusters`와 같은 방식). 지도 id는 출처별로 구분한다. 점수는 여전히 지도별 |
 | 점수 | 지도별 Brier 점수(그 지도 단위들의 (p − y)² 평균)를 지도 동일 가중으로 평균 |
 | 증분 | gain = 기준 점수 − 후보 점수 |
 
@@ -81,7 +81,8 @@ family, 해상도)에 footprint 접촉 표시(`min_clearance_w` = 0)를 더하�
 | 도달 또는 실패 단위 < 8, 접촉 또는 비접촉 단위 < 8, 접촉 4개 이상인 출처 < 2 | `untested` |
 | gain ≥ 0.02 (허용오차 1e-9) | `selected` |
 | 그 밖 | `not_selected` |
-| 실행 중 예외, 입력 수·추적 불일치 | `aborted` |
+| 실행 중 예외, 입력 수 불일치, 경로 파일 비추적 | `aborted`(출력 폴더에 `aborted.json`) |
+| `labelled.csv`·`queries.csv` 비추적, 트리 수정, HEAD ≠ 사전 등록 커밋 | 실행 전 거부(출력 없음) |
 
 예상 규모(위 단위와 라벨 절)로는 `untested` 조건에 걸리지 않는다. 판정은 `selected` 또는 `not_selected`로 갈린다.
 
@@ -92,8 +93,8 @@ S3-H 근거 조건(사전 고정): `selected`이고, 같은 LOMO 예측으로 S2
 
 | 판정 | 해석 | 후속 |
 |---|---|---|
-| `selected` + `evidence_for_holdout` | 노출 단위에서 footprint 접촉이 기준 모형보다 등록 기준 이상 예측을 개선했고, S2 지도에서도 그렇다. 두 모형을 `models.json`에 고정한다. **검증이 아니다** | S3-H(새 seed 2387 이후, 주행 81–83)는 별도 사전 등록·검토·조향 점검·사용자 승인 |
-| `selected`, `evidence_for_holdout` 거짓 | 합친 gain은 기준을 넘었지만 S2 지도에서는 못 넘었다. 가설을 처음 본 ③′ 표본이 이끈 결과다. S3-H 근거로 쓰지 않는다 | 결과 정리 후 기능·GUI 복귀를 기본으로 검토 |
+| `selected` + `evidence_for_holdout` | 노출 단위에서 footprint 접촉이 기준 모형보다 등록 기준 이상 예측을 개선했고, S2 지도에서도 그렇다. 두 모형을 `models.json`에 고정한다(`frozen` 참). **검증이 아니다** | S3-H(새 seed 2387 이후, 주행 81–83)는 별도 사전 등록·검토·조향 점검·사용자 승인 |
+| `selected`, `evidence_for_holdout` 거짓 | 합친 gain은 기준을 넘었지만 S2 지도에서는 못 넘었다. 가설을 처음 본 ③′ 표본이 이끈 결과다. S3-H 근거로 쓰지 않는다. `models.json`의 `frozen`은 거짓 | 결과 정리 후 기능·GUI 복귀를 기본으로 검토(`follow_up`도 이 문구) |
 | `not_selected` | 기준 모형을 넘는 접촉의 증분이 등록 기준에 못 미쳤다. 기준 특징이 연관을 설명한다고 주장하지 않는다(검정력 부족이나 출처 간 방향 차이로도 gain이 작게 나온다) | 음성 기록. S2 1차 `refuted`에 이은 연속 음성이므로 필수 시점 3으로 보고 결과 정리 후 기능·GUI 복귀를 검토 |
 | `untested` | 표본이 부족하다 | 기록만 |
 
@@ -128,7 +129,7 @@ S3-H 근거 조건(사전 고정): `selected`이고, 같은 LOMO 예측으로 S2
 
 ## 서술 지표 (판정에 쓰지 않음)
 
-- 지도 bootstrap(2000회, seed 0)으로 지도별 gain 평균의 95% 구간.
+- 지도 bootstrap(2000회, seed 0)으로 지도별 gain 평균의 95% 구간. cluster 수.
 - 0.5 임계 BA(기준·후보).
 - 출처별 LOMO 점수, 출처 하나를 빼고 학습한 점수(leave-one-source-out). 특히 `s2`를 `step2`·`step3p`로 예측한 점수.
 - 접촉 하나만 쓴 모형의 LOMO 점수.
@@ -141,13 +142,15 @@ S3-H 근거 조건(사전 고정): `selected`이고, 같은 LOMO 예측으로 S2
   --output-dir results/analysis/footprint_rule_development_20261203 --prereg-commit <사전 등록 최종 커밋 = 실행 시점 HEAD>
 ```
 
-- runner는 추적 파일이 수정된 트리, HEAD가 사전 등록 커밋 자체가 아닌 경우, 입력이 추적 파일이 아닌 경우를 거부한다.
+- runner는 추적 파일이 수정된 트리, HEAD가 사전 등록 커밋 자체가 아닌 경우, 입력 CSV가 추적 파일이 아닌 경우를 실행 전에
+  거부한다. `--prereg-commit`에는 `HEAD`가 아니라 검토받은 커밋 hash를 그대로 넘긴다.
 - 출력: `run_start.json`, `protocol_start.json`(입력·소스 해시, 적합 전), `protocol.json`, `units.csv`(단위·특징·LOMO 확률), `models.json`, `decision.json`. 예외면 `aborted.json`.
 - 결과 커밋 전 전체 pytest를 돌린다. 실제 입력은 등록된 1회 실행에서만 읽는다(테스트는 합성 입력만 쓴다).
 
 ## 한계
 
-- 단위 127개, 지도 64개로 작다. 한 지도의 두 query는 상관이 있다.
+- 단위 127개, 지도 64개로 작다. 한 지도의 두 query는 상관이 있다. 같은 raw A* 경로를 공유하는 지도는 cluster로 묶지만,
+  비슷하지만 같지 않은 지도는 묶이지 않는다.
 - 접촉 50개 중 23개가 스텝 ③′(벽-틈 family, 0.1 m)이고, 그 출처는 `family_wall_gap`과 같다. family·해상도 지표가
   출처 차이를 흡수하므로, 증분은 출처 안의 접촉 차이에서 나와야 한다.
 - 팽창 A* `bottleneck_w`는 해상도별로 거의 상수(0.1 m에서 1.61)라 해상도 지표와 거의 같다. L2 벌점이 공선성을 다룬다.
@@ -158,4 +161,16 @@ S3-H 근거 조건(사전 고정): `selected`이고, 같은 LOMO 예측으로 S2
 
 ## 독립 검토
 
-사전 등록 커밋 뒤 받는다. codex(`openai-codex/gpt-6.2-astra`)를 먼저 쓰고, 안 되면 `anthropic/claude-opus-5-5`를 쓴다.
+사전 등록 커밋 `62f04c5` 뒤 받는다. codex(`openai-codex/gpt-6.2-astra`)를 먼저 쓰고, 안 되면 `anthropic/claude-opus-5-5`를 쓴다.
+
+### 1차 검토 (`62f04c5`, codex 사용량 한도로 claude-opus-5-5): 수정 후 재검토
+
+| 지적 | 조치 |
+|---|---|
+| P1 `selected`이지만 근거 조건 거짓일 때 `follow_up`·`frozen`이 S3-H 쪽으로 남음 | `FOLLOW_UP['selected_discovery_driven']` 추가, `frozen` = `evidence_for_holdout`. 테스트가 `follow_up`·`frozen` 확인 |
+| P2 LOMO가 같은 경로를 공유하는 다른 지도를 묶지 않음(스텝 ② 교훈 미반영) | raw A* 경로가 같은 지도를 cluster로 묶어 함께 뺌. 경로 파일 해시·추적 검사, cluster 테스트 |
+| P2 문서와 동작 불일치(비추적 입력의 처리, docstring 접촉 정의) | 판정 표에 실행 전 거부와 `aborted`를 나눠 적음, docstring `<= 0` |
+| P3 수렴 판정이 감쇠된 step 크기를 봄 | 전체 Newton step 크기로 판정 |
+| P3 서술 지표 예외가 판정을 `aborted`로 만듦 | 서술 지표 예외는 `descriptive.error`로만 기록 |
+| P3 `--prereg-commit HEAD` | 실행 절에 hash를 그대로 넘기라고 적음 |
+| P3 테스트 약함·누락 | 준분리 단언 강화, 비접촉 < 8 단독, 출처마다 접촉 < 4 경우 추가 |
