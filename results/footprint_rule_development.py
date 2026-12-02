@@ -76,7 +76,7 @@ DECISION_RULE = (
     f'or fewer than {MIN_CONTACT_SOURCES} sources with >= {MIN_CONTACT_PER_SOURCE} contact units; '
     f'selected iff gain >= {MIN_GAIN} (tolerance {TOLERANCE}); otherwise not_selected. A selected '
     f'result counts as evidence for a held-out (S3-H) only if the gain over the {CONFIRMATION_SOURCE} '
-    f'maps alone, from the same leave-one-map-out predictions, is also >= {MIN_GAIN}.'
+    f'maps alone, from the same held-out-cluster predictions, is also >= {MIN_GAIN}.'
 )
 INTERPRETATION = {
     'selected': 'on the exposed units footprint contact adds at least the registered Brier gain over '
@@ -385,20 +385,21 @@ def run(output: Path, prereg_commit: str, sources=SOURCES):
             decision['descriptive'] = descriptive(rows, p_base, p_candidate)
         except Exception as exc:   # descriptive only: never turns a computed verdict into aborted
             decision['descriptive'] = {'error': f'{type(exc).__name__}: {exc}'}
-        y = np.array([r['reached'] for r in rows], float)
-        models = {'frozen': decision['evidence_for_holdout'],
-                  'base': {'features': list(BASE), **describe(fit_logistic(matrix(rows, BASE), y), BASE)},
-                  'candidate': {'features': list(CANDIDATE),
-                                **describe(fit_logistic(matrix(rows, CANDIDATE), y), CANDIDATE)}}
         for row, pb, pc in zip(rows, p_base, p_candidate):
             row['lomo_p_base'], row['lomo_p_candidate'] = float(pb), float(pc)
         with (output / 'units.csv').open('x', newline='', encoding='utf-8') as stream:
             writer = csv.DictWriter(stream, fieldnames=UNIT_COLUMNS, extrasaction='ignore')
             writer.writeheader()
             writer.writerows(rows)
+        previous.write_json(output / 'decision.json', decision)   # the verdict is kept even if a later step fails
+        stage = 'models'
+        y = np.array([r['reached'] for r in rows], float)
+        models = {'frozen': decision['evidence_for_holdout'],
+                  'base': {'features': list(BASE), **describe(fit_logistic(matrix(rows, BASE), y), BASE)},
+                  'candidate': {'features': list(CANDIDATE),
+                                **describe(fit_logistic(matrix(rows, CANDIDATE), y), CANDIDATE)}}
         previous.write_json(output / 'models.json', models)
         previous.write_json(output / 'protocol.json', protocol | {'wall_time_s': perf_counter() - started})
-        previous.write_json(output / 'decision.json', decision)
     except BaseException as exc:
         previous.write_json(output / 'aborted.json', {
             **state, 'stage': stage, 'error': f'{type(exc).__name__}: {exc}',
