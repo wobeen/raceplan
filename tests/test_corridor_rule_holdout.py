@@ -1,6 +1,7 @@
 """Corridor held-out runner: generator, bands, clusters, decision, two-phase run.
 
-Tests plan and drive only smoke seed 1993 (outside the pool 2186+ and every exposed range).
+Tests plan and drive only smoke seed 1993 and plan (never drive) generator development seeds
+3000-3005; the pool (2186+) is never generated, planned or driven.
 """
 import importlib.util
 import json
@@ -60,7 +61,8 @@ def test_clusters_merge_maps_sharing_an_identical_astar_path():
 def unit(case, planner, reached, rule, bottleneck, band='mid', primary=True):
     return {'case': case, 'map_id': case, 'planner': planner, 'primary': primary, 'reached': reached,
             'rule_predicts_reached': rule, 'baseline_predicts_reached': planner != 'hybrid_astar',
-            'bottleneck_w': bottleneck, 'band': band, 'planning_status': 'success'}
+            'bottleneck_w': bottleneck, 'band': band, 'planning_status': 'success',
+            'query_maximin_w': {'narrow': 0.968, 'mid': 1.613, 'wide': 2.258}[band]}
 
 
 BANDS_OK = {b: 16 for b, _ in runner.BANDS}
@@ -201,18 +203,18 @@ def test_build_pool_fills_band_quotas_skips_duplicates_and_stops(monkeypatch):
     from raceplan.common import OccupancyGrid, Pose2D
 
     def fake_generate(seed):
-        rng = np.random.default_rng(seed if seed != 2190 else 2186)   # 2190 duplicates 2186
+        rng = np.random.default_rng(seed if seed != 5004 else 5000)   # 5004 duplicates 5000
         occupied = rng.random(runner.SHAPE) < 0.3
         occupied[:, :12] = False
         pair = (Pose2D(0.5, 0.5 + 0.1 * (seed % 7), 0.0), Pose2D(0.9, 3.0, 0.0))
         return runner.band_of(seed)[0], OccupancyGrid(occupied, runner.RESOLUTION), [pair], {}
 
     monkeypatch.setattr(runner, 'generate', fake_generate)
-    kept, report, skipped, last = runner.build_pool(range(2186, 2300), ({}, set()), per_band=2)
+    kept, report, skipped, last = runner.build_pool(range(5000, 5100), ({}, set()), per_band=2)
     bands = [band for band, *_ in kept.values()]
     assert sorted(bands) == ['mid', 'mid', 'narrow', 'narrow', 'wide', 'wide']
-    assert [row['seed'] for row in skipped] == [2190]
-    assert last == max(kept) and 2190 not in kept
+    assert [row['seed'] for row in skipped] == [5004]
+    assert last == max(kept) and 5004 not in kept
 
 
 def test_inflated_astar_cannot_plan_the_narrow_gap_but_plans_the_mid_gap():
