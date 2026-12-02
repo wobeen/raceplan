@@ -56,6 +56,22 @@
 
 ## 두 단계 실행
 
+실행 명령은 아래와 같고, 출력 경로는 이것으로 고정한다. predict와 drive는 각각 한 번만 실행한다.
+
+```powershell
+# 사전 등록 최종 커밋(독립 검토 "실행 가능" 기록을 담은 커밋) = 실행 시점 HEAD
+.venv/Scripts/python.exe results/failure_rule_holdout.py predict `
+  --output-dir results/raw/failure_rule_holdout_20261202 --prereg-commit <사전 등록 최종 커밋>
+# 출력을 results/analysis/failure_rule_holdout_20261202/predict/ 로 복사 → 전체 pytest → 예측 커밋
+.venv/Scripts/python.exe results/failure_rule_holdout.py drive `
+  --output-dir results/raw/failure_rule_holdout_20261202 --prereg-commit <사전 등록 최종 커밋> `
+  --predictions-commit <예측 커밋>
+```
+
+- `--prereg-commit`은 predict 실행 시점의 HEAD로 한다. 그래서 실행된 코드가 사전 등록 코드와 같다.
+- 예측 커밋에는 출력 복사본만 더한다. 예측 커밋과 drive 사이에는 코드를 바꾸지 않고 checkout도 하지 않는다.
+- drive는 predict 시점 source hash와 대조한다.
+
 ### `predict` (주행 없음)
 
 1. 깨끗한 트리와 사전 등록 커밋을 확인하고, 규칙과 기준 hash를 확인한다. 커밋된 예측 폴더가 이미 있으면 거부한다(predict는 한 번).
@@ -174,6 +190,10 @@
 ## 한계
 
 - 같은 생성기 family(세 종류) 안의 held-out이다. 다른 지도 분포로 일반화되는지는 답하지 않는다.
+- 팽창 A* 경로가 raw A* 경로와 같으면, 다시 말해 A*가 이미 장애물을 충분히 비켜 간 경우에는 1차 집합에서 빠진다.
+  따라서 (b) 정밀도에도 들어가지 않는다. `same_as_astar_units`에는 planner별 분리가 없다.
+- (a)가 `supported`가 아니면 `decision.json`의 `unseen_planner.verdict`(confirmed/refuted/untested)는 서술값이다.
+  해석 표에 따라 판정에 쓰지 않는다.
 - 규칙 임계는 민감하다. 스텝 ①에서 경계 근처 단위가 약 3 mm 여유 폭 안에 몰려 있었다.
 - `bottleneck_w`는 경로 국소 여유이지 통로 폭이나 환경 난이도가 아니다. `query_maximin_w`는 서술 지표로만 쓴다.
 - 기준 모형은 planner 이름만 본다. smoothed fallback 단위는 1차 집합에서 빠지므로, 기준은 스텝 ①보다 강해진다.
@@ -198,3 +218,14 @@
 | P3 primary·팽창 A* 주장 테스트 없음 | fallback(=A* 경로) primary 제외, 팽창 A* `bottleneck_w` ≥ 1.82·도달 예측 테스트 |
 | P3 drive가 예측을 재계산하지 않음 | 커밋된 경로·입력으로 `predictions.csv` 재계산 대조(일관되게 바꾼 예측도 거부) |
 | P3 predict 재실행·줄끝·인스턴스 재사용 | `run_start.json`을 예측 커밋에 포함. 예측 커밋과 drive 사이에 checkout하지 않는다. 인스턴스는 query마다 새로 만든다 |
+
+2차 검토(같은 모델, `e8dafc3` 대상): 판정 **실행 가능**. 원문은 `out2.md`이고, 1차 지적이 모두 해결됐다고
+확인받았다. 실행 코드는 바꾸지 않고, 남은 지적은 문서와 절차로만 반영한다.
+
+| 지적 | 반영 |
+|---|---|
+| P2 사전 등록 커밋 미고정, source와 사전 등록 커밋 대조 없음 | 실행 명령과 "`--prereg-commit` = predict 시점 HEAD" 규칙을 위에 고정. 검토 뒤 커밋은 문서만 바꾼다 |
+| P3 custom 예외 → `planning_error` → replay 경로의 테스트 없음 | 기록만 한다. `plan_once`·replay 상태 일치는 `check_driven`이 실제 실행에서 확인하고, 불일치면 `aborted` |
+| P3 (a)가 지지가 아닐 때 (b) 필드 오독 | 한계 절에 "서술값"으로 명시 |
+| P3 A*와 같은 팽창 A* 경로가 (b)에서 빠짐 | 한계 절에 명시 |
+| P3 predict·drive 1회가 절차로만 보장 | 출력 경로 고정. 실행 기록은 HANDOFF에 남긴다 |
