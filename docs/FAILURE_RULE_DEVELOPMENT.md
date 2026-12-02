@@ -26,7 +26,9 @@
 
 - `results/raw`는 git에서 제외된다. 그래서 runner가 읽는 파일의 sha256을 모두 `protocol.json`의
   `input_sha256`에 남긴다. 대상은 episodes, manifest, 경로 CSV, 지도 yaml·pgm이다.
-- 지도 yaml·pgm의 sha256은 manifest의 `map_yaml_sha256`·`map_image_sha256`과 대조하고, 다르면 중단한다.
+- 지도는 batch마다 한 번 로드한다. 로더가 실제로 읽은 yaml과 이미지(`MapMetadata.yaml_path`·`image_path`)의
+  sha256을 manifest의 `map_yaml_sha256`·`map_image_sha256`과 대조하고, 다르면 중단한다. 특징 계산에는 그
+  로드 결과의 grid를 그대로 쓴다.
 - 총괄은 이 결과들의 요약(도달 수, 구제 경로 여유, 충돌 query)을 이미 보았다. 그러므로 이 스텝은 개발이고,
   규칙이 맞는지는 스텝 ②(새 지도 held-out)에서만 판단한다.
 
@@ -37,30 +39,47 @@
 - 같은 경로를 공유하는 단위 묶음의 수와, 그 안에서 라벨이 갈린 묶음은 `identical_paths`에 서술로만 남긴다.
 - 경로가 없는 (query, planner), 즉 planning 실패는 제외하고 planner별 개수를 `excluded_planning_failures`에 남긴다.
   이 규칙은 경로가 주어진 뒤의 폐루프 실패만 다룬다.
-- (query, planner)마다 episode가 정확히 3개가 아니거나, episode 없는 저장 경로가 있으면 중단한다.
+- 입력 일관성 검사. 하나라도 어긋나면 제외하지 않고 중단한다.
+  - 출처별 batch 수가 등록한 query 수(20, 24, 24)와 같고, batch 이름과 episodes의 case가 같다.
+  - manifest의 `planners`, episodes의 planner, 경로 CSV의 planner가 일치한다.
+  - 각 (query, planner)의 episode `simulation_seed`가 manifest의 `simulation_seeds`와 정확히 한 번씩 맞는다.
+  - `planning_status`가 모두 `success`인 경우에만 저장 경로가 있다. 그 반대도 성립해야 한다.
 - 라벨: 3 seed 중 2 이상 `reached`이면 도달.
 
 ## 특징 (8개, 사전 고정)
 
-L = 추종기 lookahead 0.8 m, W = 차폭, κ_max = tan(0.45)/0.33. footprint 여유는 경로를 0.05 m로 재표본화하고
-접선 방향으로 차체를 놓아 `Clearance.footprint`로 잰다.
+L = 추종기 lookahead 0.8 m, W = 차폭, κ_max = tan(0.45)/0.33. 모든 거리는 저장 경로 꺾은선의 **호 길이**다.
+`resample`의 n+1개 표본 중 i번째는 정확히 호 길이 i·(길이/n) 위치에 있다(간격은 길이/⌈길이/요청 간격⌉).
+footprint 여유는 0.05 m 요청 간격으로 재표본화하고, 표본 사이 현의 방향으로 차체를 놓아 `Clearance.footprint`로 잰다.
 
 | 이름 | 정의 |
 |---|---|
 | `min_clearance_w` | 경로 전체 최소 footprint 여유 / W |
-| `start_clearance_w` | 경로 앞 2L 구간의 최소 footprint 여유 / W |
-| `curvature_ratio` | 0.1 m 재표본 이산 곡률 최대값 / κ_max |
+| `start_clearance_w` | 호 길이 2L 이내 표본의 최소 footprint 여유 / W |
+| `curvature_ratio` | 0.1 m 요청 간격 재표본에서 (이웃 현의 방향 변화 / 호 간격)의 최대값 / κ_max |
 | `start_offset_ld` | 시작 자세와 경로 첫 점의 거리 / L |
-| `heading_mismatch_rad` | 시작 yaw와 경로 첫 0.3 m 방향의 차 |
-| `first_corner_ld` | 각 꼭짓점에서 뒤쪽 0.5 m 창 안의 절대 회전량 합이 30°에 처음 닿는 호 길이 / L. 없으면 경로 길이 / L |
+| `heading_mismatch_rad` | 시작 yaw와, 경로 첫 점에서 호 길이 min(0.3 m, 경로 길이) 지점(보간)으로 가는 방향의 차 |
+| `first_corner_ld` | 각 꼭짓점에서 뒤쪽 0.5 m 호 창 안의 절대 회전량 합이 30°에 처음 닿는 호 길이 / L. 없으면 경로 길이 / L |
 | `bottleneck_w` | 2 × 경로 위 최소 점 여유 / W |
-| `detour` | 경로 길이 / 시작–경로 끝 직선 거리 |
+| `detour` | 경로 호 길이 / max(시작–경로 끝 직선 거리, 0.05 m) |
+
+퇴화 경우의 규약은 다음과 같다.
+
+- 길이 0인 정지 경로는 접선이 없다. footprint는 시작 yaw로 놓고, 곡률·heading 차·첫 코너는 0, detour는 1이다.
+- 시작점으로 돌아오는 경로는 detour 분모가 0.05 m로 막혀 큰 값이 된다.
+- 재표본 점이 3개 미만이면 곡률은 0, 첫 코너는 경로 길이다.
 
 ## 규칙 학습과 비교
 
 - 모형: 클래스 균형 가중 Gini의 결정 트리. 깊이 2 이하(분기 3개, 특징 3개 이하), 잎 최소 5 단위.
-- 기준(baseline): planner 이름만 쓴다. 학습 지도에서 그 planner의 도달률이 0.5 이상이면 도달로 예측하고,
-  처음 보는 이름은 학습 전체 다수로 예측한다.
+  - 가중치는 루트 표본의 1/n_도달, 1/n_실패다.
+  - 잎은 k_도달·n_실패 ≥ k_실패·n_도달이면 도달로 예측한다. 정수로 비교해서 동률이 부동소수 합산에 뒤집히지 않는다.
+  - 분기는 이득이 1e-12를 넘을 때만 한다. 이득이 같으면 앞 특징·낮은 임계값을 쓴다.
+- 기준(baseline, 판정용): planner 이름만 쓰고, 트리와 **같은 클래스 균형 가중**의 planner별 다수결을 낸다.
+  - 학습 지도에서 그 planner의 도달률이 학습 전체 도달률 이상이면 도달로 예측한다(정수 비교, 동률은 도달).
+  - 처음 보는 planner는 동률이므로 도달로 예측한다. 학습 fold에 클래스가 하나뿐이면 그 클래스로 예측한다.
+- 보조 기준(서술 전용): 가중치 없는 planner별 다수결(도달률 0.5 이상). BA를
+  `auxiliary_unweighted_baseline_balanced_accuracy`에 남긴다.
 - 평가: 지도 단위 leave-one-map-out(지도 = `map_image_sha256`). 같은 지도의 모든 query와 planner는 함께
   빠진다. 같은 경로를 공유하는 단위도 같은 query라서 같은 fold에 들어간다.
 - 지표: 트리와 기준 모두 balanced accuracy(BA).
@@ -78,8 +97,11 @@ L = 추종기 lookahead 0.8 m, W = 차폭, κ_max = tan(0.45)/0.33. footprint �
 
 - 임계값은 결과를 본 뒤 바꾸지 않는다. 특징을 더하거나 빼는 것, 깊이를 바꾸는 것, 같은 68 query로 다시
   시도하는 것은 모두 새 스텝이고, 이번 판정을 대신하지 않는다.
-- `none`은 "이 8개 기하량의 깊이 2 트리가 planner 이름보다 0.10 이상 낫지 않다"는 뜻으로만 해석한다. planner
-  이름에는 각 planner의 검증 gate와 fallback 동작이 이미 들어 있다.
+- `none`은 두 조건 중 하나 이상을 충족하지 못했다는 뜻이다. 조건은 절대 BA ≥ 0.75와, 기준보다 0.10 이상의
+  개선이다. 어느 조건이 미충족인지는 `unmet_conditions`에 따로 남긴다.
+- planner 이름에는 각 planner의 검증 gate와 fallback 동작이 이미 들어 있다. 그래서 개선폭 미충족은 "이 8개
+  기하량의 깊이 2 트리가 그 조합보다 0.10 이상 낫지 않다"로만 해석한다.
+- 단위가 0개여도 `undecidable`이다. 이때 BA는 null이고, `features.csv`에는 머리글만 쓴다.
 - 결과 보고에는 최종 트리 구조와 LOMO 예측표(`features.csv`)를 그대로 싣는다. 어떤 특징이 쓰였는지는
   서술일 뿐, 별도 선택 근거로 쓰지 않는다.
 
@@ -115,7 +137,20 @@ L = 추종기 lookahead 0.8 m, W = 차폭, κ_max = tan(0.45)/0.33. footprint �
 
 ## 독립 검토
 
-사전 등록 커밋 뒤 `openai-codex/gpt-6.2-astra`로 받는다. 지적과 반영은 이 절에 추가한다.
+1차 검토: `openai-codex/gpt-6.2-astra`, 사전 등록 커밋 `c019b7d` 대상, 판정 "수정 후 재검토". 원문은
+`pipeline-logs/raceplan/runs/failrule_prereg_review_20261202/out.md`에 있다.
+
+| 지적 | 반영 |
+|---|---|
+| P1 기준이 트리와 다른 목표(무가중 0.5) | 판정 기준을 같은 클래스 균형 가중의 planner별 다수결로 바꿈. 무가중 다수결은 보조 서술로 남김. 미관측·동률·단일 클래스 규칙 고정 |
+| P1 `none` 해석이 판정식과 모순 | 해석을 "두 조건 중 하나 이상 미충족"으로 고치고 `unmet_conditions` 기록 |
+| P1 seed·누락 검사 부족 | 등록 query 수, manifest planner, seed 정확 일치, planning 상태·경로 일치를 검사하고 불일치 시 중단 |
+| P1 해시 검사한 이미지와 로드한 이미지가 다를 수 있음 | 로더가 읽은 파일의 해시를 대조하고 그 grid를 재사용 |
+| P1 0.05 m가 아닌 실제 간격, 현의 합 | 모든 거리를 원경로 호 길이로 바꿈. heading은 호 길이 min(0.3, 길이) 지점을 보간 |
+| P2 퇴화 경로 | 정지·회귀·짧은 경로 규약을 문서와 테스트로 고정 |
+| P2 가중·동률 테스트 | 가중치에 따라 잎 예측이 갈리는 예, 수학적 동률(정수 비교), 이득 동률의 특징 순서 테스트 추가 |
+| P2 빈 단위·중단 기록 | 빈 단위는 `undecidable`(BA null, 머리글만 있는 CSV). 수집 전에 `run_start.json`, `aborted.json`에 커밋 기록 |
+| P3 노출 해석 | `selected`는 새 지도에서 검증할 규칙을 고른 것으로만 보고(한계 절) |
 
 ## 실행
 
@@ -125,8 +160,12 @@ L = 추종기 lookahead 0.8 m, W = 차폭, κ_max = tan(0.45)/0.33. footprint �
 ```
 
 - runner는 추적 파일이 수정된 트리와, 사전 등록 커밋이 HEAD의 조상이 아닌 경우를 거부한다.
-- 출력: `protocol_start.json`, `features.csv`, `rule.json`, `protocol.json`, `decision.json`. 예외가 나면 `aborted.json`.
+- 출력: `run_start.json`, `protocol_start.json`, `features.csv`, `rule.json`, `protocol.json`, `decision.json`.
+  예외가 나면 `aborted.json`.
 - 결과 커밋 전에 출력을 `results/analysis/failure_rule_development_20261202/`로 복사하고 전체 pytest를 다시 돌린다.
+- 기록: 1차 검토 반영 중 실제 입력에 대한 무결성 사전 점검(단위 수·특징 유한성만 출력)을 시작했다가 끝나기 전에
+  취소했다. 출력은 보지 않았다. 내부에서 라벨을 읽는 실행이라 "실제 입력 수집은 등록된 1회 실행뿐"이라는
+  규칙에 맞지 않기 때문이다. 이후 실제 입력은 등록된 실행에서만 읽는다.
 
 ## 한계
 
