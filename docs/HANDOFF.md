@@ -89,6 +89,11 @@ origin에 올렸다.
    - FEATURE_SCOPE·COMMIT_PLAN·results/README의 "시험 브랜치" 표기를 "2026-12-03 main 반영"으로 바꿨다.
    - 병합 순서: `feature/deploy-base`는 main의 `01f7d2f` 이전에서 갈라졌고 `feature/seed-maps`는 그 위에 있다. 정책 v2
      병합(빨리 감기 가능, 충돌 없음)을 먼저 하고, 두 기능 브랜치는 T3 첫 단위에서 병합한다.
+   - **T2 병합 기록**: 병합 커밋 `59cdf6b`(`main`, `--no-ff`, 부모 `01f7d2f`·`5967470`). 병합 뒤 트리는
+     `research/policy-v2-curvature` `5967470`과 같다. 병합 커밋에서 전체 pytest 340 passed + 1 failed(`test_gui.py`의
+     planner 자식 프로세스 정리 테스트, 아래 기술 부채의 기존 간헐 실패). 전체 녹색은 아니다.
+   - T3 예고: `git merge-tree`로 미리 보면 `feature/deploy-base` 병합은 `README.md`·`README.en.md`에서 충돌한다
+     (`docs/HANDOFF.md`는 자동 병합).
 3. **push**: 2026-11-28까지 완료. 2026-12-02 이후 커밋과 T2 병합은 push하지 않았다(요청 시 push).
 4. **남은 기술 부채(작음)**:
    - held-out runner의 생성기 복제 코드에 동일성 테스트가 없다.
