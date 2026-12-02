@@ -12,6 +12,7 @@
 | 연구 보관 | Clearance A* | 성공률 개선 없음. 기본 기능·개발 우선순위에서 제외 |
 | 연구 보관 | 방향-state A*·가중치 0·급회전 제곱 비용 | 기존 후보는 validation 회귀·evaluation 일부 성공. 제곱 비용 후속 후보도 validation 도달률 회귀로 중단. 기본 플래너 채택 보류 |
 | 연구 보관 | A* 경로 후처리(clearance·곡률 평활화) | 개발 비교 목표0.30 선택 후 신규 6지도 held-out에서 사전 판정 통과(15승0패). query 단위로는 A* 실패 11개 중 5개 복구, 무회귀 근거 1 query. 채택률6/12·곡률 거부가 남아 기본 채택 보류. 정책 v2: lead-in 구제·여유 상향 개발 비교 선택 없음, `leadin_rescue_k3` held-out(seed 2000–2107) 불지지(순증 +2 < 4, 손실 0) |
+| 연구 보관 | 주행 전 기하량 실패 규칙(조향 스텝 ①–S3-D, 2026-12-02–03) | 경로 국소 여유 규칙(`bottleneck_w` ≤ 1.364이면 미도달)이 같은 생성기·0.2 m 미사용 지도에서 지지(스텝 ②). 위쪽("임계 이상이면 도달")은 벽-틈 family(③′)와 0.1 m 신규 표본(S2)에서 반증, footprint 접촉의 증분 예측력 없음(S3-D). 기능으로 쓰지 않는다. runner는 `results/*_rule_*.py`, 판정 문서는 `docs/*_RULE_*.md`, 최종 주장 범위는 [LITERATURE_GAP](LITERATURE_GAP.md) 8.3. 연구 트랙 보류(재개 조건은 [ROADMAP](ROADMAP.md) C절) |
 | 연구 보관 | guard·회복 v1~v4·접근 감속 | Python API와 과거 실험에 유지. 기본 CLI는 비활성 |
 | 호환 도구 | compare / plot_comparison | 계획만 보는 기존 명령 유지. 기본 안내는 저장 결과 기반으로 통일 |
 | 연구 보관 | 날짜별 suite·runner·봉인 교정 | 재현·감사 목적으로 원래 경로 유지 |
