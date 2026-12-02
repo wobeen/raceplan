@@ -87,7 +87,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 
 - S1: 결과 정리 갱신(LITERATURE_GAP 8.3)은 반영했다.
 - S2: 스텝 ② 생성기 family의 신규 지도를 0.1 m로 래스터화한 held-out. 사용자 승인("ㅇㅇ S2 진행해줘, 루프로 끝까지")으로 완료했다. 1차 `refuted`, 2차 `confirmed`(`RESOLUTION_RULE_HOLDOUT.md`).
-- S3: footprint 기반 규칙이다. S2 2차가 등록한 S3 근거 조건을 채웠다. 권고는 S3-D(노출 자료만으로 증분 예측력 개발) → 조건부 S3-H(새 seed 검증)이고, 착수는 사용자 결정이다.
+- S3: footprint 기반 규칙이다. S2 2차가 등록한 S3 근거 조건을 채웠다. 권고는 S3-D(노출 자료만으로 증분 예측력 개발) → 조건부 S3-H(새 seed 검증)다. S3-D는 사용자 승인("ㅇㅇ S3-D 진행해줘, 루프로 끝까지")으로 진행 중(`FOOTPRINT_RULE_DEVELOPMENT.md`). S3-H는 별도 승인.
 - 기능·GUI는 병행할 수 있다.
 
 상세와 사용자 결정은 [STEERING](STEERING.md)에 있다.
