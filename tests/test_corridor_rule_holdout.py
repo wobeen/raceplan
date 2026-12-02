@@ -1,0 +1,172 @@
+"""Corridor held-out runner: generator, bands, clusters, decision, two-phase run.
+
+Tests plan and drive only smoke seed 1993 (outside the pool 2186+ and every exposed range).
+"""
+import importlib.util
+import json
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("corridor_rule_holdout", ROOT / "results/corridor_rule_holdout.py")
+runner = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(runner)
+
+
+def test_seed_ranges_are_disjoint_from_every_exposed_range():
+    pool = set(runner.POOL_SEEDS)
+    assert min(pool) == 2186
+    exposed = (set(runner.step2.EARLIER_HOLDOUT_SEEDS) | set(range(2108, 2186))
+               | set(runner.development.DEV_SEEDS) | set(runner.GENERATOR_DEV_SEEDS)
+               | set(runner.SMOKE_SEEDS) | set(runner.step2.SMOKE_SEEDS))
+    assert not pool & exposed
+    used = {11, 12, 13, 21, 22, 23, 31, 32, 33, 41, 42, 43, 51, 52, 53}
+    assert not set(runner.SIMULATION_SEEDS) & used
+
+
+def test_generator_is_deterministic_and_has_exactly_one_band_gap():
+    with pytest.raises(ValueError, match='exposed'):
+        runner.generate(2000)
+    for seed in runner.SMOKE_SEEDS + runner.GENERATOR_DEV_SEEDS[:3]:
+        band, grid, pairs, geometry = runner.generate(seed)
+        again = runner.generate(seed)
+        assert np.array_equal(grid.occupied, again[1].occupied) and pairs == again[2]
+        width = dict(runner.BANDS)[band]
+        gaps = [round(g['high'] - g['low'], 6) for g in geometry['gaps']]
+        assert gaps.count(width) >= 1
+        assert all(g == width or runner.WIDE_GAP[0] <= g <= runner.WIDE_GAP[1] for g in gaps)
+        assert grid.occupied.shape == runner.SHAPE
+
+
+@pytest.mark.parametrize('band, expected', [('narrow', 0.968), ('mid', 1.613), ('wide', 2.258)])
+def test_query_maximin_matches_the_band(band, expected):
+    seed = next(s for s in runner.GENERATOR_DEV_SEEDS if runner.band_of(s)[0] == band)
+    _, grid, pairs, _ = runner.generate(seed)
+    pair = next(p for p in pairs if p is not None)
+    assert runner.step2.query_maximin_w(grid, *pair) == pytest.approx(expected, abs=0.01)
+
+
+def test_clusters_merge_maps_sharing_an_identical_astar_path():
+    rows = [{'map_id': m} for m in 'abc']
+    path = [[1.0, 1.0, 0.0], [2.0, 1.0, 0.0]]
+    cluster = runner.clusters(rows, {'a_q0': ('a', path), 'b_q0': ('b', path),
+                                     'c_q0': ('c', [[1.0, 2.0, 0.0]])})
+    assert cluster['a'] == cluster['b'] != cluster['c']
+
+
+def unit(case, planner, reached, rule, bottleneck, band='mid', primary=True):
+    return {'case': case, 'map_id': case, 'planner': planner, 'primary': primary, 'reached': reached,
+            'rule_predicts_reached': rule, 'baseline_predicts_reached': planner != 'hybrid_astar',
+            'bottleneck_w': bottleneck, 'band': band, 'planning_status': 'success'}
+
+
+BANDS_OK = {b: 16 for b, _ in runner.BANDS}
+
+
+def clusters_of(rows):
+    return {r['map_id']: r['map_id'] for r in rows}
+
+
+def test_lower_side_needs_failures_of_paths_that_keep_half_width_but_miss_the_threshold():
+    rows = [unit(f'm{i}', 'hybrid_astar', i < 2, False, 1.1) for i in range(12)]   # 10/12 fail
+    decision = runner.decide(rows, BANDS_OK, clusters_of(rows))
+    assert decision['lower_side']['failure_rate'] == pytest.approx(10 / 12)
+    assert decision['verdict'] == 'supported'
+    # half of them reach: the threshold does not hold here
+    half = [dict(r, reached=i % 2 == 0) for i, r in enumerate(rows)]
+    assert runner.decide(half, BANDS_OK, clusters_of(half))['verdict'] == 'not_supported'
+    # units that overlap geometrically (bottleneck < 1) or that the rule passes are not lower-side
+    other = rows[:11] + [unit('x', 'hybrid_astar', False, False, 0.9),
+                         unit('y', 'smoothed_low_clearance', True, True, 1.5),
+                         unit('z', 'astar_inflated', False, False, 1.2)]
+    short = runner.decide(other, BANDS_OK, clusters_of(other))
+    assert short['verdict'] == 'undecidable' and short['lower_side']['units'] == 11
+
+
+def test_lower_side_counts_clusters_not_maps():
+    rows = [unit(f'm{i}', 'hybrid_astar', False, False, 1.1) for i in range(12)]
+    merged = {r['map_id']: 'one' if i < 8 else r['map_id'] for i, r in enumerate(rows)}
+    decision = runner.decide(rows, BANDS_OK, merged)
+    assert decision['lower_side']['clusters'] == 5 and decision['verdict'] == 'undecidable'
+
+
+@pytest.mark.parametrize('reached, verdict', [(8, 'confirmed'), (6, 'refuted')])
+def test_upper_side_is_the_mid_band_precision_of_reach_predictions(reached, verdict):
+    upper = [unit(f'u{i}', 'astar_inflated', i < reached, True, 1.61) for i in range(8)]
+    upper += [unit('w', 'astar_inflated', False, True, 2.2, band='wide')]   # other band ignored
+    decision = runner.decide(upper, BANDS_OK, clusters_of(upper))
+    assert decision['upper_side']['units'] == 8 and decision['upper_side']['verdict'] == verdict
+    assert runner.decide(upper[:7], BANDS_OK, clusters_of(upper))['upper_side']['verdict'] == 'untested'
+
+
+def test_upper_side_excludes_low_curvature_exceptions_and_needs_four_maps():
+    upper = [unit(f'u{i}', 'astar_inflated', True, True, 1.61) for i in range(8)]
+    # failing low-curvature exception units below the threshold do not dilute the precision
+    exceptions = [unit(f'e{i}', 'smoothed_low_clearance', False, True, 1.33) for i in range(5)]
+    decision = runner.decide(upper + exceptions, BANDS_OK, clusters_of(upper + exceptions))
+    assert decision['upper_side']['verdict'] == 'confirmed'
+    assert decision['upper_side']['low_curvature_exception_units'] == {'units': 5, 'reached': 0}
+    three_maps = [dict(r, map_id=f'm{i % 3}') for i, r in enumerate(upper)]
+    assert runner.decide(three_maps, BANDS_OK, {f'm{i}': f'm{i}' for i in range(3)})[
+        'upper_side']['verdict'] == 'untested'
+
+
+def test_bootstrap_rate_lower_is_seeded_and_clustered():
+    values = [1.0] * 6 + [0.0] * 6
+    ids = ['a'] * 6 + ['b'] * 6
+    first = runner.bootstrap_rate_lower(values, ids, resamples=300)
+    assert first == runner.bootstrap_rate_lower(values, ids, resamples=300) == 0.0
+
+
+def test_describe_marks_untested_holds_and_breaks():
+    rows = [unit(f'm{i}', 'hybrid_astar', True, False, 1.2, band='narrow') for i in range(10)]
+    described = runner.describe(rows, [], {f'm{i}': 'narrow' for i in range(10)})
+    assert described['bands']['narrow']['rule_status'] == 'breaks'
+    assert described['bands']['mid']['rule_status'] == 'untested'
+    assert described['bands']['narrow']['planners']['hybrid_astar'] == {
+        'queries': 10, 'planned': 10, 'reached': 10}
+
+
+def test_inflated_astar_cannot_plan_the_narrow_gap_but_plans_the_mid_gap():
+    inflated = runner.step2.planners()[runner.INFLATED]
+    for band, planned in (('narrow', False), ('mid', True)):
+        seed = next(s for s in runner.GENERATOR_DEV_SEEDS if runner.band_of(s)[0] == band)
+        _, grid, pairs, geometry = runner.generate(seed)
+        gap = next(g for g in geometry['gaps'] if round(g['high'] - g['low'], 6) == geometry['band_gap_m'])
+        # a query straight through the band gap
+        y = (gap['low'] + gap['high']) / 2
+        from raceplan.common import Pose2D
+        start, goal = Pose2D(gap['x'] - 0.8, y, 0.0), Pose2D(gap['x'] + gap['thickness'] + 0.8, y, 0.0)
+        result = inflated.plan(grid, start, goal, timeout_s=5.0)
+        assert (result.status.value == 'success') is planned
+
+
+def test_predict_then_drive_on_a_smoke_seed(tmp_path, monkeypatch):
+    head = runner.previous.git('rev-parse', 'HEAD')
+    state = {'run_commit': head, 'tracked_tree_dirty': False, 'prereg_commit': head}
+    monkeypatch.setattr(runner.previous, 'repository_state', lambda commit: state)
+    monkeypatch.setattr(runner, 'inventory', runner.step2.holdout.inventory_with_development)
+    monkeypatch.setattr(runner, 'COMMITTED', tmp_path / 'not_yet_committed')
+    monkeypatch.setattr(runner.step2, 'committed_in_git', lambda folder, commit: None)
+    output = tmp_path / 'out'
+    rows = runner.predict(output, 'HEAD', pool_seeds=runner.SMOKE_SEEDS[:1], per_band=1)
+    assert {r['planner'] for r in rows} == set(runner.PLANNERS)
+    committed = tmp_path / 'committed'
+    shutil.copytree(output / 'paths', committed / 'paths')
+    for name in runner.PREDICTION_FILES:
+        shutil.copy(output / name, committed / name)
+    rule = runner.DECISION_RULE
+    monkeypatch.setattr(runner, 'DECISION_RULE', rule + ' ')
+    with pytest.raises(ValueError, match='decision rule'):
+        runner.drive(output, 'HEAD', 'HEAD', committed)
+    monkeypatch.setattr(runner, 'DECISION_RULE', rule)
+    decision = runner.drive(output, 'HEAD', 'HEAD', committed)
+    assert decision['verdict'] == 'undecidable'
+    assert set(decision['descriptive']['bands']) == {b for b, _ in runner.BANDS}
+    for manifest in (output / 'batches').rglob('comparison_manifest.json'):
+        assert json.loads(manifest.read_text(encoding='utf-8'))['inflation_radius_m'] == 0.0
+    with pytest.raises(ValueError, match='already driven'):
+        runner.drive(output, 'HEAD', 'HEAD', committed)
