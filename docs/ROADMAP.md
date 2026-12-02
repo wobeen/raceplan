@@ -5,7 +5,7 @@
 [결과 안내](../results/README.md), 조향 점검과 방향 결정은 [STEERING](STEERING.md)에 있다.
 단계가 끝나거나 방향이 바뀌면 이 문서를 먼저 고친다.
 
-마지막 갱신: 2026-12-02
+마지막 갱신: 2026-12-03
 
 ## 목표와 차별점
 
@@ -84,7 +84,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 정책 v2(사전 등록 → 독립 검토 → 1회 실행 → 결과 커밋, 승격 기준, 판정 템플릿) | `research/policy-v2-curvature`에서 시험 중, main 미반영 |
 | Fable 조향 점검(`fable-steward`) | 2026-12-02 도입, 절차는 [STEERING](STEERING.md) |
 
-최신 조향 판정: **조정**(2026-12-03, S2 결과 후, fable 429로 codex 대체 검토).
+최신 조향 판정: **전환**(2026-12-03, S3-D 결과 후). ③′(b)·S2 1차·S3-D로 이어진 연속 음성이라, 결과 정리(T1) 후 기능·GUI 복귀를 권고한다. 착수는 사용자 결정.
 
 - S1: 결과 정리 갱신(LITERATURE_GAP 8.3)은 반영했다.
 - S2: 스텝 ② 생성기 family의 신규 지도를 0.1 m로 래스터화한 held-out. 사용자 승인("ㅇㅇ S2 진행해줘, 루프로 끝까지")으로 완료했다. 1차 `refuted`, 2차 `confirmed`(`RESOLUTION_RULE_HOLDOUT.md`).
