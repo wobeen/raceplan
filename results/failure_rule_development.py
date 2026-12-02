@@ -39,9 +39,15 @@ def _load(name, relative):
 
 previous = _load('_leadin_dev_runner_for_rule', 'results/leadin_rescue_development.py')
 
-SOURCES = {'results/raw/leadin_rescue_development_20261124': 20,
-           'results/raw/margin_rescue_development_20261125': 24,
-           'results/raw/leadin_holdout_20261125': 24}
+DEV_SEEDS, HOLDOUT_SEEDS = (11, 12, 13), (41, 42, 43)
+BASE_PLANNERS = ('astar', 'hybrid_astar', 'smoothed_low_clearance', 'leadin_rescue_k3')
+SOURCES = {  # registered: query count, planners, simulation seeds
+    'results/raw/leadin_rescue_development_20261124':
+        (20, BASE_PLANNERS + ('leadin_rescue_k6', 'leadin_straight'), DEV_SEEDS),
+    'results/raw/margin_rescue_development_20261125':
+        (24, BASE_PLANNERS + ('margin_rescue_08', 'margin_rescue_11'), DEV_SEEDS),
+    'results/raw/leadin_holdout_20261125': (24, BASE_PLANNERS, HOLDOUT_SEEDS),
+}
 LOOKAHEAD_M = baseline_tracker_config().lookahead_distance
 CURVATURE_LIMIT = tan(baseline_tracker_config().max_steering_angle) / baseline_vehicle().wheelbase
 VERIFY_SPACING_M = 0.05
@@ -138,6 +144,8 @@ def path_features(poses, grid, start: Pose2D, clearance: Clearance | None = None
                     first_corner = float(turn_along[index])
                     break
         head = point_at(vertices, vertex_along, min(0.3, length)) - vertices[0]
+        if hypot(*head) < 1e-9:  # path returns to its first point within 0.3 m
+            head = vertices[1] - vertices[0]
         heading_mismatch = abs((atan2(head[1], head[0]) - start.yaw + pi) % (2 * pi) - pi)
     else:
         first_corner = 0.0
@@ -158,14 +166,15 @@ def path_features(poses, grid, start: Pose2D, clearance: Clearance | None = None
 def collect_units(sources=SOURCES):
     """One unit per query x planner with a stored path; every input file is hashed.
 
-    ``sources`` maps a run folder to its registered query count.  Any mismatch
-    between episodes, batches, manifest planners, seeds, planning status and stored
-    paths aborts.  Pairs whose planning failed (no stored path) are only counted.
+    ``sources`` maps a run folder to its registered (query count, planners,
+    simulation seeds).  Manifests are checked against the registration first, then
+    episodes and stored paths against the manifest; any mismatch aborts.  Pairs
+    whose planning failed (no stored path) are only counted.
     The map is loaded once per batch; the yaml and the image the loader actually
     read are checked against the manifest hashes, and that grid is reused.
     """
     units, inputs, excluded = [], {}, Counter()
-    for source, expected_cases in sources.items():
+    for source, (expected_cases, registered_planners, registered_seeds) in sources.items():
         folder = ROOT / source
         episodes = previous.read_csv(folder / 'episodes.csv')
         inputs[f'{source}/episodes.csv'] = previous.digest(folder / 'episodes.csv')
@@ -196,10 +205,13 @@ def collect_units(sources=SOURCES):
             for row in previous.read_csv(paths_path):
                 stored[row['plan_id']].append(Pose2D(float(row['x_m']), float(row['y_m']),
                                                      float(row['yaw_rad'])))
+            if (set(manifest['planners']) != set(registered_planners)
+                    or [int(s) for s in manifest['simulation_seeds']] != list(registered_seeds)):
+                raise ValueError(f'{prefix}: manifest planners or seeds differ from the registration')
             planners = sorted({planner for case, planner in episode_rows if case == batch.name})
-            if set(planners) != set(manifest['planners']) or set(stored) - set(planners):
+            if set(planners) != set(registered_planners) or set(stored) - set(planners):
                 raise ValueError(f'{prefix}: planners differ between manifest, episodes and paths')
-            seeds = sorted(int(seed) for seed in manifest['simulation_seeds'])
+            seeds = sorted(registered_seeds)
             for planner in planners:
                 rows = episode_rows[batch.name, planner]
                 if sorted(int(r['simulation_seed']) for r in rows) != seeds:
