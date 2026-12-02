@@ -97,11 +97,11 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 
 | 항목 | 상태 |
 |---|---|
-| 정책 v2(사전 등록 → 독립 검토 → 1회 실행 → 결과 커밋, 승격 기준, 판정 템플릿) | `research/policy-v2-curvature`에서 시험 중, main 미반영(T2, 사용자 결정) |
+| 정책 v2(사전 등록 → 독립 검토 → 1회 실행 → 결과 커밋, 승격 기준, 판정 템플릿) | 2026-12-03 T2로 main에 반영(`research/policy-v2-curvature` 병합). 이후 연구 스텝의 기본 절차 |
 | Fable 조향 점검(`fable-steward`) | 2026-12-02 도입, 절차는 [STEERING](STEERING.md) |
 
 최신 조향 판정: **전환**(2026-12-03, S3-D 결과 후). ③′(b)·S2 1차·S3-D로 이어진 연속 음성이다. 사용자 승인으로 T1(결과
-정리, 이 문서·LITERATURE_GAP 8.3·FEATURE_SCOPE·HANDOFF 갱신)을 마쳤다. T2(정책 v2 main 반영)와 T3(기능·GUI 복귀)는 사용자 결정이다.
+정리)과 T2(정책 v2 main 반영, "ㅇㅇ T2 진행해줘, 루프로 끝까지")를 마쳤다. T3(기능·GUI 복귀)는 사용자 결정이다.
 
 - S1: 결과 정리 갱신(LITERATURE_GAP 8.3)은 반영했다.
 - S2: 스텝 ② 생성기 family의 신규 지도를 0.1 m로 래스터화한 held-out. 사용자 승인("ㅇㅇ S2 진행해줘, 루프로 끝까지")으로 완료했다. 1차 `refuted`, 2차 `confirmed`(`RESOLUTION_RULE_HOLDOUT.md`).
@@ -112,10 +112,9 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 
 ## 결정 대기 (사용자)
 
-1. 연구 트랙: 보류(2026-12-03, C절 재개 조건). 권고 순서는 T2(정책 v2 main 반영) → T3(기능·GUI 복귀)이고, 착수는 사용자 결정.
-2. 정책 v2와 연구 문서의 main 반영.
-3. `feature/deploy-base`, `feature/seed-maps`의 main 병합, LICENSE 보유자.
-4. 첫 릴리스 진행 여부.
+1. 연구 트랙: 보류(2026-12-03, C절 재개 조건). T1·T2 완료. 다음은 T3(기능·GUI 복귀) 착수 여부.
+2. `feature/deploy-base`, `feature/seed-maps`의 main 병합(T3 첫 단위), LICENSE 보유자.
+3. 첫 릴리스 진행 여부.
 
 ## 자원 소진 현황
 
