@@ -6,6 +6,10 @@
 2026-11-28 사용자 지시 "push해"로 `main`(`82f334b..01f7d2f`)과 `research/policy-v2-curvature`를
 origin에 올렸다.
 
+2026-12-03 현재 연구 트랙은 **보류**다(조향 점검 **전환**, 사용자 승인으로 T1 결과 정리 완료). 최종 주장 범위는
+`docs/LITERATURE_GAP.md` 8.3, 재개 조건은 `docs/ROADMAP.md` C절에 있다. 다음은 T2(정책 v2 main 반영) → T3(기능·GUI 복귀)
+순서로 권고되어 있고 사용자 결정이다.
+
 **브랜치 상태**
 
 - 작업 브랜치 `research/policy-v2-curvature`는 main보다 앞서 있다. 정책 v2 문서, 연구 8스텝(lead-in 개발,
@@ -14,8 +18,8 @@ origin에 올렸다.
   스텝 ①·②·③′·S2·S3-D)은 origin에 올리지 않았다.
 - `main`은 급회전·A* 후처리 연구 병합 `01f7d2f`까지이고 origin과 같다. main에는 CI workflow가 없어
   push로 CI가 돌지 않았다.
-- 다른 미결정 브랜치(GUI 작업 쪽 기록): `feature/seed-maps`(seed 지도 엔진, main 미병합)가 있고,
-  `LICENSE` 보유자도 아직 정하지 않았다.
+- 다른 미결정 브랜치(GUI 작업 쪽 기록): `feature/deploy-base`(배포·CI 기반, main 미병합)와 `feature/seed-maps`(seed 지도
+  엔진, main 미병합)가 있고, `LICENSE` 보유자도 아직 정하지 않았다.
 
 **소진된 입력과 seed**
 
@@ -77,7 +81,7 @@ origin에 올렸다.
    S2 지도에서는 −0.004였다. S3-H는 하지 않는다. 결과 후 조향 점검 판정은 **전환**이다.
    **T1 결과 정리(2026-12-03)**: 사용자 승인("ㅇㅇ T1 결과 정리 진행해줘, 루프로 끝까지")으로 연구 트랙을 보류했다.
    최종 주장 범위는 `docs/LITERATURE_GAP.md` 8.3, 재개 조건은 `docs/ROADMAP.md` C절, 연구 보관 행은
-   `docs/FEATURE_SCOPE.md`에 있다. 다음은 T2(정책 v2 main 반영)와 T3(기능·GUI 복귀) 중 사용자 결정이다.
+   `docs/FEATURE_SCOPE.md`에 있다. 다음은 T2(정책 v2 main 반영) → T3(기능·GUI 복귀) 순서의 권고이고 사용자 결정이다.
 2. **정책 v2의 main 반영 여부**: 이 브랜치에서 정책 v2를 적용한 연구 8스텝의 결과는 다음과 같다.
    - 사전 등록 → 독립 검토가 매번 실행 전에 실질 결함을 잡았다(공허한 무회귀 규칙, 노출 자료로 정해지는
      판정, 근사 중복 지도).
