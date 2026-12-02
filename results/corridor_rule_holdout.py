@@ -106,12 +106,18 @@ INTERPRETATION = {
     'undecidable': 'too few below-threshold seen-planner units or clusters',
     'confirmed': 'in 1.61 W corridors, threshold-clearing paths (in practice the inflated A* centre '
                  'path) reach',
-    'refuted_corridor': 'in 1.61 W corridors threshold-clearing paths fail while the same clearance '
-                        'reaches in 2.26 W corridors: corridor width matters beyond path clearance',
-    'refuted_clearance': 'threshold-clearing paths fail in both 1.61 W and 2.26 W corridors: the '
-                         'threshold does not transfer to this family or resolution',
-    'refuted_ambiguous': 'threshold-clearing paths fail in 1.61 W corridors; the wide-band control '
-                         'is too small to separate corridor width from clearance',
+    'refuted_corridor': 'in 1.61 W corridors the precision of reach predictions is below 0.80 while '
+                        'the same clearance reaches in 2.26 W corridors (at least 0.80, 0.25 '
+                        'higher): corridor width matters beyond path clearance',
+    'refuted_clearance': 'the precision of reach predictions is below 0.80 in both 1.61 W and 2.26 W '
+                         'corridors without a 0.25 gap: the threshold does not transfer to this '
+                         'family or resolution',
+    'refuted_ambiguous_small': 'the precision of reach predictions in 1.61 W corridors is below '
+                               '0.80; the wide-band control is too small to separate corridor '
+                               'width from clearance',
+    'refuted_ambiguous_mixed': 'the precision of reach predictions in 1.61 W corridors is below '
+                               '0.80; the wide-band control fits neither the corridor nor the '
+                               'clearance pattern, so the two cannot be separated',
     'untested': 'too few threshold-clearing paths in the mid band',
 }
 PREDICTION_FILES = step2.PREDICTION_FILES
@@ -242,8 +248,8 @@ def predict(output: Path, prereg_commit: str, pool_seeds=POOL_SEEDS, per_band=PE
         raise ValueError('output directory already exists')
     if COMMITTED.exists():
         raise ValueError('predictions were already committed; the predict phase runs once')
-    if set(pool_seeds) & set(GENERATOR_DEV_SEEDS):
-        raise ValueError('pool overlaps generator development seeds')
+    if set(pool_seeds) & set(GENERATOR_DEV_SEEDS + step2.POOL_SEEDS[:78]):
+        raise ValueError('pool overlaps generator development or step-2 held-out seeds')
     state = previous.repository_state(prereg_commit)
     tree, baseline = step2.frozen_rule(), step2.frozen_baseline()
     output.mkdir(parents=True)
@@ -429,7 +435,7 @@ def decide(rows, band_queries, cluster_of):
     if upper_verdict != 'refuted':
         upper_interpretation = INTERPRETATION[upper_verdict]
     elif len(control) < MIN_CONTROL_UNITS or control_maps < MIN_CONTROL_MAPS:
-        upper_interpretation = INTERPRETATION['refuted_ambiguous']
+        upper_interpretation = INTERPRETATION['refuted_ambiguous_small']
     elif (control_rate >= MIN_UPPER_PRECISION - TOLERANCE
           and control_rate - precision >= MIN_CONTROL_GAP - TOLERANCE):
         upper_interpretation = INTERPRETATION['refuted_corridor']
@@ -437,7 +443,7 @@ def decide(rows, band_queries, cluster_of):
           and control_rate - precision < MIN_CONTROL_GAP - TOLERANCE):
         upper_interpretation = INTERPRETATION['refuted_clearance']
     else:
-        upper_interpretation = INTERPRETATION['refuted_ambiguous']
+        upper_interpretation = INTERPRETATION['refuted_ambiguous_mixed']
     mid_below = [r for r in seen if r['band'] == 'mid' and r['bottleneck_w'] >= OVERLAP_THRESHOLD
                  and not r['rule_predicts_reached']]
     below_by_band = {}
