@@ -1,4 +1,4 @@
-# 작업 인계 — 2026-11-26
+# 작업 인계 — 2026-12-02
 
 ## 현재 상태와 다음 작업
 
@@ -8,9 +8,9 @@ origin에 올렸다.
 
 **브랜치 상태**
 
-- 작업 브랜치 `research/policy-v2-curvature`는 main보다 앞서 있다. 정책 v2 문서, 연구 4스텝(lead-in 개발,
-  여유 상향 개발, `leadin_rescue_k3` held-out, 조향 스텝 ① 실패 규칙), 조향 도입, README 갱신이 들어 있다.
-  2026-12-02 이후 커밋(조향 도입·스텝 ①)은 origin에 올리지 않았다.
+- 작업 브랜치 `research/policy-v2-curvature`는 main보다 앞서 있다. 정책 v2 문서, 연구 5스텝(lead-in 개발,
+  여유 상향 개발, `leadin_rescue_k3` held-out, 조향 스텝 ① 실패 규칙 개발, 스텝 ② held-out), 조향 도입, README 갱신이
+  들어 있다. 2026-12-02 이후 커밋(조향 도입·스텝 ①·②)은 origin에 올리지 않았다.
 - `main`은 급회전·A* 후처리 연구 병합 `01f7d2f`까지이고 origin과 같다. main에는 CI workflow가 없어
   push로 CI가 돌지 않았다.
 - 다른 미결정 브랜치(GUI 작업 쪽 기록): `feature/seed-maps`(seed 지도 엔진, main 미병합)가 있고,
@@ -69,7 +69,7 @@ origin에 올렸다.
    - 승격 기준의 "A* 성공 query 30%"는 층화 held-out 설계와 충돌한다. 정책 문서에서 층화 평가의 산입 규칙을
      따로 정할지 검토가 필요하다.
 
-재개 방법: 이 브랜치에서 `.venv\Scripts\python.exe -m pytest -q`(256 passed 기준, test_gui 프로세스 정리와 run audit에 부하 의존 간헐 실패 있음)를 실행하고, 위 1–3을
+재개 방법: 이 브랜치에서 `.venv\Scripts\python.exe -m pytest -q`(274 passed 기준, test_gui 프로세스 정리와 run audit에 부하 의존 간헐 실패 있음)를 실행하고, 위 1–3을
 사용자에게 확인한 뒤 진행한다. 연구 스텝은 `docs/COMMIT_PLAN.md`의 연구 절차를 따른다.
 
 # 작업 인계 — 2026-11-25
