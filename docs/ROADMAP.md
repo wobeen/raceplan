@@ -58,6 +58,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 11-25 | `leadin_rescue_k3` held-out | 불지지(순증 +2 < 4, 손실 0) | `LEADIN_HOLDOUT.md` |
 | 12-02 | 주행 전 기하량 실패 규칙(조향 스텝 ①, 노출 68 query) | `selected`: LOMO BA 0.902 vs planner 기준 0.645(A*·fallback 139 단위 제외 시 0.882 vs 0.721). 규칙은 경로 국소 여유 지름(`bottleneck_w` = 2×중심선 최소 장애물 거리/차폭 ≤ 1.36) 중심, 통로 폭·환경 난이도 아님. held-out 전 | `FAILURE_RULE_DEVELOPMENT.md` |
 | 12-02 | 실패 규칙 held-out(조향 스텝 ②, 신규 24 지도·47 query) | (a) `supported`: 본 planner BA 0.967 vs 기준 0.765(+0.20), bootstrap 하한 0.925. (b) 팽창 A* 도달 예측 정밀도 0.976 `confirmed`. 서술: 팽창 A* 46/47 도달(Hybrid 16/45, smoothed 30/47) | `FAILURE_RULE_HOLDOUT.md` |
+| 12-02 | 통로 폭 통제 held-out(조향 스텝 ③′, 벽-틈 family 0.1 m, 24 지도·48 query) | (a) 임계 아래 실패 `supported`(25/30, 복제). (b) 1.61 W 통로의 임계 위 경로 도달 정밀도 0.41 `refuted`, 넓음 대조군 0.53 → 임계 위쪽은 family·해상도로 이전 안 됨. 이 분포에서 규칙 BA 0.67 < planner 이름 0.71 | `CORRIDOR_RULE_HOLDOUT.md` |
 
 공통 관찰(2026-12-02 조향 점검으로 정정):
 
@@ -70,8 +71,8 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 - 11월 연구는 inflation 0의 점-grid A*를 기준으로 썼다. 이 경로는 중심선 여유가 0.10 m로 W/2보다 작아 차체가
   기하적으로 겹친다. 따라서 11월의 "A* 대비" 개선·구제 수치는 여유 0.10 m 기준 대비 값이다.
 - 차별점 3(차량 정규화): 경로 국소 여유 지름(`bottleneck_w`) 규칙은 스텝 ②에서 미사용 지도로 지지됐다.
-  그러나 경로 수준 지표다. 환경 난이도 지표(`query_maximin_w`)는 스텝 ② 지도에서 거의 변하지 않아, 환경
-  난이도 쪽은 진전되지 않았다.
+  스텝 ③′(통로 폭 통제, 0.1 m)에서는 아래쪽(W/2 + 여유 미만이면 실패)만 복제되고 위쪽(임계 이상이면 도달)은
+  이전되지 않았다. 통로 폭 자체의 효과는 보이지 않았다.
 
 ### D. 연구 절차·조향
 
@@ -86,12 +87,12 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 
 ## 결정 대기 (사용자)
 
-1. 연구 방향: 스텝 ① `selected`, 스텝 ② `supported`·`confirmed`(2026-12-02). 다음(planner 쪽 gate / 결과 정리 / 기능·GUI 복귀)은 조향 점검 후 사용자 결정.
+1. 연구 방향: 스텝 ① `selected`, 스텝 ② `supported`·`confirmed`, 스텝 ③′ (a) `supported`·(b) `refuted`(2026-12-02). 다음은 조향 점검 후 사용자 결정.
 2. 정책 v2와 연구 문서의 main 반영.
 3. `feature/deploy-base`, `feature/seed-maps`의 main 병합, LICENSE 보유자.
 4. 첫 릴리스 진행 여부.
 
 ## 자원 소진 현황
 
-seed·입력 소진 표는 [HANDOFF](HANDOFF.md) 맨 위 절에 있다. 다음 held-out은 생성기 seed 2186 이후,
-주행 seed는 11–13, 21–23, 31–33, 41–43, 51–53을 제외한 새 값을 쓴다.
+seed·입력 소진 표는 [HANDOFF](HANDOFF.md) 맨 위 절에 있다. 다음 held-out은 생성기 seed 2210 이후,
+주행 seed는 11–13, 21–23, 31–33, 41–43, 51–53, 61–63을 제외한 새 값을 쓴다.

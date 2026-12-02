@@ -1,0 +1,307 @@
+{
+  "rule": "Primary units: query x planner with a stored path not identical (x, y) to the raw A* path of the same query; label reached iff >= 2 of 3 seeds reached. (a) Lower side: seen-planner (hybrid_astar, smoothed_low_clearance) primary units in the mid and wide bands with bottleneck_w >= 1.0 that the frozen rule predicts not to reach (no geometric overlap, below the threshold). Undecidable if any band has fewer than 12 queries, or there are fewer than 12 such units or fewer than 6 clusters (maps, merged when they share an identical raw A* path). Supported iff their failure rate >= 0.75 (tolerance 1e-09) and the 2.5th percentile of 2000 cluster bootstrap resamples (seed 20261202) of that rate > 0.5; otherwise not_supported. (b) Upper side: primary units of any planner in the mid band with bottleneck_w > 1.3637400294550168 (the rule predicts reach above its threshold; low-curvature exception units are reported separately). Untested if fewer than 8 units or fewer than 4 maps; confirmed iff precision >= 0.8 (tolerance 1e-09); otherwise refuted. The refuted interpretation uses the wide-band control (units with bottleneck_w above the threshold in the wide band, at least 8 units on 4 maps): corridor if its reached share >= 0.8 and exceeds the mid precision by >= 0.25; clearance if its share < 0.8 and exceeds the mid precision by < 0.25; ambiguous otherwise. Both (a) and (b) verdicts are reported.",
+  "band_queries": {
+    "narrow": 16,
+    "mid": 16,
+    "wide": 16
+  },
+  "clusters": 24,
+  "maps": 24,
+  "lower_side": {
+    "units": 30,
+    "clusters": 15,
+    "failure_rate": 0.8333333333333334,
+    "bootstrap_lower": 0.6666666666666666,
+    "unmet_conditions": [],
+    "verdict": "supported",
+    "interpretation": "paths that keep W/2 but stay below the threshold mostly fail on wall-gap maps too (replication of step 2; expected from step-2 labels)",
+    "below_threshold_by_band": {
+      "narrow": {
+        "units": 7,
+        "failed": 7
+      },
+      "mid": {
+        "units": 17,
+        "failed": 13
+      },
+      "wide": {
+        "units": 13,
+        "failed": 12
+      }
+    }
+  },
+  "upper_side": {
+    "units": 17,
+    "maps": 8,
+    "by_planner": {
+      "astar_inflated": 16,
+      "smoothed_low_clearance": 1
+    },
+    "precision_reached": 0.4117647058823529,
+    "verdict": "refuted",
+    "interpretation": "the precision of reach predictions is below 0.80 in both 1.61 W and 2.26 W corridors and the control is not 0.25 higher than the mid band: the threshold does not transfer to this family or resolution",
+    "wide_band_control": {
+      "units": 19,
+      "maps": 8,
+      "reached_share": 0.5263157894736842,
+      "by_planner": {
+        "astar_inflated": 16,
+        "smoothed_low_clearance": 3
+      },
+      "bottleneck_w_range": [
+        1.3906818196310187,
+        1.6129032258064517
+      ]
+    },
+    "per_map_reached": {
+      "130149bd9afe63ce87a76055b970231e4bc72c23d1a8b1da929caa695e6ee032": [
+        false,
+        false
+      ],
+      "2f14d168254a49fc7d90d0be0ae48e6c4a5d0e66de8439e58c468f2c370a5f17": [
+        false,
+        false
+      ],
+      "34d45cd0bf5f148e1870f51388b66e215c813f4a7c0cb654f9c8b975e2a53ee0": [
+        false,
+        true
+      ],
+      "6d814b0661b444b9ddb7c4eafc23b90e7915f46d01c45fb1aae1cce28f313312": [
+        false,
+        true
+      ],
+      "7b3a675cc476ad9ffc33fd5c4178ab602611a0fc4196d1934d8e13595496298a": [
+        false,
+        true
+      ],
+      "b27de3f63e29886a1ba6914cdb490d99b870a016802af5ac2812c40d7aabb3c2": [
+        true,
+        true,
+        false
+      ],
+      "f6fcd0d746e562b30f4b05b6278dd2d4adbd32c7e4bdcce131513b7f7df5f94f": [
+        true,
+        true
+      ],
+      "f7845558e3b7928104daad46fbd497266c4222cdfc7d10ec1118a931fe9d5e13": [
+        false,
+        false
+      ]
+    },
+    "low_curvature_exception_units": {
+      "units": 0,
+      "reached": 0
+    },
+    "mid_band_below_threshold_seen": {
+      "units": 17,
+      "failed": 13
+    }
+  },
+  "verdict": "supported",
+  "upper_verdict": "refuted",
+  "follow_up": "record; next direction needs a steering check and user approval",
+  "descriptive_seen_balanced_accuracy": {
+    "units": 42,
+    "rule": 0.6727941176470589,
+    "planner_name": 0.7058823529411764,
+    "no_overlap": 0.5147058823529411,
+    "environment_maximin": 0.6029411764705882
+  },
+  "descriptive": {
+    "bands": {
+      "narrow": {
+        "queries": 16,
+        "planners": {
+          "astar": {
+            "queries": 16,
+            "planned": 16,
+            "reached": 0
+          },
+          "astar_inflated": {
+            "queries": 16,
+            "planned": 0,
+            "reached": 0
+          },
+          "hybrid_astar": {
+            "queries": 16,
+            "planned": 7,
+            "reached": 0
+          },
+          "smoothed_low_clearance": {
+            "queries": 16,
+            "planned": 8,
+            "reached": 0
+          }
+        },
+        "seen_primary_rule": {
+          "units": 7,
+          "reached": 0,
+          "predicted_reached": 0,
+          "correct": 7,
+          "precision_reached": null,
+          "balanced_accuracy": null
+        },
+        "rule_status": "untested",
+        "all_primary_rule": {
+          "units": 7,
+          "reached": 0,
+          "predicted_reached": 0,
+          "correct": 7,
+          "precision_reached": null,
+          "balanced_accuracy": null
+        }
+      },
+      "mid": {
+        "queries": 16,
+        "planners": {
+          "astar": {
+            "queries": 16,
+            "planned": 16,
+            "reached": 0
+          },
+          "astar_inflated": {
+            "queries": 16,
+            "planned": 16,
+            "reached": 6
+          },
+          "hybrid_astar": {
+            "queries": 16,
+            "planned": 15,
+            "reached": 3
+          },
+          "smoothed_low_clearance": {
+            "queries": 16,
+            "planned": 8,
+            "reached": 2
+          }
+        },
+        "seen_primary_rule": {
+          "units": 19,
+          "reached": 5,
+          "predicted_reached": 1,
+          "correct": 15,
+          "precision_reached": 1.0,
+          "balanced_accuracy": 0.6
+        },
+        "rule_status": "holds",
+        "all_primary_rule": {
+          "units": 35,
+          "reached": 11,
+          "predicted_reached": 17,
+          "correct": 21,
+          "precision_reached": 0.4117647058823529,
+          "balanced_accuracy": 0.6098484848484849
+        }
+      },
+      "wide": {
+        "queries": 16,
+        "planners": {
+          "astar": {
+            "queries": 16,
+            "planned": 16,
+            "reached": 0
+          },
+          "astar_inflated": {
+            "queries": 16,
+            "planned": 16,
+            "reached": 8
+          },
+          "hybrid_astar": {
+            "queries": 16,
+            "planned": 13,
+            "reached": 1
+          },
+          "smoothed_low_clearance": {
+            "queries": 16,
+            "planned": 6,
+            "reached": 2
+          }
+        },
+        "seen_primary_rule": {
+          "units": 16,
+          "reached": 3,
+          "predicted_reached": 3,
+          "correct": 14,
+          "precision_reached": 0.6666666666666666,
+          "balanced_accuracy": 0.7948717948717949
+        },
+        "rule_status": "holds",
+        "all_primary_rule": {
+          "units": 32,
+          "reached": 11,
+          "predicted_reached": 19,
+          "correct": 22,
+          "precision_reached": 0.5263157894736842,
+          "balanced_accuracy": 0.7402597402597402
+        }
+      }
+    },
+    "per_planner_all_units": {
+      "astar": {
+        "units": 48,
+        "reached": 0,
+        "predicted_reached": 0,
+        "correct": 48,
+        "precision_reached": null,
+        "balanced_accuracy": null
+      },
+      "astar_inflated": {
+        "units": 32,
+        "reached": 14,
+        "predicted_reached": 32,
+        "correct": 14,
+        "precision_reached": 0.4375,
+        "balanced_accuracy": 0.5
+      },
+      "hybrid_astar": {
+        "units": 35,
+        "reached": 4,
+        "predicted_reached": 0,
+        "correct": 31,
+        "precision_reached": null,
+        "balanced_accuracy": 0.5
+      },
+      "smoothed_low_clearance": {
+        "units": 22,
+        "reached": 4,
+        "predicted_reached": 4,
+        "correct": 20,
+        "precision_reached": 0.75,
+        "balanced_accuracy": 0.8472222222222222
+      }
+    },
+    "unseen_planner_primary": {
+      "units": 32,
+      "reached": 14,
+      "predicted_reached": 32,
+      "correct": 14,
+      "precision_reached": 0.4375,
+      "balanced_accuracy": 0.5
+    },
+    "excluded_planning_failures": {
+      "astar_inflated": 16,
+      "hybrid_astar": 13,
+      "smoothed_low_clearance": 26
+    },
+    "collision_phase_counts": {
+      "mid/astar/middle": 12,
+      "mid/astar/start": 36,
+      "mid/astar_inflated/middle": 30,
+      "mid/hybrid_astar/middle": 27,
+      "mid/hybrid_astar/start": 9,
+      "mid/smoothed_low_clearance/middle": 4,
+      "mid/smoothed_low_clearance/start": 15,
+      "narrow/astar/middle": 3,
+      "narrow/astar/start": 45,
+      "narrow/hybrid_astar/middle": 15,
+      "narrow/hybrid_astar/start": 6,
+      "narrow/smoothed_low_clearance/start": 24,
+      "wide/astar/middle": 6,
+      "wide/astar/start": 42,
+      "wide/astar_inflated/middle": 24,
+      "wide/hybrid_astar/middle": 19,
+      "wide/hybrid_astar/start": 17,
+      "wide/smoothed_low_clearance/start": 12
+    }
+  }
+}
