@@ -1,0 +1,91 @@
+# RacePlan 전체 계획과 진척 (ROADMAP)
+
+이 문서는 전체 계획과 지금까지의 진척을 한 곳에 모은 기준점이다. 상세 이력은
+[HANDOFF](HANDOFF.md), 기능·연구 상태는 [기능 범위](FEATURE_SCOPE.md), 결과 목록은
+[결과 안내](../results/README.md), 조향 점검과 방향 결정은 [STEERING](STEERING.md)에 있다.
+단계가 끝나거나 방향이 바뀌면 이 문서를 먼저 고친다.
+
+마지막 갱신: 2026-12-02
+
+## 목표와 차별점
+
+RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·차량·고정 controller**에서 폐루프로
+비교하는 2D 주행 시뮬레이터다. 연구 차별점은 [선행연구와 연구 공백](LITERATURE_GAP.md) 2장에 근거한다.
+
+1. 같은 controller에서 planner만 바꿔 경로 기하가 충돌·추종 오차·조향 포화에 주는 영향을 분리한다.
+2. 검증 지도에서 정한 규칙이나 가중치를 미사용 지도에서 고정한 채 검증한다(사전 등록 held-out).
+3. 환경 난이도를 차량 폭, 병목, 요구 곡률 같은 차량 기준 지표로 정규화한다.
+4. 동일 map/query/seed 짝비교와 실패 유형 계층화로, 평균이 가리는 어려운 사례를 드러낸다.
+
+이 네 가지를 해치는 방향은 [STEERING](STEERING.md) 점검에서 "차별성 위험"으로 다룬다.
+
+## 트랙별 진척
+
+### A. 비교 엔진 (완료)
+
+| 단계 | 내용 | 상태 |
+|---|---|---|
+| 기반 | baseline 3종, 공통 controller·simulator, seed·잡음, 배치 실행, 재현성 | 완료(10월) |
+| 1 | 비교·분석·PNG 통합 명령 `raceplan-workflow` | 완료 |
+| 2 | 사용자 플래너 오류 격리, 실측 계획시간 | 완료 |
+| 3 | YAML 여러 시나리오 일괄 `raceplan-suite` | 완료 |
+| 4 | 저장 결과 HTML 리포트 `raceplan-report` | 완료 |
+| 5 | 새 환경 설치 검증, 결과 보관 기준 | 완료(11-05) |
+
+### B. GUI·배포 (`docs/GUI_PLAN.md`)
+
+| 단계 | 내용 | 상태 |
+|---|---|---|
+| GUI 1–4 | 결과 탐색기, 비교 분석, 실행 연결·watch, Windows exe | 완료, main 병합 |
+| 보완 2-1–2-3 | suite 전체 보기, 연구 조건 실행, 실행 간 비교 | 완료, main 병합(11-21) |
+| 배포 기반 | README, CI(Windows·Ubuntu pytest, exe 빌드) | 완료, `feature/deploy-base`, **main 미병합** |
+| seed 지도 엔진 | seed → 지도·시나리오 생성기, CLI·GUI | 완료, `feature/seed-maps`, **main 미병합** |
+| 첫 릴리스 0.1.x | GitHub Release, 깨끗한 PC 검증 | 대기(LICENSE 보유자 결정 필요) |
+| 편집기 패널 | 탐색기 안 플래너 편집 → watch | 조건부(사용자 확인 후) |
+| 터미널 패널 | 탐색기 안 셸 | 보류 권장 |
+| `--window`, 다른 OS | 전용 창, Linux·macOS | 선택 |
+
+### C. 연구 (결론 한 줄씩)
+
+| 시기 | 주제 | 결론 | 문서 |
+|---|---|---|---|
+| 10월 | clearance A*, 통로 폭, 회복 v1–v4, guard·접근 감속 | 성공률 개선 근거 없음, 연구 보관 | `RESEARCH_CYCLE_20261013.md`, `RECOVERY_20261013.md` |
+| 11-03 | 방향-state A* | held-out에서 일반 개선 근거 부족 | `TURN_AWARE_HOLDOUT.md` |
+| 11-05 | 급회전 제곱 비용 | validation 도달률 회귀, 선택 없음 | `SHARP_TURN_DEVELOPMENT_20261105.md` |
+| 11-23 | A* 경로 후처리(clearance·곡률 평활화) | held-out 사전 판정 통과, query 단위로는 A* 실패 11개 중 5개 복구, 승격 기준 미달 | `SMOOTHING_HOLDOUT.md` |
+| 11-24 | 출발 lead-in 구제(정책 v2) | 선택 없음 | `LEADIN_RESCUE_DEVELOPMENT.md` |
+| 11-25 | 구제 경로 검증 여유 상향 | 선택 없음, 여유가 도달을 가르지 않음 | `MARGIN_RESCUE_DEVELOPMENT.md` |
+| 11-25 | `leadin_rescue_k3` held-out | 불지지(순증 +2 < 4, 손실 0) | `LEADIN_HOLDOUT.md` |
+
+공통 관찰(2026-12-02 조향 점검으로 정정):
+
+- 어느 planner도 이 지도들에서 과반을 도달하지 못했다. held-out에서 Hybrid A*는 7/24 query였다.
+- 기준 후처리 `smoothed_low_clearance`의 도달 episode는 Hybrid A*와 같거나 더 많았다(18/36 대 15/36,
+  36/60 대 29/60, 39/72 대 19/72, 21/72 대 21/72).
+- 구제 경로가 만들어진 query에서는 출발 직후 첫 모서리 충돌이 주된 실패였다(7 query). 그러나 거부
+  query의 대부분은 검증을 통과한 구제 경로 자체가 없었다(held-out 16개 중 11개).
+- 11월 연구는 inflation 0의 점-grid A*를 기준으로 썼고, 팽창 A* 대조군이 없다. 따라서 "A* 대비" 수치는
+  약한 기준 대비 값이다.
+- 차별점 3(난이도 정규화)은 11월 이후 손대지 않았다.
+
+### D. 연구 절차·조향
+
+| 항목 | 상태 |
+|---|---|
+| 정책 v2(사전 등록 → 독립 검토 → 1회 실행 → 결과 커밋, 승격 기준, 판정 템플릿) | `research/policy-v2-curvature`에서 시험 중, main 미반영 |
+| Fable 조향 점검(`fable-steward`) | 2026-12-02 도입, 절차는 [STEERING](STEERING.md) |
+
+최신 조향 판정: **조정**(2026-12-02). 후보 planner 개발을 멈추고 "주행 전 기하량으로 실패를 설명하는 규칙"과
+팽창 A* 대조군을 포함한 held-out으로 돌아가라는 권고다. 상세와 사용자 결정은 [STEERING](STEERING.md)에 있다.
+
+## 결정 대기 (사용자)
+
+1. 연구 다음 방향: 추종기 쪽 가설 / lead-in 계열 마무리 후 기능·GUI로 복귀 / 조향 점검의 다른 권고.
+2. 정책 v2와 연구 문서의 main 반영.
+3. `feature/deploy-base`, `feature/seed-maps`의 main 병합, LICENSE 보유자.
+4. 첫 릴리스 진행 여부.
+
+## 자원 소진 현황
+
+seed·입력 소진 표는 [HANDOFF](HANDOFF.md) 맨 위 절에 있다. 다음 held-out은 생성기 seed 2108 이후,
+주행 seed는 11–13, 21–23, 31–33, 41–43을 제외한 새 값을 쓴다.
