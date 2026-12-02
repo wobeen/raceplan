@@ -1,0 +1,118 @@
+{
+  "rule": "unit = query x planner with a stored path; label reached iff >=2 of 3 seeds reached. Undecidable if either class has fewer than 8 units. Leave-one-map-out balanced accuracy of a class-balanced CART (depth <= 2, min leaf 5) on the 8 pre-drive features is compared with a planner-name baseline (class-balanced per-planner majority on the training maps, same weights as the tree). Selected iff tree balanced accuracy >= 0.75 and exceeds the baseline by >= 0.1 (both with tolerance 1e-09); then the tree fitted on all units is frozen for the held-out step. Otherwise none.",
+  "units": 360,
+  "class_counts": {
+    "reached": 152,
+    "not_reached": 208
+  },
+  "lomo_tree_balanced_accuracy": 0.9015688259109311,
+  "lomo_baseline_balanced_accuracy": 0.6447368421052632,
+  "margin": 0.25683198380566796,
+  "unmet_conditions": [],
+  "verdict": "selected",
+  "follow_up": "freeze rule.json; step 2 held-out (seed >= 2108, inflated A* added) needs its own pre-registration, review and user approval",
+  "final_tree": {
+    "if": "bottleneck_w <= 1.36374",
+    "n": 360,
+    "then": {
+      "if": "curvature_ratio <= 0.615592",
+      "n": 222,
+      "then": {
+        "predict_reached": true,
+        "n": 5
+      },
+      "else": {
+        "predict_reached": false,
+        "n": 217
+      }
+    },
+    "else": {
+      "if": "start_clearance_w <= 0.254606",
+      "n": 138,
+      "then": {
+        "predict_reached": true,
+        "n": 8
+      },
+      "else": {
+        "predict_reached": true,
+        "n": 130
+      }
+    }
+  },
+  "maps": 41,
+  "excluded_planning_failures": {},
+  "identical_paths": {
+    "distinct_paths": 184,
+    "shared_groups": 72,
+    "label_disagreements": []
+  },
+  "auxiliary_unweighted_baseline_balanced_accuracy": 0.6260121457489879,
+  "per_planner": {
+    "astar": {
+      "units": 68,
+      "reached": 9,
+      "tree_balanced_accuracy": 0.7777777777777778,
+      "baseline_balanced_accuracy": 0.5
+    },
+    "hybrid_astar": {
+      "units": 68,
+      "reached": 23,
+      "tree_balanced_accuracy": 0.8043478260869565,
+      "baseline_balanced_accuracy": 0.5
+    },
+    "leadin_rescue_k3": {
+      "units": 68,
+      "reached": 37,
+      "tree_balanced_accuracy": 0.916303400174368,
+      "baseline_balanced_accuracy": 0.5
+    },
+    "leadin_rescue_k6": {
+      "units": 20,
+      "reached": 12,
+      "tree_balanced_accuracy": 0.8125,
+      "baseline_balanced_accuracy": 0.5
+    },
+    "leadin_straight": {
+      "units": 20,
+      "reached": 12,
+      "tree_balanced_accuracy": 0.8125,
+      "baseline_balanced_accuracy": 0.5
+    },
+    "margin_rescue_08": {
+      "units": 24,
+      "reached": 14,
+      "tree_balanced_accuracy": 1.0,
+      "baseline_balanced_accuracy": 0.5
+    },
+    "margin_rescue_11": {
+      "units": 24,
+      "reached": 13,
+      "tree_balanced_accuracy": 1.0,
+      "baseline_balanced_accuracy": 0.5
+    },
+    "smoothed_low_clearance": {
+      "units": 68,
+      "reached": 32,
+      "tree_balanced_accuracy": 0.9392361111111112,
+      "baseline_balanced_accuracy": 0.5
+    }
+  },
+  "collision_phase_counts": {
+    "astar/middle": 129,
+    "astar/start": 48,
+    "hybrid_astar/middle": 93,
+    "hybrid_astar/start": 42,
+    "leadin_rescue_k3/middle": 51,
+    "leadin_rescue_k3/start": 42,
+    "leadin_rescue_k6/middle": 12,
+    "leadin_rescue_k6/start": 12,
+    "leadin_straight/middle": 12,
+    "leadin_straight/start": 12,
+    "margin_rescue_08/middle": 18,
+    "margin_rescue_08/start": 12,
+    "margin_rescue_11/middle": 21,
+    "margin_rescue_11/start": 12,
+    "smoothed_low_clearance/middle": 66,
+    "smoothed_low_clearance/start": 42
+  }
+}

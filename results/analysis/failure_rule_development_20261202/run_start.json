@@ -1,0 +1,53 @@
+{
+  "run_commit": "1e324ec7eb5d4ac85b64b6551360d2bfc6df4e82",
+  "tracked_tree_dirty": false,
+  "prereg_commit": "018aa8c97e6380bca9d8fc2c31caca6f7e3fffa0",
+  "sources": {
+    "results/raw/leadin_rescue_development_20261124": [
+      20,
+      [
+        "astar",
+        "hybrid_astar",
+        "smoothed_low_clearance",
+        "leadin_rescue_k3",
+        "leadin_rescue_k6",
+        "leadin_straight"
+      ],
+      [
+        11,
+        12,
+        13
+      ]
+    ],
+    "results/raw/margin_rescue_development_20261125": [
+      24,
+      [
+        "astar",
+        "hybrid_astar",
+        "smoothed_low_clearance",
+        "leadin_rescue_k3",
+        "margin_rescue_08",
+        "margin_rescue_11"
+      ],
+      [
+        11,
+        12,
+        13
+      ]
+    ],
+    "results/raw/leadin_holdout_20261125": [
+      24,
+      [
+        "astar",
+        "hybrid_astar",
+        "smoothed_low_clearance",
+        "leadin_rescue_k3"
+      ],
+      [
+        41,
+        42,
+        43
+      ]
+    ]
+  }
+}

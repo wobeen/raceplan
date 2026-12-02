@@ -1,0 +1,323 @@
+{
+  "members": [
+    {
+      "seed": 2186,
+      "family": "narrow",
+      "map_sha256": "98f2d7f81a326c9da01cf6cd37711673d5610a8786a26b3eb57a018145a232fd",
+      "max_iou": 0.7106529209621993,
+      "max_iou_with": "corridor generated seed 3002",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2187,
+      "family": "mid",
+      "map_sha256": "0d679314c3d0ce30b9f8867a79d04c5b3c05ebc089227a284532ef4b7c8e10a0",
+      "max_iou": 0.7908201655379985,
+      "max_iou_with": "corridor generated seed 1994",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2188,
+      "family": "wide",
+      "map_sha256": "ca7f3382c73f10441e197e10638c167105ad6835f736271e13731998a0a87d13",
+      "max_iou": 0.7254069355980184,
+      "max_iou_with": "corridor generated seed 3000",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2189,
+      "family": "narrow",
+      "map_sha256": "cc2385ca838130180b47e6f589f41d80eec857f4534133ea25f255cfc6fcbfc1",
+      "max_iou": 0.7547027840481565,
+      "max_iou_with": "pool seed 2187",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2190,
+      "family": "mid",
+      "map_sha256": "d95915449b4406d031ddc9bde770b6cbd9f25af8865249324135ad927a02a624",
+      "max_iou": 0.6758865248226951,
+      "max_iou_with": "corridor generated seed 1993",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2191,
+      "family": "wide",
+      "map_sha256": "3771165532b7be0493aa9f4dee29945e16f5a72bff7c3b7dd6f0072b53eaad4f",
+      "max_iou": 0.7384259259259259,
+      "max_iou_with": "pool seed 2190",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2192,
+      "family": "narrow",
+      "map_sha256": "939653a1e2675f05c0eafeebf6af7e21524222810f881eb81409195fa4f0b3d1",
+      "max_iou": 0.6607799852832965,
+      "max_iou_with": "pool seed 2191",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2193,
+      "family": "mid",
+      "map_sha256": "77ac7debb7cccdb5e5a58d31cdf1d0a210b10b48e55443e26b3e48e7253fcd0e",
+      "max_iou": 0.7606652205350687,
+      "max_iou_with": "corridor generated seed 3003",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2194,
+      "family": "wide",
+      "map_sha256": "e1f57230dc619bd0b14b04ac55c9eebc49fead85eaf1bc2cdaee51d049d2fa68",
+      "max_iou": 0.7378223495702005,
+      "max_iou_with": "corridor generated seed 3004",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2195,
+      "family": "narrow",
+      "map_sha256": "eb50e3233ff668a9b47aae2507321190aa7105a3b396835212336da647d145c5",
+      "max_iou": 0.8139362490733877,
+      "max_iou_with": "pool seed 2194",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2196,
+      "family": "mid",
+      "map_sha256": "1a896879a05ba0c571b643dc9f4c41a4a835cb03a48f971ebe66cfc3ef640de9",
+      "max_iou": 0.7241379310344828,
+      "max_iou_with": "pool seed 2194",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2197,
+      "family": "wide",
+      "map_sha256": "c31c11d6dbe451762ca4237e207d22025c3741918724f5b479f1ce9b0d36d266",
+      "max_iou": 0.660904255319149,
+      "max_iou_with": "pool seed 2188",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2198,
+      "family": "narrow",
+      "map_sha256": "f2c8e2052264e2d14b428bcacf70cb125263796ef199d09ceb5dd175ced10957",
+      "max_iou": 0.7051983584131327,
+      "max_iou_with": "corridor generated seed 3000",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2199,
+      "family": "mid",
+      "map_sha256": "7d5cb2b28a6b97496ae703edae2c8cd71360fd13e888b9714195ab4934185f1d",
+      "max_iou": 0.7162921348314607,
+      "max_iou_with": "corridor generated seed 3002",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2200,
+      "family": "wide",
+      "map_sha256": "1e61145c6de9b930a629c975713767191915bce168d5eb661b29593c197c7462",
+      "max_iou": 0.7207001522070016,
+      "max_iou_with": "pool seed 2189",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2201,
+      "family": "narrow",
+      "map_sha256": "fdc0db50dc4fa3215835137a358734b3e9ca9f3324a768b4c868585007dd1771",
+      "max_iou": 0.8490865766481335,
+      "max_iou_with": "pool seed 2187",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2202,
+      "family": "mid",
+      "map_sha256": "334a4575187b889249faa579c40ab1e59a5e6193a364668ec75a933f39600eda",
+      "max_iou": 0.7107736804049168,
+      "max_iou_with": "pool seed 2186",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2203,
+      "family": "wide",
+      "map_sha256": "d4ce36e83c66c2b5611f85f64680478905f231eb25f32a9455b557656c2cb86f",
+      "max_iou": 0.7601532567049808,
+      "max_iou_with": "pool seed 2191",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2204,
+      "family": "narrow",
+      "map_sha256": "61307df92e88f0b8cd934f064f9b03ee46e89d2672e74635cb3bdd0f742bbd26",
+      "max_iou": 0.7553353658536586,
+      "max_iou_with": "corridor generated seed 3004",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2205,
+      "family": "mid",
+      "map_sha256": "311ee11a92405f0605128e6199ab0bbcdecc3c8a51d08785b728efa8178b12e4",
+      "max_iou": 0.7673130193905817,
+      "max_iou_with": "corridor generated seed 3002",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2206,
+      "family": "wide",
+      "map_sha256": "6538f106723e4dee30fd5b35f3fbf43c91dcb9767b82d8c935d1678a4d3ae01a",
+      "max_iou": 0.7790311877903119,
+      "max_iou_with": "pool seed 2193",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2207,
+      "family": "narrow",
+      "map_sha256": "614e64162fb22b2600fdaea15fc95e39b1ca12e5960a2580ec4d069fa3dafd95",
+      "max_iou": 0.8435146443514644,
+      "max_iou_with": "pool seed 2204",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2208,
+      "family": "mid",
+      "map_sha256": "3e2583612632ccc27760049850c23ce0bac0c7267124ba8d57afab73cb590eb3",
+      "max_iou": 0.7434161023325809,
+      "max_iou_with": "pool seed 2188",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    },
+    {
+      "seed": 2209,
+      "family": "wide",
+      "map_sha256": "6529c3e5695e23d018881693237c6b19b9026fedca11487d4be10474f33f7487",
+      "max_iou": 0.7077592458303118,
+      "max_iou_with": "pool seed 2203",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.4100000000000019,
+        0.4100000000000019
+      ]
+    }
+  ],
+  "skipped_near_or_exact_duplicates": [],
+  "near_duplicate_iou": 0.9,
+  "per_band": 8,
+  "scanned_seeds": [
+    2186,
+    2209
+  ]
+}

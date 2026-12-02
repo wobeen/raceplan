@@ -1,0 +1,72 @@
+{
+  "features": [
+    "min_clearance_w",
+    "start_clearance_w",
+    "curvature_ratio",
+    "start_offset_ld",
+    "heading_mismatch_rad",
+    "first_corner_ld",
+    "bottleneck_w",
+    "detour"
+  ],
+  "tree": {
+    "feature": 6,
+    "threshold": 1.3637400294550168,
+    "n": 360,
+    "left": {
+      "feature": 2,
+      "threshold": 0.6155921953554127,
+      "n": 222,
+      "left": {
+        "leaf": true,
+        "n": 5
+      },
+      "right": {
+        "leaf": false,
+        "n": 217
+      }
+    },
+    "right": {
+      "feature": 1,
+      "threshold": 0.25460594118225244,
+      "n": 138,
+      "left": {
+        "leaf": true,
+        "n": 8
+      },
+      "right": {
+        "leaf": true,
+        "n": 130
+      }
+    }
+  },
+  "readable": {
+    "if": "bottleneck_w <= 1.36374",
+    "n": 360,
+    "then": {
+      "if": "curvature_ratio <= 0.615592",
+      "n": 222,
+      "then": {
+        "predict_reached": true,
+        "n": 5
+      },
+      "else": {
+        "predict_reached": false,
+        "n": 217
+      }
+    },
+    "else": {
+      "if": "start_clearance_w <= 0.254606",
+      "n": 138,
+      "then": {
+        "predict_reached": true,
+        "n": 8
+      },
+      "else": {
+        "predict_reached": true,
+        "n": 130
+      }
+    }
+  },
+  "frozen": true
+}
