@@ -80,7 +80,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 
 ## 결정 대기 (사용자)
 
-1. 연구 다음 방향: 추종기 쪽 가설 / lead-in 계열 마무리 후 기능·GUI로 복귀 / 조향 점검의 다른 권고.
+1. 연구 방향: 2026-12-02 조향 권고 수용으로 결정. 스텝 ① 진행 중(`FAILURE_RULE_DEVELOPMENT.md`). 스텝 ②는 ① 결과 뒤 별도 승인.
 2. 정책 v2와 연구 문서의 main 반영.
 3. `feature/deploy-base`, `feature/seed-maps`의 main 병합, LICENSE 보유자.
 4. 첫 릴리스 진행 여부.
