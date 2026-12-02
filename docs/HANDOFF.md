@@ -91,7 +91,7 @@ origin에 올렸다.
      2회 실패했다(실패한 두 번은 앞선 실행이 남긴 sleep 자식이 살아 있던 시점). `src/raceplan/gui`와 이 테스트는
      `82f334b` 이후 바뀌지 않았다. Job Object 격리(`winjob.py`)와 venv launcher의 자체 job 상호작용은 확인하지 못했다.
 
-재개 방법: 이 브랜치에서 `.venv\Scripts\python.exe -m pytest -q`(320 passed 기준, test_gui 프로세스 정리와 run audit에 부하 의존 간헐 실패 있음)를 실행하고, 위 1–3을
+재개 방법: 이 브랜치에서 `.venv\Scripts\python.exe -m pytest -q`를 실행한다. 2026-12-02 S2 예측 전·결과 전 전체 실행은 모두 319 passed + test_gui 자식 프로세스 정리 테스트 1건 실패였다(전체 suite 비녹색, 그 테스트는 단독 재실행에서 대부분 통과, 위 기술 부채). run audit에도 부하 의존 간헐 실패가 있다. 그다음 위 1–3을
 사용자에게 확인한 뒤 진행한다. 연구 스텝은 `docs/COMMIT_PLAN.md`의 연구 절차를 따른다.
 
 # 작업 인계 — 2026-11-25
