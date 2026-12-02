@@ -1,0 +1,108 @@
+{
+  "rule": "Primary set: query x planner units with a stored path that is not identical (x, y) to the raw A* path of the same query (A* itself and post-processor fallbacks are reported only). Label reached iff >= 2 of 3 seeds reached. (a) Seen planners (hybrid_astar, smoothed_low_clearance): undecidable if either class has fewer than 8 seen primary units; supported iff on seen primary units the frozen rule balanced accuracy >= 0.7 (tolerance 1e-09), the 2.5th percentile of 2000 map-cluster bootstrap resamples (seed 20261202) of that balanced accuracy > 0.5 (strict, no tolerance), and the rule balanced accuracy exceeds the frozen planner-name baseline by >= 0.1 (tolerance 1e-09); otherwise not_supported. (b) Unseen planner astar_inflated: untested if fewer than 8 of its primary units are predicted reached; confirmed iff the precision of those predictions >= 0.8 (tolerance 1e-09); otherwise refuted.",
+  "primary_units": 121,
+  "seen_primary_units": 79,
+  "seen_class_counts": {
+    "reached": 46,
+    "not_reached": 33
+  },
+  "maps": 24,
+  "rule_balanced_accuracy_all_primary": 0.968052738336714,
+  "rule_balanced_accuracy_seen": 0.9673913043478262,
+  "baseline_balanced_accuracy_seen": 0.7654808959156785,
+  "seen_margin": 0.2019104084321477,
+  "bootstrap_lower": 0.925,
+  "bootstrap_dropped_resamples": 0,
+  "unmet_conditions": [],
+  "verdict": "supported",
+  "follow_up": "rule supported on held-out maps for seen planners; next step (planner-side gate or write-up) needs a new steering check and user approval",
+  "unseen_planner": {
+    "units": 42,
+    "predicted_reached": 42,
+    "precision_reached": 0.9761904761904762,
+    "verdict": "confirmed"
+  },
+  "interpretation": "the rule beats planner identity on seen planners and its reach predictions also hold for an unseen planner",
+  "descriptive": {
+    "all_units": {
+      "units": 186,
+      "reached": 102,
+      "predicted_reached": 97,
+      "correct": 179,
+      "precision_reached": 0.9896907216494846,
+      "balanced_accuracy": 0.9646358543417367
+    },
+    "same_as_astar_units": {
+      "units": 65,
+      "reached": 15,
+      "predicted_reached": 12,
+      "correct": 62,
+      "precision_reached": 1.0,
+      "balanced_accuracy": 0.9
+    },
+    "per_planner": {
+      "astar": {
+        "units": 47,
+        "reached": 10,
+        "predicted_reached": 7,
+        "correct": 44,
+        "precision_reached": 1.0,
+        "balanced_accuracy": 0.85
+      },
+      "astar_inflated": {
+        "units": 47,
+        "reached": 46,
+        "predicted_reached": 47,
+        "correct": 46,
+        "precision_reached": 0.9787234042553191,
+        "balanced_accuracy": 0.5
+      },
+      "hybrid_astar": {
+        "units": 45,
+        "reached": 16,
+        "predicted_reached": 13,
+        "correct": 42,
+        "precision_reached": 1.0,
+        "balanced_accuracy": 0.90625
+      },
+      "smoothed_low_clearance": {
+        "units": 47,
+        "reached": 30,
+        "predicted_reached": 30,
+        "correct": 47,
+        "precision_reached": 1.0,
+        "balanced_accuracy": 1.0
+      }
+    },
+    "bottleneck_band_1.25_1.50": {
+      "units": 15,
+      "reached": 14,
+      "predicted_reached": 12,
+      "correct": 13,
+      "precision_reached": 1.0,
+      "balanced_accuracy": 0.9285714285714286
+    },
+    "excluded_planning_failures": {
+      "hybrid_astar": 2
+    },
+    "query_maximin_band_queries_and_reached_by_any": {
+      "1.5-2.0": [
+        2,
+        2
+      ],
+      ">=2.0": [
+        45,
+        44
+      ]
+    },
+    "collision_phase_counts": {
+      "astar/middle": 80,
+      "astar/start": 31,
+      "astar_inflated/start": 3,
+      "hybrid_astar/middle": 69,
+      "hybrid_astar/start": 18,
+      "smoothed_low_clearance/middle": 32,
+      "smoothed_low_clearance/start": 19
+    }
+  }
+}
