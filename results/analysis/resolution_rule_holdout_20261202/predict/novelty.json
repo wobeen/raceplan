@@ -1,0 +1,1118 @@
+{
+  "members": [
+    {
+      "seed": 2213,
+      "family": "staggered_windows",
+      "map_sha256": "491e032d23fc4e64b24db60607fefc4fe1c87a259665b641db8c9228d515fbd7",
+      "max_iou": 0.8652694610778443,
+      "max_iou_with": "generated seed 2000",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2214,
+      "family": "offset_islands",
+      "map_sha256": "0afc3d40389eeb495e767eff08b97d4bb1ff13a4ced8ae82d2b5c11eb3906343",
+      "max_iou": 0.8564356435643564,
+      "max_iou_with": "generated seed 1992",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.41000000000000014,
+        0.6100000000000001
+      ]
+    },
+    {
+      "seed": 2216,
+      "family": "staggered_windows",
+      "map_sha256": "091886670bba8c2bfa789ef4669224fb5197ec1c46a68bad1bea03089e7ae297",
+      "max_iou": 0.8197674418604651,
+      "max_iou_with": "generated seed 2066",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2217,
+      "family": "offset_islands",
+      "map_sha256": "de4a55b818423689eb49c51600f801247084309cd01a4330aae91576d94136cf",
+      "max_iou": 0.8782201405152225,
+      "max_iou_with": "generated seed 2043",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.21000000000000085,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2218,
+      "family": "slalom_walls",
+      "map_sha256": "039404b4faba6c42ef1774532d08a1252fe7afe6f37f61b306960ea1901bc837",
+      "max_iou": 0.8439716312056738,
+      "max_iou_with": "generated seed 2155",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2222,
+      "family": "staggered_windows",
+      "map_sha256": "d0459ee2ce235716612ada4dc740c3d401168f703d29dac058bc34d93e8abc75",
+      "max_iou": 0.8250728862973761,
+      "max_iou_with": "generated seed 2096",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2223,
+      "family": "offset_islands",
+      "map_sha256": "7904e96d3e732721d9da60d3bc347a6a299a2c44b56738b545ec631123ba5e26",
+      "max_iou": 0.8734793187347932,
+      "max_iou_with": "generated seed 2100",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.21000000000000085
+      ]
+    },
+    {
+      "seed": 2226,
+      "family": "offset_islands",
+      "map_sha256": "7a17b0ed642aed46240c80dcfa92564ad70396dba422ac60e6f5b9de7540ca1a",
+      "max_iou": 0.8375870069605569,
+      "max_iou_with": "generated seed 2157",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.21000000000000085
+      ]
+    },
+    {
+      "seed": 2228,
+      "family": "staggered_windows",
+      "map_sha256": "04cf552894aa44887676b886faf260d8bb15b9d75c033d6f5863ac8f6e97b036",
+      "max_iou": 0.8541666666666666,
+      "max_iou_with": "results/analysis/smoothing_holdout_20261123/inputs/staggered_windows/b/map.yaml",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2229,
+      "family": "offset_islands",
+      "map_sha256": "a4f7d3ab9a7205e828ae6a1cdfca9ed35210c8d3c8d5c1de7879a23a59bfea2c",
+      "max_iou": 0.8774038461538461,
+      "max_iou_with": "generated seed 2133",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.6100000000000001,
+        0.6099999999999994
+      ]
+    },
+    {
+      "seed": 2232,
+      "family": "offset_islands",
+      "map_sha256": "ad2d6278b76a4800abe9011a59a0057f12be16114f0e001ef6f93b68a396777d",
+      "max_iou": 0.8684863523573201,
+      "max_iou_with": "generated seed 2040",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.21000000000000085
+      ]
+    },
+    {
+      "seed": 2234,
+      "family": "staggered_windows",
+      "map_sha256": "5cf6f9211314f5f84cf3178caddf972df56c4f329eb22183b2d20430265dd4d9",
+      "max_iou": 0.7257617728531855,
+      "max_iou_with": "results/analysis/turn_aware_holdout_20261103/inputs/evaluation/staggered_windows/map.yaml",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2235,
+      "family": "offset_islands",
+      "map_sha256": "04e6c05267bb65c5cc90f51164996b42609311e463133b1406ded151acd3cc4c",
+      "max_iou": 0.884020618556701,
+      "max_iou_with": "generated seed 2139",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.21000000000000085,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2238,
+      "family": "offset_islands",
+      "map_sha256": "2daad70bbaff78c3bbdfdd66497b2db2a4f1a4b135eb36b252062b660db72089",
+      "max_iou": 0.8522167487684729,
+      "max_iou_with": "generated seed 1001",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.6100000000000001,
+        0.6099999999999994
+      ]
+    },
+    {
+      "seed": 2239,
+      "family": "slalom_walls",
+      "map_sha256": "ce29572c928122c0c2384b648fd3f64772f8a7770668bb8e62e949d6fa6654a0",
+      "max_iou": 0.8434163701067615,
+      "max_iou_with": "generated seed 2125",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2245,
+      "family": "slalom_walls",
+      "map_sha256": "8b0d77b0866f15d57db382eb55a6586cb9abc21597f88aa59f574527024628f8",
+      "max_iou": 0.8422939068100358,
+      "max_iou_with": "generated seed 2176",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2246,
+      "family": "staggered_windows",
+      "map_sha256": "0bbd5952436d6de1bcd42e590584fa2bc7049541fcbe623702c34e13bf3ffee0",
+      "max_iou": 0.8731117824773413,
+      "max_iou_with": "generated seed 2141",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2249,
+      "family": "staggered_windows",
+      "map_sha256": "f74c82369200bf3a4a46cc45d20a2b91ae8a89ac0f0f02e157a41fc8581bbaa6",
+      "max_iou": 0.8238805970149253,
+      "max_iou_with": "generated seed 2057",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2255,
+      "family": "staggered_windows",
+      "map_sha256": "82335e815faf5ebbd602379c62fd43ab3ff22335c9f057889a8a28959fca64a7",
+      "max_iou": 0.8254437869822485,
+      "max_iou_with": "generated seed 2066",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2275,
+      "family": "slalom_walls",
+      "map_sha256": "f60330e7749e2020399ebfd80512ef659587d4fdb183cd648cf7ae9944046084",
+      "max_iou": 0.8374558303886925,
+      "max_iou_with": "generated seed 2167",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2284,
+      "family": "slalom_walls",
+      "map_sha256": "8beb448adf8d1dc00ce97c35f4e6afb48d71fba3e8c4c4849201897ff0f9aa34",
+      "max_iou": 0.8428571428571429,
+      "max_iou_with": "generated seed 2125",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2290,
+      "family": "slalom_walls",
+      "map_sha256": "81cf3139e0d53ca5290fcf48b89cb9a275fe3621671860d04a14c4d6188eb5e5",
+      "max_iou": 0.8434163701067615,
+      "max_iou_with": "generated seed 2179",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2317,
+      "family": "slalom_walls",
+      "map_sha256": "92d8f8d47c854ae7f46756e67d13c08cdbe0c857493d601b94946e9d2091b8c6",
+      "max_iou": 0.8439716312056738,
+      "max_iou_with": "generated seed 2152",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2386,
+      "family": "slalom_walls",
+      "map_sha256": "2e55ed4d014116917e13a68b766cbe2781f4e671f3d20bccf9d03b60cf5094b4",
+      "max_iou": 0.8285714285714286,
+      "max_iou_with": "generated seed 2086",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    }
+  ],
+  "skipped_near_or_exact_duplicates": [
+    {
+      "seed": 2210,
+      "family": "staggered_windows",
+      "map_sha256": "9aaad5772b90bd2e00e1f4c699b4072aadda31bec4a2984b302d20167987be40",
+      "max_iou": 0.952076677316294,
+      "max_iou_with": "generated seed 2084",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2211,
+      "family": "offset_islands",
+      "map_sha256": "39f3888734c2bed90f8894734c8b71de00f342277c1d82d5f73fcf84fd529ac1",
+      "max_iou": 0.9020100502512562,
+      "max_iou_with": "generated seed 2046",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.21000000000000085,
+        0.6100000000000001
+      ]
+    },
+    {
+      "seed": 2212,
+      "family": "slalom_walls",
+      "map_sha256": "abd3cecf08b2a90dc1d731f618e1904396b7038726575de14eb679304aae5513",
+      "max_iou": 0.9923664122137404,
+      "max_iou_with": "results/analysis/smoothing_holdout_20261123/inputs/slalom_walls/b/map.yaml",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2215,
+      "family": "slalom_walls",
+      "map_sha256": "c4ffcc868b963bd5ba50971635862ffd700a68b00b651cd522a76c7a666bce26",
+      "max_iou": 0.9846153846153847,
+      "max_iou_with": "generated seed 2179",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2219,
+      "family": "staggered_windows",
+      "map_sha256": "ca0029b9e2bbbf539e068e8265cbaabae8010084f3f2010a56e8f8fcd6f9d578",
+      "max_iou": 0.9620253164556962,
+      "max_iou_with": "generated seed 2015",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2220,
+      "family": "offset_islands",
+      "map_sha256": "77f0513318c874b720e68f03b3feb4f9bfbde973a4e09780daa709c0d0fbf81a",
+      "max_iou": 0.9134860050890585,
+      "max_iou_with": "generated seed 2022",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.6100000000000001,
+        0.21000000000000085
+      ]
+    },
+    {
+      "seed": 2221,
+      "family": "slalom_walls",
+      "map_sha256": "8a96db7c864806a0f3e1c5dfd3638bda3800c381bb43d459cea42834cc26139f",
+      "max_iou": 0.9770992366412213,
+      "max_iou_with": "generated seed 2104",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2224,
+      "family": "slalom_walls",
+      "map_sha256": "4ffdd07a69248191dd6728bc2fc286e3d46d49143e154252dbf41361457c1356",
+      "max_iou": 0.9847328244274809,
+      "max_iou_with": "generated seed 2095",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2225,
+      "family": "staggered_windows",
+      "map_sha256": "0b5e78c842cc5e3433ec2f649d835102a39b73f75c732e2e0bb86f614c9e0646",
+      "max_iou": 0.9076923076923077,
+      "max_iou_with": "generated seed 2123",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2227,
+      "family": "slalom_walls",
+      "map_sha256": "2b72267e7eb1f6bf3fe16e3f35526ceea3df430d8082e557b899259bf7759b39",
+      "max_iou": 1.0,
+      "max_iou_with": "generated seed 2056",
+      "exact_map_duplicate": true,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2230,
+      "family": "slalom_walls",
+      "map_sha256": "c04957d1dad5ed15de2471ed160949d5d4925dd0e4827ee4cfbf33908fbca27f",
+      "max_iou": 0.9844961240310077,
+      "max_iou_with": "generated seed 2053",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2231,
+      "family": "staggered_windows",
+      "map_sha256": "1edb9afbd104b2cf0a466784ec59f99bb31c0127c9e2447a33e15a3111e98b8f",
+      "max_iou": 0.9810126582278481,
+      "max_iou_with": "generated seed 2180",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2233,
+      "family": "slalom_walls",
+      "map_sha256": "159a95182358b5101c4c2b128822078b746c9f8a2c873557daa6cf83fc00a7b1",
+      "max_iou": 0.9772727272727273,
+      "max_iou_with": "generated seed 2101",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2236,
+      "family": "slalom_walls",
+      "map_sha256": "52f830bcc6cdd0d3bbdc28d8bd070e9e1ea18a8bb5f16f3d2b6e0a88beb35ccc",
+      "max_iou": 0.9922480620155039,
+      "max_iou_with": "generated seed 2185",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2237,
+      "family": "staggered_windows",
+      "map_sha256": "b3b3c25af0aa4d0a8cf4bc0f3f73f0617055013f653544dfca59c9943b1b063c",
+      "max_iou": 0.9715189873417721,
+      "max_iou_with": "generated seed 2060",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2240,
+      "family": "staggered_windows",
+      "map_sha256": "d9880a269fca45425ee67c858335a778e6dce2c54c77bcd0f2b13fdf0781415b",
+      "max_iou": 0.9341692789968652,
+      "max_iou_with": "generated seed 1006",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2242,
+      "family": "slalom_walls",
+      "map_sha256": "52f830bcc6cdd0d3bbdc28d8bd070e9e1ea18a8bb5f16f3d2b6e0a88beb35ccc",
+      "max_iou": 0.9922480620155039,
+      "max_iou_with": "generated seed 2185",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2243,
+      "family": "staggered_windows",
+      "map_sha256": "dfa8555cabfb74797344d1364875e05f940465101367c300a1f634fd1ec089f2",
+      "max_iou": 0.9440993788819876,
+      "max_iou_with": "generated seed 2054",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2248,
+      "family": "slalom_walls",
+      "map_sha256": "d0c43471013cc00f9f6b823b80d1719d2294d1812f69a0649015822332309f38",
+      "max_iou": 0.9923664122137404,
+      "max_iou_with": "generated seed 2107",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2251,
+      "family": "slalom_walls",
+      "map_sha256": "1baadcdad563bfca79ca93751c646e56aa67d2c242b250bdea88224866636296",
+      "max_iou": 0.9922480620155039,
+      "max_iou_with": "results/analysis/smoothing_holdout_20261123/inputs/slalom_walls/a/map.yaml",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2252,
+      "family": "staggered_windows",
+      "map_sha256": "090fe9cc2ee48b2714da2f3dfa5bb343e3a729caaddce1ef4ca0460caa19da53",
+      "max_iou": 0.9430379746835443,
+      "max_iou_with": "generated seed 2132",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2254,
+      "family": "slalom_walls",
+      "map_sha256": "e55cf603a8cb583fdbc958947fd34e544ef5c776757b756816477fa70566f847",
+      "max_iou": 0.9769230769230769,
+      "max_iou_with": "generated seed 2185",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2257,
+      "family": "slalom_walls",
+      "map_sha256": "5acc1ecd154fb3db6b3640e24b83197b83fd2f2bbb2eda2c6c80194e031b9f1d",
+      "max_iou": 0.9692307692307692,
+      "max_iou_with": "generated seed 2161",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2260,
+      "family": "slalom_walls",
+      "map_sha256": "bc489022392e6c95fca95a4cb7d3551728e211894589351ee2695a41506850b6",
+      "max_iou": 0.9922480620155039,
+      "max_iou_with": "generated seed 2176",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2263,
+      "family": "slalom_walls",
+      "map_sha256": "6c4c703e471ff510e5ffdc8e61ccd13978a9827b812ed7495da5a942ff5172a9",
+      "max_iou": 0.9770992366412213,
+      "max_iou_with": "generated seed 2008",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2266,
+      "family": "slalom_walls",
+      "map_sha256": "9f9516b72d04fe74ab49a98a92d2baa76e875ea5f882b0793813fefab8f6038f",
+      "max_iou": 0.984375,
+      "max_iou_with": "generated seed 2158",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2269,
+      "family": "slalom_walls",
+      "map_sha256": "bc489022392e6c95fca95a4cb7d3551728e211894589351ee2695a41506850b6",
+      "max_iou": 0.9922480620155039,
+      "max_iou_with": "generated seed 2176",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2272,
+      "family": "slalom_walls",
+      "map_sha256": "12021e7ce3f382a1bffb1ed4eb759fbd21065c91973b490422781133f34860d4",
+      "max_iou": 0.9767441860465116,
+      "max_iou_with": "generated seed 2002",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2278,
+      "family": "slalom_walls",
+      "map_sha256": "e2f4237a3db7aff0d03b21c6cd799ec7aa32463f6bde8d29c96ec4caa5d8917a",
+      "max_iou": 0.9848484848484849,
+      "max_iou_with": "generated seed 2155",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2281,
+      "family": "slalom_walls",
+      "map_sha256": "c33945a5152bcc19c746c792b5f6e5933ee2ed92a16a9594778825b27d53a3e0",
+      "max_iou": 0.9923076923076923,
+      "max_iou_with": "generated seed 2065",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2287,
+      "family": "slalom_walls",
+      "map_sha256": "fc7086341ae01a6f1e9f2712c3f66dd69c23c728a8091e12fa089955fd9b5b41",
+      "max_iou": 0.9921259842519685,
+      "max_iou_with": "generated seed 2161",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2293,
+      "family": "slalom_walls",
+      "map_sha256": "9478cec044968fbc4694ab698ba44a9c13581dc60e307c7507534a2090c7ae9b",
+      "max_iou": 1.0,
+      "max_iou_with": "generated seed 2065",
+      "exact_map_duplicate": true,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2296,
+      "family": "slalom_walls",
+      "map_sha256": "0901c9105732b59460bd7a6e1f944a9a05d2475238fbc5a7b1da83b3a682cc4e",
+      "max_iou": 0.9848484848484849,
+      "max_iou_with": "generated seed 2179",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2299,
+      "family": "slalom_walls",
+      "map_sha256": "d89208c7a7ccbf2a083f2be76ba2ac3682a04158bbf9b931a918eeffb173993f",
+      "max_iou": 0.9923076923076923,
+      "max_iou_with": "generated seed 2128",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2302,
+      "family": "slalom_walls",
+      "map_sha256": "c33945a5152bcc19c746c792b5f6e5933ee2ed92a16a9594778825b27d53a3e0",
+      "max_iou": 0.9923076923076923,
+      "max_iou_with": "generated seed 2065",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2305,
+      "family": "slalom_walls",
+      "map_sha256": "12f4f7f7ee9f9f55e46e572d2dad12d29c06249c43e411bb21ea69fb21a7fc2a",
+      "max_iou": 0.9922480620155039,
+      "max_iou_with": "generated seed 2014",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2308,
+      "family": "slalom_walls",
+      "map_sha256": "4db8656b8648b02609b7a5eb5d5d5d5920488b36a786e5c655d38dc469054676",
+      "max_iou": 0.9694656488549618,
+      "max_iou_with": "generated seed 2095",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2311,
+      "family": "slalom_walls",
+      "map_sha256": "5823d44bd0fa1ba60bd3e73e382d47ddb76cdaa7f7eb595366dd0c9cf9539029",
+      "max_iou": 0.9922480620155039,
+      "max_iou_with": "pool seed 2290",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2314,
+      "family": "slalom_walls",
+      "map_sha256": "cd723a530f2f318a735b46a679a3bfedc3be6e9fcf9a438d944b25615d0880e5",
+      "max_iou": 0.9844961240310077,
+      "max_iou_with": "generated seed 2002",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2320,
+      "family": "slalom_walls",
+      "map_sha256": "dadb8a8701e061dca3fbed2789b11a50574c1f977ffc20f8c8a4e9b8ccb0ba24",
+      "max_iou": 0.984375,
+      "max_iou_with": "generated seed 2161",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2323,
+      "family": "slalom_walls",
+      "map_sha256": "3af330b854660d77c81848c68b607cd1a5053be6a56c4fc4020020dcac3a25df",
+      "max_iou": 0.9923076923076923,
+      "max_iou_with": "generated seed 2023",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2326,
+      "family": "slalom_walls",
+      "map_sha256": "400836f1fb26b0728fb9821a93adc18e5ab3a2ca3faa78dc681038fba7e14415",
+      "max_iou": 0.9846153846153847,
+      "max_iou_with": "generated seed 2008",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2329,
+      "family": "slalom_walls",
+      "map_sha256": "3af330b854660d77c81848c68b607cd1a5053be6a56c4fc4020020dcac3a25df",
+      "max_iou": 0.9923076923076923,
+      "max_iou_with": "generated seed 2023",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2332,
+      "family": "slalom_walls",
+      "map_sha256": "6b3316837c504250d7151bce4f671934962c8313c12a993d68b6a84513654993",
+      "max_iou": 0.9923076923076923,
+      "max_iou_with": "generated seed 2167",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2335,
+      "family": "slalom_walls",
+      "map_sha256": "cb69b98dbcdddf88347b4f3831e6f8d051017010330920ddebe30710ff9fdd8b",
+      "max_iou": 0.9769230769230769,
+      "max_iou_with": "generated seed 2086",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2338,
+      "family": "slalom_walls",
+      "map_sha256": "fcd6f02d09b4caca742bc385511c5bb80f68b1cf43d50adb52586b4fa1cd31f2",
+      "max_iou": 0.9921875,
+      "max_iou_with": "generated seed 2134",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2341,
+      "family": "slalom_walls",
+      "map_sha256": "1eac51edeef8d6bb36667d38c27bb0ebb1ea115319b9b45164e141d7fd9e40d4",
+      "max_iou": 0.9923076923076923,
+      "max_iou_with": "generated seed 2086",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2344,
+      "family": "slalom_walls",
+      "map_sha256": "579cce3625dd6145fb360cfd1ce9418680b2a92930355ff0c3b6e6bb630d0bc0",
+      "max_iou": 0.9767441860465116,
+      "max_iou_with": "generated seed 2161",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2347,
+      "family": "slalom_walls",
+      "map_sha256": "8e4f171ee3a9a754eabd342dd91813d804fe5eec7dffbd1bf6c6bc4ed284b6e0",
+      "max_iou": 0.9846153846153847,
+      "max_iou_with": "generated seed 2176",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2350,
+      "family": "slalom_walls",
+      "map_sha256": "08c165d99a68c1be1688ad68de97b5086a90d34de74e55a849ab56f52070c4e6",
+      "max_iou": 0.9923664122137404,
+      "max_iou_with": "generated seed 2155",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2353,
+      "family": "slalom_walls",
+      "map_sha256": "bf00132237318e5b6f0f9a21b315bbf3a013616c9d72b6dde75c663aabd09aad",
+      "max_iou": 0.9767441860465116,
+      "max_iou_with": "generated seed 2128",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2356,
+      "family": "slalom_walls",
+      "map_sha256": "787e51c56581bfc0c764d07b445832f0507c000c6320711fb602dd46b7e8f764",
+      "max_iou": 0.9846153846153847,
+      "max_iou_with": "pool seed 2317",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2359,
+      "family": "slalom_walls",
+      "map_sha256": "9e1cfddb38b5a741b7e86ffbb7be396aada168b834a698784c2e667fa268fa82",
+      "max_iou": 0.9770992366412213,
+      "max_iou_with": "pool seed 2218",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2362,
+      "family": "slalom_walls",
+      "map_sha256": "8b42e3ad45653bfdcae0e6645d649f1360ec89f8ed148dcbcc83681b2a7fb0c2",
+      "max_iou": 0.9545454545454546,
+      "max_iou_with": "generated seed 2122",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2365,
+      "family": "slalom_walls",
+      "map_sha256": "9ceebe2e3f4e0e168b21a1982521bf549cb274931f2d2c1914d6ad38fa5f2846",
+      "max_iou": 0.9844961240310077,
+      "max_iou_with": "generated seed 2185",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2368,
+      "family": "slalom_walls",
+      "map_sha256": "1acc9bd292551db34df739cc26a3cdba9dabf17df74464660d84f70172d9a4bd",
+      "max_iou": 0.9923076923076923,
+      "max_iou_with": "pool seed 2245",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2371,
+      "family": "slalom_walls",
+      "map_sha256": "b2dd04298b53c1a62c3a6a806b531301470305c0ecbacedc723a92382ae16e06",
+      "max_iou": 0.9846153846153847,
+      "max_iou_with": "pool seed 2239",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2374,
+      "family": "slalom_walls",
+      "map_sha256": "11a41b0af0ebf79ce56d207f0e7fc6cab5834537e6a1613d3ed8204368b9b4d9",
+      "max_iou": 0.9922480620155039,
+      "max_iou_with": "generated seed 2128",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2377,
+      "family": "slalom_walls",
+      "map_sha256": "70686ecdf14ba76a03cd7c24e11bb57db425b3ddce657d9f88c13a5877546075",
+      "max_iou": 0.984375,
+      "max_iou_with": "generated seed 2032",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2380,
+      "family": "slalom_walls",
+      "map_sha256": "492e986aeb049776b49d12ceb166e2af3317ccc7dc88cce36bfedbc2240fae81",
+      "max_iou": 1.0,
+      "max_iou_with": "generated seed 2182",
+      "exact_map_duplicate": true,
+      "exact_query_duplicate": true,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    },
+    {
+      "seed": 2383,
+      "family": "slalom_walls",
+      "map_sha256": "93c8c3efae1ddf96204bd707cbbd19b20db93c274f9e3213d93782b184e5f989",
+      "max_iou": 0.9769230769230769,
+      "max_iou_with": "generated seed 2041",
+      "exact_map_duplicate": false,
+      "exact_query_duplicate": false,
+      "endpoint_footprint_clearance_m": [
+        0.610000000000003,
+        0.610000000000003
+      ]
+    }
+  ],
+  "near_duplicate_iou": 0.9,
+  "per_family": 8,
+  "scanned_seeds": [
+    2210,
+    2386
+  ],
+  "compared_at": "0.2 m (generator raster)"
+}
