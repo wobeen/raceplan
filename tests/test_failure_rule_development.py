@@ -72,6 +72,27 @@ def test_degenerate_paths_follow_registered_conventions():
     two = runner.path_features([Pose2D(5.0, 5.0, 0.0), Pose2D(5.05, 5.0, 0.0)], open_grid(),
                                Pose2D(5.0, 5.0, 0.0))
     assert all(np.isfinite(v) for v in two.values())
+    # forward 0.125 m and back: the 0.3 m heading point is the start, so the first segment is used
+    back = [Pose2D(5.0, 5.0, 0.0), Pose2D(5.0, 5.125, 0.0), Pose2D(5.0, 5.0, 0.0)]
+    assert runner.path_features(back, open_grid(), Pose2D(5.0, 5.0, 0.0))['heading_mismatch_rad'] == \
+        pytest.approx(pi / 2)
+
+
+def test_stationary_footprint_uses_the_start_yaw():
+    occupied = np.zeros((100, 100), dtype=bool)
+    occupied[56:, :] = True  # wall from y = 5.6 m
+    grid = OccupancyGrid(occupied, 0.1)
+    still = [Pose2D(5.0, 5.0, 0.0)]
+    along = runner.path_features(still, grid, Pose2D(5.0, 5.0, 0.0))['min_clearance_w']
+    toward = runner.path_features(still, grid, Pose2D(5.0, 5.0, pi / 2))['min_clearance_w']
+    assert toward < along
+
+
+def test_polyline_not_divisible_by_the_sample_spacing():
+    path = [Pose2D(2.0, 5.0, 0.0), Pose2D(4.03, 5.0, 0.0), Pose2D(4.03, 7.0, pi / 2)]
+    f = runner.path_features(path, open_grid(), Pose2D(2.0, 5.0, 0.0))
+    assert f['first_corner_ld'] * runner.LOOKAHEAD_M == pytest.approx(2.03, abs=0.1)
+    assert f['detour'] == pytest.approx(4.03 / np.hypot(2.03, 2.0))
 
 
 # ---------------------------------------------------------------- learning
@@ -185,7 +206,7 @@ def test_collision_phase():
 
 
 # ---------------------------------------------------------------- inputs and run
-def write_source(folder: Path, cases, outcomes, seeds=SEEDS):
+def write_source(folder: Path, cases, outcomes, seeds=SEEDS, manifest_seeds=None, registered=None):
     """cases: {case: (occupied, {planner: [(x, y), ...]})}; outcomes: {(case, planner): [class]*3}.
 
     A planner listed in outcomes but absent from the case's paths failed to plan.
@@ -202,11 +223,13 @@ def write_source(folder: Path, cases, outcomes, seeds=SEEDS):
             'image: map.pgm\nresolution: 0.1\norigin: [0.0, 0.0, 0.0]\n'
             'source: synthetic test map\nlicense: CC0-1.0\n', encoding='utf-8')
         planners = sorted({p for c, p in outcomes if c == case})
+        listed = registered if registered is not None else planners
         (batch / 'comparison_manifest.json').write_text(json.dumps({
             'scenario': {'map_path': str(inputs / 'map.yaml'),
                          'start': {'x': 1.0, 'y': 1.0, 'yaw': 0.0}},
-            'map_image': str(inputs / 'map.pgm'), 'simulation_seeds': list(SEEDS),
-            'planners': {p: {} for p in planners},
+            'map_image': str(inputs / 'map.pgm'),
+            'simulation_seeds': list(manifest_seeds or seeds),
+            'planners': {p: {} for p in listed},
             'map_yaml_sha256': runner.previous.digest(inputs / 'map.yaml'),
             'map_image_sha256': runner.previous.digest(inputs / 'map.pgm')}), encoding='utf-8')
         lines = ['plan_id,waypoint,x_m,y_m,yaw_rad']
@@ -218,7 +241,8 @@ def write_source(folder: Path, cases, outcomes, seeds=SEEDS):
             rows += [f'{case},{planner},{seed},{status},{c},1.0,3.0'
                      for seed, c in zip(seeds, outcomes[case, planner])]
     (folder / 'episodes.csv').write_text('\n'.join(rows) + '\n', encoding='utf-8')
-    return {str(folder): len(cases)}
+    all_planners = tuple(sorted({p for _, p in outcomes}))
+    return {str(folder): (len(cases), registered if registered is not None else all_planners, SEEDS)}
 
 
 def open_map(size=40):
@@ -244,9 +268,9 @@ def test_collect_units_keeps_every_query_planner_and_counts_planning_failures(tm
         f'{tmp_path / "s"}/case0:leadin_rescue_k3;smoothed_low_clearance']
 
 
-def one_case(tmp_path, name='s', seeds=SEEDS):
+def one_case(tmp_path, name='s', **kwargs):
     return write_source(tmp_path / name, {'case0': (open_map(), {'astar': [(1.0, 1.0), (2.0, 1.0)]})},
-                        {('case0', 'astar'): ['reached'] * 3}, seeds=seeds)
+                        {('case0', 'astar'): ['reached'] * 3}, **kwargs)
 
 
 def test_collect_units_refuses_inconsistent_inputs(tmp_path):
@@ -276,8 +300,14 @@ def test_collect_units_refuses_inconsistent_inputs(tmp_path):
 
     with pytest.raises(ValueError, match='seeds'):
         runner.collect_units(one_case(tmp_path, 'dup', seeds=(11, 11, 13)))
+    # manifest and episodes agree with each other but not with the registration
+    with pytest.raises(ValueError, match='registration'):
+        runner.collect_units(one_case(tmp_path, 'dup2', seeds=(11, 11, 13), manifest_seeds=(11, 11, 13)))
+    sources = one_case(tmp_path, 'missing')
+    with pytest.raises(ValueError, match='registration'):
+        runner.collect_units({k: (n, ('astar', 'hybrid_astar'), s) for k, (n, _, s) in sources.items()})
     with pytest.raises(ValueError, match='registered'):
-        runner.collect_units({k: 2 for k in one_case(tmp_path, 'count')})
+        runner.collect_units({k: (2, *v[1:]) for k, v in one_case(tmp_path, 'count').items()})
 
     sources = one_case(tmp_path, 'status')
     episodes = tmp_path / 'status/episodes.csv'
@@ -331,6 +361,6 @@ def test_run_with_no_units_is_undecidable_and_writes_header(tmp_path, monkeypatc
 def test_aborted_run_records_commits(tmp_path, monkeypatch):
     no_git(monkeypatch)
     with pytest.raises(FileNotFoundError):
-        runner.run(tmp_path / 'out', 'prereg', sources={str(tmp_path / 'missing'): 1})
+        runner.run(tmp_path / 'out', 'prereg', sources={str(tmp_path / 'missing'): (1, ('astar',), SEEDS)})
     aborted = json.loads((tmp_path / 'out/aborted.json').read_text(encoding='utf-8'))
     assert aborted['prereg_commit'] == 'prereg' and aborted['stage'] == 'collect'

@@ -41,8 +41,10 @@
   이 규칙은 경로가 주어진 뒤의 폐루프 실패만 다룬다.
 - 입력 일관성 검사. 하나라도 어긋나면 제외하지 않고 중단한다.
   - 출처별 batch 수가 등록한 query 수(20, 24, 24)와 같고, batch 이름과 episodes의 case가 같다.
-  - manifest의 `planners`, episodes의 planner, 경로 CSV의 planner가 일치한다.
-  - 각 (query, planner)의 episode `simulation_seed`가 manifest의 `simulation_seeds`와 정확히 한 번씩 맞는다.
+  - 등록 planner 집합(위 입력표)과 등록 seed(개발 11, 12, 13 / held-out 41, 42, 43)는 코드(`SOURCES`)에 고정한다.
+    manifest의 `planners`·`simulation_seeds`를 먼저 등록값과 대조한다.
+  - 그다음 episodes의 planner와 경로 CSV의 planner를 등록 planner와 대조한다.
+  - 각 (query, planner)의 episode `simulation_seed`가 등록 seed와 정확히 한 번씩 맞는다.
   - `planning_status`가 모두 `success`인 경우에만 저장 경로가 있다. 그 반대도 성립해야 한다.
 - 라벨: 3 seed 중 2 이상 `reached`이면 도달.
 
@@ -67,6 +69,7 @@ footprint 여유는 0.05 m 요청 간격으로 재표본화하고, 표본 사이
 
 - 길이 0인 정지 경로는 접선이 없다. footprint는 시작 yaw로 놓고, 곡률·heading 차·첫 코너는 0, detour는 1이다.
 - 시작점으로 돌아오는 경로는 detour 분모가 0.05 m로 막혀 큰 값이 된다.
+- 경로가 0.3 m 안에서 첫 점으로 되돌아와 heading 보간점이 첫 점과 같으면, 첫 비영 구간의 방향을 쓴다.
 - 재표본 점이 3개 미만이면 곡률은 0, 첫 코너는 경로 길이다.
 
 ## 규칙 학습과 비교
@@ -151,6 +154,14 @@ footprint 여유는 0.05 m 요청 간격으로 재표본화하고, 표본 사이
 | P2 가중·동률 테스트 | 가중치에 따라 잎 예측이 갈리는 예, 수학적 동률(정수 비교), 이득 동률의 특징 순서 테스트 추가 |
 | P2 빈 단위·중단 기록 | 빈 단위는 `undecidable`(BA null, 머리글만 있는 CSV). 수집 전에 `run_start.json`, `aborted.json`에 커밋 기록 |
 | P3 노출 해석 | `selected`는 새 지도에서 검증할 규칙을 고른 것으로만 보고(한계 절) |
+
+2차 검토(같은 모델, `e94be75` 대상): 판정 "수정 후 재검토". 원문은 같은 폴더의 `out2.md`에 있다.
+1차 지적 중 기준 모형, `none` 해석, 입력 형식, 지도 검증, 빈 실행 기록은 해결됐다고 확인받았다.
+
+| 지적 | 반영 |
+|---|---|
+| P1 planner·seed를 비추적 manifest에서만 가져옴 | 출처별 등록 planner·seed를 코드에 고정하고 manifest부터 대조. manifest와 episodes가 함께 틀린 경우와 planner가 함께 빠진 경우를 테스트 |
+| P2 0.3 m 안에서 되돌아오는 경로의 heading | 첫 비영 구간 방향으로 대체. 정지 footprint yaw와 나누어떨어지지 않는 꺾은선 테스트 추가 |
 
 ## 실행
 
