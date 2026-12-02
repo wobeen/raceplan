@@ -135,8 +135,9 @@ def test_lower_side_bootstrap_alone_can_fail_and_short_bands_are_undecidable():
 
 
 @pytest.mark.parametrize('mid_reached, control_reached, key', [
-    (4, 8, 'refuted_corridor'), (4, 2, 'refuted_clearance'), (4, None, 'refuted_ambiguous'),
-    (6, 7, 'refuted_ambiguous')])   # 0.75 vs 0.875: one unit apart is not a corridor effect
+    (4, 8, 'refuted_corridor'), (4, 2, 'refuted_clearance'), (4, None, 'refuted_ambiguous_small'),
+    (6, 7, 'refuted_ambiguous_mixed'),    # 0.75 vs 0.875: one unit apart is not a corridor effect
+    (0, 6, 'refuted_ambiguous_mixed')])   # control below 0.80 but 0.75 above the mid precision
 def test_refuted_interpretation_uses_the_wide_band_control(mid_reached, control_reached, key):
     upper = [unit(f'u{i}', 'astar_inflated', i < mid_reached, True, 1.61) for i in range(8)]
     control = ([] if control_reached is None else
@@ -153,7 +154,22 @@ def test_refuted_control_needs_four_maps():
                for i in range(8)]
     cluster = clusters_of(upper) | {f'w{i}': f'w{i}' for i in range(3)}
     decision = runner.decide(upper + control, BANDS_OK, cluster)
-    assert decision['upper_side']['interpretation'] == runner.INTERPRETATION['refuted_ambiguous']
+    assert decision['upper_side']['interpretation'] == runner.INTERPRETATION['refuted_ambiguous_small']
+
+
+def test_inventory_contains_generator_development_and_smoke_maps(monkeypatch):
+    monkeypatch.setattr(runner.step2, 'inventory', lambda: ({}, set()))
+    grids, queries = runner.inventory()
+    expected = {f'corridor generated seed {s}' for s in runner.GENERATOR_DEV_SEEDS + runner.SMOKE_SEEDS}
+    assert set(grids) == expected
+    assert len(queries) == 2 * len(expected)
+
+
+def test_predict_refuses_step2_or_generator_development_seeds(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, 'COMMITTED', tmp_path / 'none')
+    for seeds in ((2150,), (3001,)):
+        with pytest.raises(ValueError, match='overlaps'):
+            runner.predict(tmp_path / f'out{seeds[0]}', 'HEAD', pool_seeds=seeds)
 
 
 def test_upper_threshold_is_the_frozen_rule_split():
