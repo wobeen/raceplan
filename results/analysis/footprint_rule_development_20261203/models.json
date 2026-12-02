@@ -1,0 +1,104 @@
+{
+  "frozen": false,
+  "base": {
+    "features": [
+      "bottleneck_w",
+      "curvature_ratio",
+      "detour",
+      "resolution_0_1",
+      "family_slalom_walls",
+      "family_staggered_windows",
+      "family_wall_gap"
+    ],
+    "intercept": 1.565198924663575,
+    "standardized_coefficients": {
+      "bottleneck_w": 0.7989897751666164,
+      "curvature_ratio": -0.10224943050137503,
+      "detour": -1.3629505721523323,
+      "resolution_0_1": -1.4967119772345316,
+      "family_slalom_walls": 0.21571447408355227,
+      "family_staggered_windows": 0.03375972169084836,
+      "family_wall_gap": 0.28773170030931206
+    },
+    "mean": {
+      "bottleneck_w": 1.7968735265420206,
+      "curvature_ratio": 7.00989297380296,
+      "detour": 1.2241681480666704,
+      "resolution_0_1": 0.6299212598425197,
+      "family_slalom_walls": 0.25196850393700787,
+      "family_staggered_windows": 0.25196850393700787,
+      "family_wall_gap": 0.25196850393700787
+    },
+    "scale": {
+      "bottleneck_w": 0.3609144990399277,
+      "curvature_ratio": 2.136253475504308,
+      "detour": 0.16021041249152734,
+      "resolution_0_1": 0.4828255028899495,
+      "family_slalom_walls": 0.43414326778236867,
+      "family_staggered_windows": 0.4341432677823686,
+      "family_wall_gap": 0.43414326778236884
+    },
+    "used": {
+      "bottleneck_w": true,
+      "curvature_ratio": true,
+      "detour": true,
+      "resolution_0_1": true,
+      "family_slalom_walls": true,
+      "family_staggered_windows": true,
+      "family_wall_gap": true
+    }
+  },
+  "candidate": {
+    "features": [
+      "bottleneck_w",
+      "curvature_ratio",
+      "detour",
+      "resolution_0_1",
+      "family_slalom_walls",
+      "family_staggered_windows",
+      "family_wall_gap",
+      "contact"
+    ],
+    "intercept": 1.5659179120751838,
+    "standardized_coefficients": {
+      "bottleneck_w": 0.684991473087914,
+      "curvature_ratio": 0.11815239078927738,
+      "detour": -1.1047124744897867,
+      "resolution_0_1": -1.32326156576521,
+      "family_slalom_walls": 0.30282609219503526,
+      "family_staggered_windows": 0.19170004860919795,
+      "family_wall_gap": 0.4872475769277271,
+      "contact": -0.8301359026405631
+    },
+    "mean": {
+      "bottleneck_w": 1.7968735265420206,
+      "curvature_ratio": 7.00989297380296,
+      "detour": 1.2241681480666704,
+      "resolution_0_1": 0.6299212598425197,
+      "family_slalom_walls": 0.25196850393700787,
+      "family_staggered_windows": 0.25196850393700787,
+      "family_wall_gap": 0.25196850393700787,
+      "contact": 0.3937007874015748
+    },
+    "scale": {
+      "bottleneck_w": 0.3609144990399277,
+      "curvature_ratio": 2.136253475504308,
+      "detour": 0.16021041249152734,
+      "resolution_0_1": 0.4828255028899495,
+      "family_slalom_walls": 0.43414326778236867,
+      "family_staggered_windows": 0.4341432677823686,
+      "family_wall_gap": 0.43414326778236884,
+      "contact": 0.4885698285823175
+    },
+    "used": {
+      "bottleneck_w": true,
+      "curvature_ratio": true,
+      "detour": true,
+      "resolution_0_1": true,
+      "family_slalom_walls": true,
+      "family_staggered_windows": true,
+      "family_wall_gap": true,
+      "contact": true
+    }
+  }
+}
