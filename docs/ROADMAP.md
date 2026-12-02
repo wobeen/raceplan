@@ -62,6 +62,18 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 12-02 | 해상도 분리 held-out(조향 S2, 스텝 ② 생성기 family의 신규 지도를 0.1 m로, 24 지도·48 query) | 1차 임계 위 도달 정밀도 0.623 `refuted`(팽창 A* 단독 0.542, 26/48. 스텝 ② 표본 46/47과는 다른 지도이며 같은 지도 0.2 m 대조 없음). 2차 팽창 A* footprint 0 군 0.30 대 양수 군 0.71 `confirmed`, family 조건 충족. 본 planner 규칙 BA 0.85 > planner 이름 0.70 | `RESOLUTION_RULE_HOLDOUT.md` |
 | 12-03 | footprint 접촉 증분 예측력 개발(조향 S3-D, 노출 ②·③′·S2 팽창 A* 127 단위, 새 주행 없음) | `not_selected`: 기준 L2 로지스틱(점 여유·곡률·우회도·family·해상도)에 접촉을 더한 cluster 제외 Brier gain 0.0009(기준 0.02), S2 지도 gain −0.004. S3-H 진행 안 함 | `FOOTPRINT_RULE_DEVELOPMENT.md` |
 
+**연구 트랙 보류 (2026-12-03).** 조향 점검(**전환**)과 사용자 승인("ㅇㅇ T1 결과 정리 진행해줘, 루프로 끝까지")으로
+연구 트랙을 보류하고, 최종 주장 범위를 [LITERATURE_GAP](LITERATURE_GAP.md) 8.3에 고정했다.
+
+- 근거: 같은 계열에서 ③′(b) `refuted` → S2 1차 `refuted` → S3-D `not_selected`로 음성이 이어졌다. 질문도 스텝마다
+  좁아졌다(planner 비교 → 팽창 A* 진단 → 노출 자료의 접촉 표시 하나).
+- 재개 조건(모두 필요):
+  - planner 쪽 새 후보가 있다. 같은 controller에서 planner를 짝비교하는 질문이어야 한다(차별점 1).
+  - 새 사전 등록, 착수 전 조향 점검, 사용자 착수 승인을 거친다.
+  - 새 평가는 미사용 자원만 쓴다. 생성기 seed 2387 이후, 주행 seed 81 이후다.
+- 하지 않는 것: 노출된 스텝 ②·③′·S2·S3-D 자료(팽창 A* 127 단위 포함)의 추가 분석. 이미 검토했지만 권고하지 않은
+  후보(팽창 A* 대 footprint 검사 A* 짝비교, 같은 지도의 0.2 m·0.1 m 짝 주행)는 [STEERING](STEERING.md) 기록에 남긴다.
+
 공통 관찰(2026-12-02 조향 점검으로 정정):
 
 - 11월 지도와 팽창 없는 기준에서는 어느 planner도 과반을 도달하지 못했다. held-out에서 Hybrid A*는 7/24 query였다.
@@ -81,10 +93,11 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 
 | 항목 | 상태 |
 |---|---|
-| 정책 v2(사전 등록 → 독립 검토 → 1회 실행 → 결과 커밋, 승격 기준, 판정 템플릿) | `research/policy-v2-curvature`에서 시험 중, main 미반영 |
+| 정책 v2(사전 등록 → 독립 검토 → 1회 실행 → 결과 커밋, 승격 기준, 판정 템플릿) | `research/policy-v2-curvature`에서 시험 중, main 미반영(T2, 사용자 결정) |
 | Fable 조향 점검(`fable-steward`) | 2026-12-02 도입, 절차는 [STEERING](STEERING.md) |
 
-최신 조향 판정: **전환**(2026-12-03, S3-D 결과 후). ③′(b)·S2 1차·S3-D로 이어진 연속 음성이라, 결과 정리(T1) 후 기능·GUI 복귀를 권고한다. 착수는 사용자 결정.
+최신 조향 판정: **전환**(2026-12-03, S3-D 결과 후). ③′(b)·S2 1차·S3-D로 이어진 연속 음성이다. 사용자 승인으로 T1(결과
+정리, 이 문서·LITERATURE_GAP 8.3·FEATURE_SCOPE·HANDOFF 갱신)을 마쳤다. T2(정책 v2 main 반영)와 T3(기능·GUI 복귀)는 사용자 결정이다.
 
 - S1: 결과 정리 갱신(LITERATURE_GAP 8.3)은 반영했다.
 - S2: 스텝 ② 생성기 family의 신규 지도를 0.1 m로 래스터화한 held-out. 사용자 승인("ㅇㅇ S2 진행해줘, 루프로 끝까지")으로 완료했다. 1차 `refuted`, 2차 `confirmed`(`RESOLUTION_RULE_HOLDOUT.md`).
@@ -95,12 +108,12 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 
 ## 결정 대기 (사용자)
 
-1. 연구 방향: 스텝 ① `selected`, 스텝 ② `supported`·`confirmed`, 스텝 ③′ (a) `supported`·(b) `refuted`, S2 1차 `refuted`·2차 `confirmed`, S3-D `not_selected`(2026-12-03). S2 1차에 이은 연속 음성이라 조향 점검 후 전환(기능·GUI 복귀) 여부를 사용자가 결정.
+1. 연구 트랙: 보류(2026-12-03, C절 재개 조건). 다음은 T2 정책 v2 main 반영과 T3 기능·GUI 복귀 중 사용자 결정.
 2. 정책 v2와 연구 문서의 main 반영.
 3. `feature/deploy-base`, `feature/seed-maps`의 main 병합, LICENSE 보유자.
 4. 첫 릴리스 진행 여부.
 
 ## 자원 소진 현황
 
-seed·입력 소진 표는 [HANDOFF](HANDOFF.md) 맨 위 절에 있다. 다음 held-out은 생성기 seed 2387 이후,
-주행 seed는 11–13, 21–23, 31–33, 41–43, 51–53, 61–63, 71–73을 제외한 새 값을 쓴다.
+seed·입력 소진 표는 [HANDOFF](HANDOFF.md) 맨 위 절에 있다. 미사용으로 보존하는 자원은 생성기 seed 2387 이후와
+주행 seed 81 이후다(11–13, 21–23, 31–33, 41–43, 51–53, 61–63, 71–73은 사용함). 연구 재개 전에는 쓰지 않는다.
