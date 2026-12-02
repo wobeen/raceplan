@@ -75,7 +75,8 @@ def test_confirmed_carried_by_hybrid_is_not_read_as_resolution_independent(infla
     rows += [unit(f'h{i}', 'hybrid_astar', True, 1.5) for i in range(16)]      # all reach
     decision = decide(rows)
     assert decision['verdict'] == 'confirmed'
-    assert decision['upper']['inflated_only']['units'] == inflated_units
+    assert decision['upper']['inflated_only'] == {'units': inflated_units,
+                                                  'precision_reached': pytest.approx(6 / inflated_units)}
     assert decision['interpretation'] == runner.INTERPRETATION[key]
 
 
