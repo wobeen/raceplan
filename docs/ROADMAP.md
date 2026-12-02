@@ -85,7 +85,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 최신 조향 판정: **조정**(2026-12-02, 스텝 ③′ 결과 후).
 
 - S1: 결과 정리 갱신(LITERATURE_GAP 8.3)은 반영했다.
-- S2(권고): 스텝 ② 생성기를 0.1 m로만 바꾼 해상도 분리 held-out이다. footprint 여유 2차 예측을 붙인다.
+- S2: 스텝 ② 생성기를 0.1 m로만 바꾼 해상도 분리 held-out이다. footprint 여유 2차 예측을 붙인다. 사용자 승인("ㅇㅇ S2 진행해줘, 루프로 끝까지"), 진행 중(`RESOLUTION_RULE_HOLDOUT.md`).
 - S3: footprint 기반 규칙이다. S2의 2차 예측이 맞을 때만 진행한다.
 - 기능·GUI는 병행할 수 있다.
 

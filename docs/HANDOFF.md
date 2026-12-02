@@ -25,8 +25,8 @@ origin에 올렸다.
 | 첫 held-out | seed 2000–2107 | 소진(미선택 query 라벨도 노출) |
 | 실패 규칙 held-out(스텝 ②) | seed 2108–2185 | 소진(predict·drive 완료) |
 | 통로 폭 held-out(스텝 ③′) | seed 2186–2209(벽-틈 family), 개발 3000–3005(계획만), smoke 1993·1994 | 소진 |
-| 다음 held-out | **seed 2210 이후** | 미사용 |
-| 주행 seed | 11–13, 21–23, 31–33, 41–43, 51–53(스텝 ②), 61–63(스텝 ③′) | 사용함, 다음 평가는 새 값 |
+| 해상도 분리 held-out(S2) | seed 2210 이후(스텝 ② 생성기, 0.1 m), 점검 3006–3011(계획만, 소진), 테스트 1990–1992 | 예약(사전 등록 `RESOLUTION_RULE_HOLDOUT.md`) |
+| 주행 seed | 11–13, 21–23, 31–33, 41–43, 51–53(스텝 ②), 61–63(스텝 ③′), 71–73(S2 예약) | 사용함·예약, 다음 평가는 새 값 |
 | 노출 query | turn_aware validation·evaluation 8개, smoothing held-out 12개 | 개발용으로만 사용 가능 |
 
 **연구 결론 요약**: 출발 lead-in 구제 계열(`leadin_rescue_k3`와 여유 상향 변형)은 세 번의 비교 모두에서
