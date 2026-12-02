@@ -29,7 +29,7 @@ manifest의 경로와 hash로 원본 일치를 확인한다. 실행이나 리포
 재현에는 당시 소스·입력과 기록된 실행 환경을 사용하며 이미 실행한 봉인 폴더는 재사용하지
 않는다. [holdout 봉인·정정 기록](../docs/TURN_AWARE_HOLDOUT.md)을 참고한다.
 
-## 봉인 실행 필수 기록과 held-out 지도 (2026-11-24, 정책 v2 시험 브랜치)
+## 봉인 실행 필수 기록과 held-out 지도 (2026-11-24, 정책 v2. 2026-12-03 main 반영)
 
 - `protocol.json` 필수 필드: 실행 커밋과 추적 파일 dirty 여부, 사전 등록 커밋, `uv.lock`
   SHA-256, Python·OS 버전, 저장소 기준 POSIX 상대경로의 source/input hash, 판정 규칙.

@@ -7,17 +7,17 @@
 origin에 올렸다.
 
 2026-12-03 현재 연구 트랙은 **보류**다(조향 점검 **전환**, 사용자 승인으로 T1 결과 정리 완료). 최종 주장 범위는
-`docs/LITERATURE_GAP.md` 8.3, 재개 조건은 `docs/ROADMAP.md` C절에 있다. 다음은 T2(정책 v2 main 반영) → T3(기능·GUI 복귀)
-순서로 권고되어 있고 사용자 결정이다.
+`docs/LITERATURE_GAP.md` 8.3, 재개 조건은 `docs/ROADMAP.md` C절에 있다. 같은 날 사용자 승인("ㅇㅇ T2 진행해줘, 루프로
+끝까지")으로 T2(정책 v2와 연구 문서의 main 반영)를 했다. 다음은 T3(기능·GUI 복귀)이고 사용자 결정이다.
 
 **브랜치 상태**
 
-- 작업 브랜치 `research/policy-v2-curvature`는 main보다 앞서 있다. 정책 v2 문서, 연구 8스텝(lead-in 개발,
-  여유 상향 개발, `leadin_rescue_k3` held-out, 조향 스텝 ① 실패 규칙 개발, 스텝 ② held-out, 스텝 ③′ 통로 폭 held-out,
-  S2 해상도 분리 held-out, S3-D footprint 접촉 개발), 조향 도입, README 갱신이 들어 있다. 2026-12-02 이후 커밋(조향 도입·
-  스텝 ①·②·③′·S2·S3-D)은 origin에 올리지 않았다.
-- `main`은 급회전·A* 후처리 연구 병합 `01f7d2f`까지이고 origin과 같다. main에는 CI workflow가 없어
-  push로 CI가 돌지 않았다.
+- `research/policy-v2-curvature`(정책 v2 문서, 연구 8스텝: lead-in 개발, 여유 상향 개발, `leadin_rescue_k3` held-out,
+  조향 스텝 ① 실패 규칙 개발, 스텝 ② held-out, 스텝 ③′ 통로 폭 held-out, S2 해상도 분리 held-out, S3-D footprint 접촉
+  개발, 조향 도입, README 갱신)를 2026-12-03 T2로 `main`에 `--no-ff` 병합했다. 병합 커밋과 그 시점 전체 pytest 결과는
+  아래 "T2 병합 기록"에 있다. 작업 브랜치는 이제 `main`이다.
+- origin은 `main` `01f7d2f`, `research/policy-v2-curvature`는 2026-11-28 시점에 머물러 있다. 2026-12-02 이후 커밋과 T2 병합은
+  push하지 않았다. main에는 CI workflow가 없다(CI는 `feature/deploy-base`에 있음).
 - 다른 미결정 브랜치(GUI 작업 쪽 기록): `feature/deploy-base`(배포·CI 기반, main 미병합)와 `feature/seed-maps`(seed 지도
   엔진, main 미병합)가 있고, `LICENSE` 보유자도 아직 정하지 않았다.
 
@@ -81,14 +81,15 @@ origin에 올렸다.
    S2 지도에서는 −0.004였다. S3-H는 하지 않는다. 결과 후 조향 점검 판정은 **전환**이다.
    **T1 결과 정리(2026-12-03)**: 사용자 승인("ㅇㅇ T1 결과 정리 진행해줘, 루프로 끝까지")으로 연구 트랙을 보류했다.
    최종 주장 범위는 `docs/LITERATURE_GAP.md` 8.3, 재개 조건은 `docs/ROADMAP.md` C절, 연구 보관 행은
-   `docs/FEATURE_SCOPE.md`에 있다. 다음은 T2(정책 v2 main 반영) → T3(기능·GUI 복귀) 순서의 권고이고 사용자 결정이다.
-2. **정책 v2의 main 반영 여부**: 이 브랜치에서 정책 v2를 적용한 연구 8스텝의 결과는 다음과 같다.
+   `docs/FEATURE_SCOPE.md`에 있다. 이어서 T2(정책 v2 main 반영)를 했고, 다음은 T3(기능·GUI 복귀)로 사용자 결정이다.
+2. **정책 v2의 main 반영**: 완료(2026-12-03, T2). 정책 v2를 적용한 연구 8스텝에서 확인한 것은 다음과 같다.
    - 사전 등록 → 독립 검토가 매번 실행 전에 실질 결함을 잡았다(공허한 무회귀 규칙, 노출 자료로 정해지는
-     판정, 근사 중복 지도).
+     판정, 근사 중복 지도, 발견 표본 주도의 `selected`, 복제 지도 누출).
    - ablation을 선택 불가로 등록해 둔 덕분에 사후 선택을 막았다.
-   - 반영한다면 연구 문서(`docs/*_DEVELOPMENT*.md`, `docs/LEADIN_HOLDOUT.md`)와 함께 main에 병합하고,
-     FEATURE_SCOPE·COMMIT_PLAN·results/README의 "시험 브랜치" 표기를 지운다.
-3. **push**: 완료(2026-11-28). 이후 커밋은 요청 시 push한다.
+   - FEATURE_SCOPE·COMMIT_PLAN·results/README의 "시험 브랜치" 표기를 "2026-12-03 main 반영"으로 바꿨다.
+   - 병합 순서: `feature/deploy-base`는 main의 `01f7d2f` 이전에서 갈라졌고 `feature/seed-maps`는 그 위에 있다. 정책 v2
+     병합(빨리 감기 가능, 충돌 없음)을 먼저 하고, 두 기능 브랜치는 T3 첫 단위에서 병합한다.
+3. **push**: 2026-11-28까지 완료. 2026-12-02 이후 커밋과 T2 병합은 push하지 않았다(요청 시 push).
 4. **남은 기술 부채(작음)**:
    - held-out runner의 생성기 복제 코드에 동일성 테스트가 없다.
    - `seal.json`을 만들지 않았다(protocol hash와 사전 등록 커밋으로 대신).
