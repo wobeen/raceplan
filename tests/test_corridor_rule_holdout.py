@@ -36,7 +36,7 @@ def test_generator_is_deterministic_and_has_exactly_one_band_gap():
         assert np.array_equal(grid.occupied, again[1].occupied) and pairs == again[2]
         width = dict(runner.BANDS)[band]
         gaps = [round(g['high'] - g['low'], 6) for g in geometry['gaps']]
-        assert gaps.count(width) >= 1
+        assert gaps.count(width) == 1
         assert all(g == width or runner.WIDE_GAP[0] <= g <= runner.WIDE_GAP[1] for g in gaps)
         assert grid.occupied.shape == runner.SHAPE
 
@@ -112,6 +112,44 @@ def test_upper_side_excludes_low_curvature_exceptions_and_needs_four_maps():
     three_maps = [dict(r, map_id=f'm{i % 3}') for i, r in enumerate(upper)]
     assert runner.decide(three_maps, BANDS_OK, {f'm{i}': f'm{i}' for i in range(3)})[
         'upper_side']['verdict'] == 'untested'
+
+
+def test_lower_side_uses_mid_and_wide_bands_only():
+    rows = [unit(f'm{i}', 'hybrid_astar', False, False, 1.1) for i in range(11)]
+    rows += [unit(f'n{i}', 'hybrid_astar', False, False, 1.1, band='narrow') for i in range(5)]
+    decision = runner.decide(rows, BANDS_OK, clusters_of(rows))
+    assert decision['lower_side']['units'] == 11 and decision['verdict'] == 'undecidable'
+    assert decision['lower_side']['below_threshold_by_band']['narrow'] == {'units': 5, 'failed': 5}
+
+
+def test_lower_side_bootstrap_alone_can_fail_and_short_bands_are_undecidable():
+    # 16 of 21 fail (0.76) but every failure sits in one cluster among six: the bound is low
+    rows = [unit(f'f{i}', 'hybrid_astar', False, False, 1.1) for i in range(16)]
+    rows += [unit(f'r{i}', 'hybrid_astar', True, False, 1.1) for i in range(5)]
+    cluster = {r['map_id']: ('bad' if r['map_id'].startswith('f') else r['map_id']) for r in rows}
+    decision = runner.decide(rows, BANDS_OK, cluster)
+    assert decision['lower_side']['clusters'] == 6
+    assert decision['lower_side']['unmet_conditions'] == ['bootstrap 2.5th percentile > 0.5']
+    assert decision['verdict'] == 'not_supported'
+    assert runner.decide(rows, BANDS_OK | {'mid': 11}, clusters_of(rows))['verdict'] == 'undecidable'
+
+
+@pytest.mark.parametrize('control_reached, key', [
+    (8, 'refuted_corridor'), (2, 'refuted_clearance'), (None, 'refuted_ambiguous')])
+def test_refuted_interpretation_uses_the_wide_band_control(control_reached, key):
+    upper = [unit(f'u{i}', 'astar_inflated', i < 4, True, 1.61) for i in range(8)]
+    control = ([] if control_reached is None else
+               [unit(f'w{i}', 'astar_inflated', i < control_reached, True, 1.61, band='wide')
+                for i in range(8)])
+    decision = runner.decide(upper + control, BANDS_OK, clusters_of(upper + control))
+    assert decision['upper_side']['verdict'] == 'refuted'
+    assert decision['upper_side']['interpretation'] == runner.INTERPRETATION[key]
+
+
+def test_upper_threshold_is_the_frozen_rule_split():
+    tree = runner.step2.frozen_rule()
+    assert runner.RULE_THRESHOLD == tree['threshold']
+    assert runner.rule_dev.FEATURES[tree['feature']] == 'bottleneck_w'
 
 
 def test_bootstrap_rate_lower_is_seeded_and_clustered():

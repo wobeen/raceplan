@@ -63,14 +63,16 @@ MIN_BOOTSTRAP_LOWER = 0.50
 MIN_UPPER_PREDICTED = 8
 MIN_UPPER_MAPS = 4
 MIN_UPPER_PRECISION = 0.80
-RULE_THRESHOLD = 1.364                  # rule.json root split (bottleneck_w <= 1.36374 -> left branch)
+RULE_THRESHOLD = step2.frozen_rule()['threshold']   # root split of the frozen rule (bottleneck_w)
+LOWER_BANDS = ('mid', 'wide')           # environments >= 1.36 W, like step 2; narrow is reported only
+MIN_CONTROL_UNITS = 8
 MIN_BAND_STATUS_UNITS = 8
 OVERLAP_THRESHOLD = 1.0                 # bottleneck_w >= 1: centreline keeps W/2, no geometric overlap
 TOLERANCE = 1e-9
 DECISION_RULE = (
     'Primary units: query x planner with a stored path not identical (x, y) to the raw A* path of '
     'the same query; label reached iff >= 2 of 3 seeds reached. (a) Lower side: seen-planner '
-    '(hybrid_astar, smoothed_low_clearance) primary units with bottleneck_w >= '
+    '(hybrid_astar, smoothed_low_clearance) primary units in the mid and wide bands with bottleneck_w >= '
     f'{OVERLAP_THRESHOLD} that the frozen rule predicts not to reach (no geometric overlap, below '
     f'the threshold). Undecidable if any band has fewer than {MIN_BAND_QUERIES} queries, or there '
     f'are fewer than {MIN_LOWER_UNITS} such units or fewer than {MIN_LOWER_CLUSTERS} clusters '
@@ -81,7 +83,9 @@ DECISION_RULE = (
     f'planner in the mid band with bottleneck_w > {RULE_THRESHOLD} (the rule predicts reach above '
     'its threshold; low-curvature exception units are reported separately). Untested if fewer '
     f'than {MIN_UPPER_PREDICTED} units or fewer than {MIN_UPPER_MAPS} maps; confirmed iff precision '
-    f'>= {MIN_UPPER_PRECISION} (tolerance {TOLERANCE}); otherwise refuted.'
+    f'>= {MIN_UPPER_PRECISION} (tolerance {TOLERANCE}); otherwise refuted. The refuted '
+    'interpretation depends on the wide-band control (units with bottleneck_w above the threshold '
+    f'in the wide band; at least {MIN_CONTROL_UNITS} units, reached share >= {MIN_UPPER_PRECISION}).'
 )
 FOLLOW_UP = {
     'supported': 'record; next direction needs a steering check and user approval',
@@ -92,12 +96,17 @@ FOLLOW_UP = {
 INTERPRETATION = {
     'supported': 'paths that keep W/2 but stay below the threshold mostly fail on wall-gap maps too '
                  '(replication of step 2; expected from step-2 labels)',
-    'not_supported': 'paths below the threshold often reach on wall-gap maps: the threshold depends '
-                     'on the map family',
+    'not_supported': 'paths below the threshold often reach on these maps: the threshold depends on '
+                     'the map family or the grid resolution (not separable here)',
     'undecidable': 'too few below-threshold seen-planner units or clusters',
-    'confirmed': 'in 1.36-1.94 W corridors, paths whose clearance clears the threshold reach',
-    'refuted': 'in 1.36-1.94 W corridors, threshold-clearing paths do not reliably reach: corridor '
-               'width matters beyond path clearance',
+    'confirmed': 'in 1.61 W corridors, threshold-clearing paths (in practice the inflated A* centre '
+                 'path) reach',
+    'refuted_corridor': 'in 1.61 W corridors threshold-clearing paths fail while the same clearance '
+                        'reaches in 2.26 W corridors: corridor width matters beyond path clearance',
+    'refuted_clearance': 'threshold-clearing paths fail in both 1.61 W and 2.26 W corridors: the '
+                         'threshold does not transfer to this family or resolution',
+    'refuted_ambiguous': 'threshold-clearing paths fail in 1.61 W corridors; the wide-band control '
+                         'is too small to separate corridor width from clearance',
     'untested': 'too few threshold-clearing paths in the mid band',
 }
 PREDICTION_FILES = step2.PREDICTION_FILES
@@ -376,7 +385,7 @@ def bootstrap_rate_lower(values, cluster_ids, resamples=step2.BOOTSTRAP_RESAMPLE
 def decide(rows, band_queries, cluster_of):
     labelled = [r for r in rows if r['primary'] and r['reached'] is not None]
     seen = [r for r in labelled if r['planner'] in SEEN]
-    lower_units = [r for r in seen if r['bottleneck_w'] >= OVERLAP_THRESHOLD
+    lower_units = [r for r in seen if r['band'] in LOWER_BANDS and r['bottleneck_w'] >= OVERLAP_THRESHOLD
                    and not r['rule_predicts_reached']]
     failed = np.array([not r['reached'] for r in lower_units], float)
     lower_clusters = [cluster_of[r['map_id']] for r in lower_units]
@@ -409,8 +418,23 @@ def decide(rows, band_queries, cluster_of):
         upper_verdict = 'confirmed'
     else:
         upper_verdict = 'refuted'
+    control = [r for r in labelled if r['band'] == 'wide' and r['bottleneck_w'] > RULE_THRESHOLD]
+    control_rate = float(np.mean([r['reached'] for r in control])) if control else None
+    if upper_verdict != 'refuted':
+        upper_interpretation = INTERPRETATION[upper_verdict]
+    elif len(control) < MIN_CONTROL_UNITS:
+        upper_interpretation = INTERPRETATION['refuted_ambiguous']
+    elif control_rate >= MIN_UPPER_PRECISION - TOLERANCE:
+        upper_interpretation = INTERPRETATION['refuted_corridor']
+    else:
+        upper_interpretation = INTERPRETATION['refuted_clearance']
     mid_below = [r for r in seen if r['band'] == 'mid' and r['bottleneck_w'] >= OVERLAP_THRESHOLD
                  and not r['rule_predicts_reached']]
+    below_by_band = {}
+    for band, _ in BANDS:
+        units = [r for r in seen if r['band'] == band and r['bottleneck_w'] >= OVERLAP_THRESHOLD
+                 and not r['rule_predicts_reached']]
+        below_by_band[band] = {'units': len(units), 'failed': sum(not r['reached'] for r in units)}
 
     y = np.array([r['reached'] for r in seen], bool)
 
@@ -423,11 +447,13 @@ def decide(rows, band_queries, cluster_of):
             'lower_side': {'units': len(lower_units), 'clusters': len(set(lower_clusters)),
                            'failure_rate': failure_rate, 'bootstrap_lower': lower_bound,
                            'unmet_conditions': unmet, 'verdict': verdict,
-                           'interpretation': INTERPRETATION[verdict]},
+                           'interpretation': INTERPRETATION[verdict],
+                           'below_threshold_by_band': below_by_band},
             'upper_side': {'units': len(upper), 'maps': len(upper_maps),
                            'by_planner': dict(Counter(r['planner'] for r in upper)),
                            'precision_reached': precision, 'verdict': upper_verdict,
-                           'interpretation': INTERPRETATION[upper_verdict],
+                           'interpretation': upper_interpretation,
+                           'wide_band_control': {'units': len(control), 'reached_share': control_rate},
                            'per_map_reached': {m: [r['reached'] for r in upper if r['map_id'] == m]
                                                for m in sorted(upper_maps)},
                            'low_curvature_exception_units': {
