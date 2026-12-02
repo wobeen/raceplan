@@ -101,8 +101,9 @@ FOLLOW_UP = {
 INTERPRETATION = {
     'supported': 'paths that keep W/2 but stay below the threshold mostly fail on wall-gap maps too '
                  '(replication of step 2; expected from step-2 labels)',
-    'not_supported': 'paths below the threshold often reach on these maps: the threshold depends on '
-                     'the map family or the grid resolution (not separable here)',
+    'not_supported': 'the failure rate of below-threshold paths, or its cluster bootstrap bound, '
+                     'falls short of the registered level on these maps (see unmet_conditions); '
+                     'family and grid resolution changed together and cannot be separated',
     'undecidable': 'too few below-threshold seen-planner units or clusters',
     'confirmed': 'in 1.61 W corridors, threshold-clearing paths (in practice the inflated A* centre '
                  'path) reach',
@@ -110,8 +111,8 @@ INTERPRETATION = {
                         'the same clearance reaches in 2.26 W corridors (at least 0.80, 0.25 '
                         'higher): corridor width matters beyond path clearance',
     'refuted_clearance': 'the precision of reach predictions is below 0.80 in both 1.61 W and 2.26 W '
-                         'corridors without a 0.25 gap: the threshold does not transfer to this '
-                         'family or resolution',
+                         'corridors and the control is not 0.25 higher than the mid band: the '
+                         'threshold does not transfer to this family or resolution',
     'refuted_ambiguous_small': 'the precision of reach predictions in 1.61 W corridors is below '
                                '0.80; the wide-band control is too small to separate corridor '
                                'width from clearance',
@@ -248,8 +249,8 @@ def predict(output: Path, prereg_commit: str, pool_seeds=POOL_SEEDS, per_band=PE
         raise ValueError('output directory already exists')
     if COMMITTED.exists():
         raise ValueError('predictions were already committed; the predict phase runs once')
-    if set(pool_seeds) & set(GENERATOR_DEV_SEEDS + step2.POOL_SEEDS[:78]):
-        raise ValueError('pool overlaps generator development or step-2 held-out seeds')
+    if set(pool_seeds) & set(GENERATOR_DEV_SEEDS + tuple(range(2108, 2186))):
+        raise ValueError('pool overlaps generator development or step-2 held-out seeds (2108-2185)')
     state = previous.repository_state(prereg_commit)
     tree, baseline = step2.frozen_rule(), step2.frozen_baseline()
     output.mkdir(parents=True)
@@ -470,7 +471,11 @@ def decide(rows, band_queries, cluster_of):
                            'precision_reached': precision, 'verdict': upper_verdict,
                            'interpretation': upper_interpretation,
                            'wide_band_control': {'units': len(control), 'maps': control_maps,
-                                                 'reached_share': control_rate},
+                                                 'reached_share': control_rate,
+                                                 'by_planner': dict(Counter(r['planner'] for r in control)),
+                                                 'bottleneck_w_range': ([min(r['bottleneck_w'] for r in control),
+                                                                         max(r['bottleneck_w'] for r in control)]
+                                                                        if control else None)},
                            'per_map_reached': {m: [r['reached'] for r in upper if r['map_id'] == m]
                                                for m in sorted(upper_maps)},
                            'low_curvature_exception_units': {
@@ -484,7 +489,8 @@ def decide(rows, band_queries, cluster_of):
                 'units': len(seen),
                 'rule': ba([r['rule_predicts_reached'] for r in seen]),
                 'planner_name': ba([r['baseline_predicts_reached'] for r in seen]),
-                'no_overlap': ba([r['bottleneck_w'] >= OVERLAP_THRESHOLD for r in seen])}}
+                'no_overlap': ba([r['bottleneck_w'] >= OVERLAP_THRESHOLD for r in seen]),
+                'environment_maximin': ba([r['query_maximin_w'] > RULE_THRESHOLD for r in seen])}}
 
 
 def describe(rows, episodes, band_of_case):
