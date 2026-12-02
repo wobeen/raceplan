@@ -8,9 +8,9 @@ origin에 올렸다.
 
 **브랜치 상태**
 
-- 작업 브랜치 `research/policy-v2-curvature`는 main보다 앞서 있다. 정책 v2 문서, 연구 5스텝(lead-in 개발,
-  여유 상향 개발, `leadin_rescue_k3` held-out, 조향 스텝 ① 실패 규칙 개발, 스텝 ② held-out), 조향 도입, README 갱신이
-  들어 있다. 2026-12-02 이후 커밋(조향 도입·스텝 ①·②)은 origin에 올리지 않았다.
+- 작업 브랜치 `research/policy-v2-curvature`는 main보다 앞서 있다. 정책 v2 문서, 연구 6스텝(lead-in 개발,
+  여유 상향 개발, `leadin_rescue_k3` held-out, 조향 스텝 ① 실패 규칙 개발, 스텝 ② held-out, 스텝 ③′ 통로 폭 held-out),
+  조향 도입, README 갱신이 들어 있다. 2026-12-02 이후 커밋(조향 도입·스텝 ①·②·③′)은 origin에 올리지 않았다.
 - `main`은 급회전·A* 후처리 연구 병합 `01f7d2f`까지이고 origin과 같다. main에는 CI workflow가 없어
   push로 CI가 돌지 않았다.
 - 다른 미결정 브랜치(GUI 작업 쪽 기록): `feature/seed-maps`(seed 지도 엔진, main 미병합)가 있고,
@@ -62,7 +62,8 @@ origin에 올렸다.
    - (a) `supported`: 임계 아래 경로 25/30 실패로 스텝 ②를 복제했다.
    - (b) `refuted`: 1.61 W 통로에서 임계 위 경로의 도달 정밀도가 0.41이었고, 넓음 대조군도 0.53이었다. 임계 위쪽은 이
      family·해상도로 이전되지 않는다.
-   - 사후 관찰로, 팽창 A* 실패는 footprint 여유 0(벽 끝 급회전)과 겹쳤다. 다음 방향은 조향 점검 뒤 사용자 결정이다.
+   - 사후 관찰(미검증)로, 팽창 A* 실패는 footprint 여유 0과 겹쳤다. 결과 후 조향 점검 판정은 **조정**이고, 권고는
+     S2(해상도 분리 held-out)다. 다음 방향은 사용자 결정이다.
 2. **정책 v2의 main 반영 여부**: 이 브랜치에서 정책 v2를 적용한 연구 4스텝의 결과는 다음과 같다.
    - 사전 등록 → 독립 검토가 매번 실행 전에 실질 결함을 잡았다(공허한 무회귀 규칙, 노출 자료로 정해지는
      판정, 근사 중복 지도).
@@ -78,7 +79,7 @@ origin에 올렸다.
    - 승격 기준의 "A* 성공 query 30%"는 층화 held-out 설계와 충돌한다. 정책 문서에서 층화 평가의 산입 규칙을
      따로 정할지 검토가 필요하다.
 
-재개 방법: 이 브랜치에서 `.venv\Scripts\python.exe -m pytest -q`(274 passed 기준, test_gui 프로세스 정리와 run audit에 부하 의존 간헐 실패 있음)를 실행하고, 위 1–3을
+재개 방법: 이 브랜치에서 `.venv\Scripts\python.exe -m pytest -q`(301 passed 기준, test_gui 프로세스 정리와 run audit에 부하 의존 간헐 실패 있음)를 실행하고, 위 1–3을
 사용자에게 확인한 뒤 진행한다. 연구 스텝은 `docs/COMMIT_PLAN.md`의 연구 절차를 따른다.
 
 # 작업 인계 — 2026-11-25
