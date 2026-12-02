@@ -46,7 +46,7 @@ POOL_SEEDS = tuple(range(2210, 3000))   # step-2 generator, scanned in order unt
 STEP2_SCANNED = tuple(range(2108, 2186))
 CORRIDOR_SEEDS = tuple(range(2186, 2210))
 GENERATOR_CHECK_SEEDS = tuple(range(3006, 3012))   # planning only, never driven
-SMOKE_SEEDS = (1991, 1992)              # this runner's tests only
+SMOKE_SEEDS = (1990, 1991, 1992)        # this runner's tests only (1991 planned and driven)
 PER_FAMILY = 8
 SIMULATION_SEEDS = (71, 72, 73)
 NOISE = step2.NOISE
@@ -73,19 +73,23 @@ DECISION_RULE = (
     f'confirmed iff the difference >= {MIN_FOOTPRINT_GAP} (tolerance {TOLERANCE}); otherwise '
     'refuted. A confirmed secondary counts as evidence for a follow-up rule only if at least one '
     f'family has both groups with >= {MIN_FAMILY_GROUP_UNITS} units and every such family shows a '
-    'positive difference. A confirmed primary is not read as resolution-independent when '
-    f'astar_inflated alone has >= {MIN_UPPER_UNITS} threshold-clearing units and precision < '
+    'positive difference. A confirmed primary is read as holding for astar_inflated only when '
+    f'astar_inflated alone has >= {MIN_UPPER_UNITS} threshold-clearing units and precision >= '
     f'{MIN_PRECISION}.'
 )
 INTERPRETATION = {
-    'confirmed': 'on the step-2 world at 0.1 m resolution threshold-clearing paths still reach: '
-                 "resolution alone does not break the upper side; the step-3' failure lies with the "
-                 'wall-gap family or its interaction with resolution',
+    'confirmed': 'registered criterion met on new step-2-generator maps rasterized at 0.1 m, pooled '
+                 'and for inflated A* alone: the step-2 upper-side claim extends to this sample; no '
+                 "attribution of the step-3' failure is made",
     'confirmed_mixed': 'the pooled precision clears 0.80 but inflated A* alone does not: the pass '
                        'comes from other planners, so resolution independence is not claimed',
-    'refuted': 'on the step-2 world at 0.1 m resolution threshold-clearing paths do not reliably '
-               'reach: the step-2 upper-side claim holds only at the 0.2 m grid (resolution changes '
-               'effective inflation clearance, path shape and wall-clock timeouts together)',
+    'confirmed_inflated_untested': 'the pooled precision clears 0.80 but inflated A* has fewer than '
+                                   f'{MIN_UPPER_UNITS} threshold-clearing units: inflated A* alone is '
+                                   'untested and resolution independence is not claimed',
+    'refuted': 'registered criterion not met on new step-2-generator maps rasterized at 0.1 m: the '
+               'step-2 upper-side claim is not shown at 0.1 m (resolution changes effective '
+               'inflation clearance, path shape and wall-clock timeouts together; no attribution '
+               'among them)',
     'untested': 'too few threshold-clearing paths',
     'secondary_confirmed': 'inflated A* paths whose footprint touches an obstacle reach clearly less '
                            'often than those with positive footprint clearance',
@@ -105,6 +109,8 @@ COMMITTED = ROOT / 'results/analysis/resolution_rule_holdout_20261202/predict'
 # ---------------------------------------------------------------- maps
 def fine_grid(rectangles) -> OccupancyGrid:
     """The step-2 rectangles rasterized at 0.1 m (same physical obstacles)."""
+    if corridor.RESOLUTION != RESOLUTION:
+        raise ValueError('the borrowed rasterizer no longer works at this runner resolution')
     return OccupancyGrid(corridor.rasterize(rectangles), RESOLUTION)
 
 
@@ -153,6 +159,8 @@ def check_pool(pool, per_family):
     if any(counts[f] != per_family for f in development.FAMILIES):
         raise ValueError(f'family quota not met: {dict(counts)}')
     for seed, (_, coarse, _, rectangles) in pool.items():
+        if abs(coarse.resolution - 2 * RESOLUTION) > 1e-12:
+            raise ValueError(f'seed {seed}: the generator map is not on the 0.2 m lattice')
         blocks = fine_grid(rectangles).occupied.reshape(coarse.height, 2, coarse.width, 2)
         if not (np.array_equal(blocks.all(axis=(1, 3)), coarse.occupied)
                 and np.array_equal(blocks.any(axis=(1, 3)), coarse.occupied)):
@@ -174,6 +182,8 @@ def predict(output: Path, prereg_commit: str, pool_seeds=POOL_SEEDS, per_family=
     if set(pool_seeds) & exposed:
         raise ValueError('pool overlaps exposed or generator-check seeds')
     state = previous.repository_state(prereg_commit)
+    if state['run_commit'] != state['prereg_commit']:
+        raise ValueError('predict runs at the pre-registration commit itself')
     tree, baseline = step2.frozen_rule(), step2.frozen_baseline()
     output.mkdir(parents=True)
     started = perf_counter()
@@ -299,8 +309,9 @@ def decide(rows, family_of_case):
     inflated_precision = (float(np.mean([r['reached'] for r in upper_inflated]))
                           if upper_inflated else None)
     interpretation = INTERPRETATION[verdict]
-    if (verdict == 'confirmed' and len(upper_inflated) >= MIN_UPPER_UNITS
-            and inflated_precision < MIN_PRECISION - TOLERANCE):
+    if verdict == 'confirmed' and len(upper_inflated) < MIN_UPPER_UNITS:
+        interpretation = INTERPRETATION['confirmed_inflated_untested']
+    elif verdict == 'confirmed' and inflated_precision < MIN_PRECISION - TOLERANCE:
         interpretation = INTERPRETATION['confirmed_mixed']
 
     inflated = [r for r in labelled if r['planner'] == INFLATED]
@@ -380,10 +391,16 @@ def drive(output: Path, prereg_commit: str, predictions_commit: str, committed: 
     if previous.subprocess.run(['git', 'merge-base', '--is-ancestor', prereg,
                                 state['prereg_commit']], cwd=ROOT).returncode:
         raise ValueError('pre-registration commit is not an ancestor of the predictions commit')
-    if (output / 'decision.json').exists() or (output / 'drive_start.json').exists():
-        raise ValueError('this output was already driven')
-    protocol = verify_committed_predictions(output, committed, state['prereg_commit'], prereg)
+    if any((output / name).exists() for name in ('decision.json', 'drive_start.json', 'aborted.json')):
+        raise ValueError('this output was already driven or aborted')
     started = perf_counter()
+    try:
+        protocol = verify_committed_predictions(output, committed, state['prereg_commit'], prereg)
+    except BaseException as exc:
+        previous.write_json(output / 'aborted.json', {
+            'phase': 'drive', 'stage': 'verify', 'error': repr(exc),
+            'follow_up': FOLLOW_UP['aborted'], 'wall_time_s': perf_counter() - started})
+        raise
     previous.write_json(output / 'drive_start.json', {**state, 'prereg_commit': prereg,
                                                       'predictions_commit': state['prereg_commit'],
                                                       'phase': 'drive'})

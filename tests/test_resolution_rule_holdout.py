@@ -68,13 +68,15 @@ def test_primary_needs_eight_units_on_four_maps():
     assert decide(three)['verdict'] == 'untested'
 
 
-def test_confirmed_carried_by_hybrid_is_not_read_as_resolution_independent():
-    rows = [unit(f'i{i}', 'astar_inflated', i < 6, 1.61) for i in range(8)]    # 0.75 alone
-    rows += [unit(f'h{i}', 'hybrid_astar', True, 1.5) for i in range(8)]       # all reach
+@pytest.mark.parametrize('inflated_units, key', [(8, 'confirmed_mixed'),
+                                                 (7, 'confirmed_inflated_untested')])
+def test_confirmed_carried_by_hybrid_is_not_read_as_resolution_independent(inflated_units, key):
+    rows = [unit(f'i{i}', 'astar_inflated', i < 6, 1.61) for i in range(inflated_units)]
+    rows += [unit(f'h{i}', 'hybrid_astar', True, 1.5) for i in range(16)]      # all reach
     decision = decide(rows)
     assert decision['verdict'] == 'confirmed'
-    assert decision['upper']['inflated_only'] == {'units': 8, 'precision_reached': 0.75}
-    assert decision['interpretation'] == runner.INTERPRETATION['confirmed_mixed']
+    assert decision['upper']['inflated_only']['units'] == inflated_units
+    assert decision['interpretation'] == runner.INTERPRETATION[key]
 
 
 @pytest.mark.parametrize('zero_reached, positive_reached, verdict', [
@@ -97,18 +99,21 @@ def test_secondary_needs_four_maps_per_group():
 
 
 def test_secondary_evidence_needs_the_same_direction_inside_families():
-    rows = [unit(f'p{i}', 'astar_inflated', True, 1.61, footprint=0.1) for i in range(8)]
-    rows += [unit(f'z{i}', 'astar_inflated', i < 2, 1.61, footprint=0.0) for i in range(8)]
-    pooled = {f'p{i}': 'islands' for i in range(4)} | {f'z{i}': 'walls' for i in range(4)}
-    pooled |= {f'p{i}': 'walls' for i in range(4, 8)} | {f'z{i}': 'walls' for i in range(4, 8)}
-    secondary = decide(rows, pooled)['secondary_footprint']
-    assert secondary['verdict'] == 'confirmed'
-    assert secondary['eligible_families'] == ['walls'] and secondary['evidence_for_follow_up'] is True
-    # inside "walls" zero-footprint paths reach as often as positive ones: no follow-up evidence
-    flipped = [dict(r, reached=True) if r['case'] in {f'z{i}' for i in range(4, 8)} else r for r in rows]
-    flipped = [dict(r, reached=False) if r['case'] in {f'p{i}' for i in range(4, 8)} else r for r in flipped]
-    secondary = decide(flipped, pooled)['secondary_footprint']
+    # family a: positive 4/4 vs zero 0/4; family b: positive 2/4 vs zero 2/4 (tie).
+    # Pooled: 6/8 - 2/8 = 0.50 >= 0.25, so the pooled secondary is confirmed either way.
+    rows = [unit(f'pa{i}', 'astar_inflated', True, 1.61, footprint=0.1) for i in range(4)]
+    rows += [unit(f'za{i}', 'astar_inflated', False, 1.61, footprint=0.0) for i in range(4)]
+    rows += [unit(f'pb{i}', 'astar_inflated', i < 2, 1.61, footprint=0.1) for i in range(4)]
+    rows += [unit(f'zb{i}', 'astar_inflated', i < 2, 1.61, footprint=0.0) for i in range(4)]
+    family = {r['case']: r['case'][1] for r in rows}
+    secondary = decide(rows, family)['secondary_footprint']
+    assert secondary['verdict'] == 'confirmed' and secondary['gap'] == pytest.approx(0.5)
+    assert secondary['eligible_families'] == ['a', 'b']
     assert secondary['family_consistent'] is False and secondary['evidence_for_follow_up'] is False
+    # the same rows with family b leaning the same way are follow-up evidence
+    rows = [dict(r, reached=False) if r['case'] == 'zb1' else r for r in rows]
+    secondary = decide(rows, family)['secondary_footprint']
+    assert secondary['family_consistent'] is True and secondary['evidence_for_follow_up'] is True
 
 
 def test_check_pool_refuses_short_families_and_changed_geometry():
@@ -126,8 +131,8 @@ def test_check_pool_refuses_short_families_and_changed_geometry():
 def test_inventory_adds_step2_scanned_check_and_smoke_maps(monkeypatch):
     monkeypatch.setattr(runner.step2, 'inventory', lambda: ({}, set()))
     grids, _ = runner.inventory()
-    expected = {f'generated seed {s}' for s in runner.STEP2_SCANNED + runner.GENERATOR_CHECK_SEEDS
-                + runner.SMOKE_SEEDS}
+    expected = {f'generated seed {s}' for s in runner.STEP2_SCANNED + runner.GENERATOR_CHECK_SEEDS}
+    expected |= {f'generated seed {s}' for s in (1990, 1991, 1992)}   # every seed these tests generate
     assert set(grids) == expected
 
 
@@ -136,6 +141,15 @@ def test_predict_refuses_exposed_or_check_seeds(tmp_path, monkeypatch):
     for seed in (2050, 2150, 2200, 3007):
         with pytest.raises(ValueError, match='overlaps'):
             runner.predict(tmp_path / f'out{seed}', 'HEAD', pool_seeds=(seed,))
+
+
+def test_predict_runs_only_at_the_preregistration_commit(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, 'COMMITTED', tmp_path / 'none')
+    state = {'run_commit': 'b' * 40, 'tracked_tree_dirty': False, 'prereg_commit': 'a' * 40}
+    monkeypatch.setattr(runner.previous, 'repository_state', lambda commit: state)
+    with pytest.raises(ValueError, match='pre-registration commit itself'):
+        runner.predict(tmp_path / 'out', 'HEAD', pool_seeds=(1991,))
+    assert not (tmp_path / 'out').exists()
 
 
 def test_predict_then_drive_on_a_smoke_seed(tmp_path, monkeypatch):
@@ -147,7 +161,7 @@ def test_predict_then_drive_on_a_smoke_seed(tmp_path, monkeypatch):
     monkeypatch.setattr(runner.step2, 'committed_in_git', lambda folder, commit: None)
     output = tmp_path / 'out'
     monkeypatch.setattr(runner, 'check_pool', lambda pool, per_family: None)   # one family only
-    rows = runner.predict(output, 'HEAD', pool_seeds=runner.SMOKE_SEEDS[:1], per_family=1)
+    rows = runner.predict(output, 'HEAD', pool_seeds=(1991,), per_family=1)
     assert {r['planner'] for r in rows} == set(runner.PLANNERS)
     yaml_text = next((output / 'inputs').rglob('map.yaml')).read_text(encoding='utf-8')
     assert 'resolution: 0.1' in yaml_text
@@ -159,6 +173,10 @@ def test_predict_then_drive_on_a_smoke_seed(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, 'DECISION_RULE', rule + ' ')
     with pytest.raises(ValueError, match='decision rule'):
         runner.drive(output, 'HEAD', 'HEAD', committed)
+    assert json.loads((output / 'aborted.json').read_text(encoding='utf-8'))['stage'] == 'verify'
+    with pytest.raises(ValueError, match='already driven or aborted'):
+        runner.drive(output, 'HEAD', 'HEAD', committed)
+    (output / 'aborted.json').unlink()     # test only: reuse this output for the clean drive
     monkeypatch.setattr(runner, 'DECISION_RULE', rule)
     decision = runner.drive(output, 'HEAD', 'HEAD', committed)
     assert decision['verdict'] == 'untested'
