@@ -61,11 +61,13 @@
 1. 깨끗한 트리와 사전 등록 커밋을 확인하고, 규칙과 기준 hash를 확인한다. 커밋된 예측 폴더가 이미 있으면 거부한다(predict는 한 번).
 2. 신규 지도 풀을 만들고 입력 파일을 쓴다.
 3. 각 query에서 네 planner를 물리 지도로 한 번씩 계획하고 `paths/<case>.json`에 기록한다(상태, 자세, 비용, metadata).
+   - query마다 planner 인스턴스를 새로 만들고, `experiment`와 같은 `plan_once`로 부른다.
+   - custom planner(팽창 A*, smoothed)의 예외나 계약 위반은 `planning_error` 기록이 된다.
 4. 성공한 경로마다 8개 특징, 규칙 예측, 기준 예측, A* 경로와의 동일성을 계산한다.
    - 동일성은 같은 query의 raw A* 경로와 (x, y)가 점마다 같은지로 본다.
 5. query마다 planner와 무관한 서술 지표 `query_maximin_w`를 계산한다.
    - 정의: 2 × (시작 셀에서 목표 셀까지 8-연결 자유 셀 경로들 가운데, 셀 중심 여유의 최솟값이 가장 큰 경로의 그 최솟값) / W.
-6. 출력: `predictions.csv`, `queries.csv`, `novelty.json`, `protocol_predict.json`, `paths/`.
+6. 출력: `predictions.csv`, `queries.csv`, `novelty.json`, `protocol_predict.json`, `run_start.json`, `paths/`.
    - `protocol_predict.json`에는 입력·경로·source hash, 판정 규칙, 사전 등록 커밋이 들어 있다.
 7. 이 출력(`inputs/` 제외)을 `results/analysis/failure_rule_holdout_20261202/predict/`에 복사하고, 전체 pytest 뒤
    **예측 커밋**을 만든다. 주행 결과는 이 커밋 전에 존재하지 않는다.
@@ -78,6 +80,7 @@
    - 경로 파일
    - raw `inputs/` 파일 hash
    - source hash, 판정 규칙, 사전 등록 커밋
+   - `predictions.csv` 재계산: 커밋된 경로와 입력에 고정 규칙·기준을 다시 적용한 결과가 파일과 같아야 한다(계획 없음)
 4. 각 query를 `experiment`로 주행한다.
    - A*는 다시 계획한다(결정적이다).
    - 나머지 셋은 `results/replay_planner.py`로 기록된 경로를 그대로 재생한다.
@@ -101,13 +104,15 @@
 | 그 밖 | `not_supported` (미충족 조건은 `unmet_conditions`) |
 | 실행 중 예외, 경로·상태·입력 불일치 | `aborted` |
 
-세 조건은 다음과 같다.
+세 조건은 모두 본 planner 1차 집합에서 계산한다.
 
-1. 1차 집합 전체에서 규칙 BA ≥ 0.70 (허용오차 1e-9).
-2. 1차 집합 전체를 지도 단위 cluster bootstrap으로 2000회 다시 뽑았을 때 규칙 BA의 2.5 백분위 > 0.50.
+1. 규칙 BA ≥ 0.70 (허용오차 1e-9).
+2. 지도 단위 cluster bootstrap으로 2000회 다시 뽑았을 때 규칙 BA의 2.5 백분위 > 0.50.
    - seed 20261202, 엄격한 부등호이고 허용오차는 없다.
    - 한 클래스만 남은 재표본은 빼고 그 수를 기록한다.
-3. 본 planner 1차 집합에서 규칙 BA − 동결 기준 BA ≥ 0.10 (허용오차 1e-9).
+3. 규칙 BA − 동결 기준 BA ≥ 0.10 (허용오차 1e-9).
+
+1차 집합 전체(팽창 A* 포함)의 규칙 BA는 서술로만 기록한다.
 
 ### (b) 처음 보는 planner
 
@@ -150,7 +155,7 @@
 |---|---|---|---|
 | 주행 방식 | 예측 사전 커밋 | 예측 단계의 경로를 replay로 그대로 주행. A*만 다시 계획해 일치 확인 | Hybrid의 벽시계 timeout 때문에 다시 계획하면 경로가 달라질 수 있다. replay하면 예측한 경로를 정확히 주행한다 |
 | 기준 모형 | 동결한 planner 이름 기준 | 스텝 ① 전체 단위로 맞춘 기준을 동결. 처음 보는 이름은 도달 | 규칙도 전체로 맞췄다. 처음 보는 이름 = 도달은 스텝 ① 등록 규칙이다 |
-| 팽창 A* | 도달 예측 정밀도로 등록 | (b)로 분리해 정밀도 0.80에 판정을 둔다. (a)의 개선폭은 본 planner로만 계산 | 팽창 A*는 규칙과 기준의 예측이 같아 개선폭을 희석하기만 한다(착수 전 점검 P1) |
+| 팽창 A* | 도달 예측 정밀도로 등록 | (b)로 분리해 정밀도 0.80에 판정을 둔다. (a)의 세 조건은 모두 본 planner로만 계산 | 팽창 A*는 반경 선택에서 이미 "도달" 예측으로 정해진다. 그래서 개선폭(착수 전 점검 P1)과 BA·bootstrap(독립 검토 P1)을 모두 희석하거나 뒤집는다. BA·bootstrap을 "1차 전체"로 계산하라는 조향 권고에서 벗어난 부분이다 |
 | query 난이도 | 선택, 서술 | `query_maximin_w` 서술 | 권고 그대로 |
 | 경로 파일 | hash 기록 | hash와 함께 파일도 예측 커밋에 포함 | Hybrid 경로의 재현을 보장할 수 없다 |
 
@@ -180,4 +185,16 @@
 
 ## 독립 검토
 
-사전 등록 커밋 뒤 `openai-codex/gpt-6.2-astra`로 받고, 지적과 반영은 이 절에 추가한다.
+독립 검토자는 원래 `openai-codex/gpt-6.2-astra`로 정했다. 그러나 사용량 한도(`usage_limit_reached`)와 Gemini 무료
+할당량 소진으로 쓸 수 없어서 `anthropic/claude-opus-5-5`로 받았다. 조향 점검자(Fable)와는 다른 모델이다.
+
+1차 검토(`ae48dc2` 대상): 판정 "수정 후 재검토". 원문은 `pipeline-logs/raceplan/runs/holdout_prereg_review_20261202/out.md`다.
+
+| 지적 | 반영 |
+|---|---|
+| P1 BA·bootstrap에 팽창 A*가 섞여 (a)를 오염 | 세 조건 모두 본 planner 1차 집합으로 계산. 팽창 A*를 넣어도 BA·bootstrap·판정이 그대로인지 테스트 |
+| P2 predict가 `plan_once`를 쓰지 않음 | `plan_once(is_custom)`로 계획. query마다 planner 인스턴스를 새로 만듦 |
+| P2 무결성 분기 테스트 부족 | 임시 git 저장소로 "커밋 뒤 변경" 거부 테스트. 판정 규칙·source 불일치 거부 테스트 |
+| P3 primary·팽창 A* 주장 테스트 없음 | fallback(=A* 경로) primary 제외, 팽창 A* `bottleneck_w` ≥ 1.82·도달 예측 테스트 |
+| P3 drive가 예측을 재계산하지 않음 | 커밋된 경로·입력으로 `predictions.csv` 재계산 대조(일관되게 바꾼 예측도 거부) |
+| P3 predict 재실행·줄끝·인스턴스 재사용 | `run_start.json`을 예측 커밋에 포함. 예측 커밋과 drive 사이에 checkout하지 않는다. 인스턴스는 query마다 새로 만든다 |
