@@ -47,7 +47,19 @@ origin에 올렸다.
 2. 그 규칙을 고정한 held-out을 한다(seed 2108 이후, 팽창 A* 대조군 포함, 층화 없음).
 3. 2가 지지일 때만 planner 쪽 gate 후보로 간다. 음성이면 (b)로 복귀한다.
 
-**다음 작업 후보 (사용자 결정 필요, 위에서부터 추천 순)**
+**다음 작업 (사용자 결정 필요)**
+
+0. **T3 기능·GUI 복귀(다음, 착수 미승인)**: 첫 단위는 `feature/deploy-base`·`feature/seed-maps`의 main 병합, LICENSE
+   보유자 결정, 0.1.x 릴리스 검증이다. 착수 전에 알아 둘 위험(2026-12-03 T2 점검)은 다음과 같다.
+   - `README.md`·`README.en.md`가 충돌한다. main 쪽 정책 v2 안내는 남기고, 낡은 테스트 수("234개")를 고친다.
+   - 간헐 실패하는 `test_gui` 자식 프로세스 정리 테스트는 Windows 전용이라 deploy-base CI의 Windows job에서 빨간색이 될
+     수 있다. 원인 수정 또는 CI 격리 표시를 사용자 결정으로 올린다.
+   - deploy-base가 `82f334b`에서 갈라져, 그 뒤 추가된 테스트는 CI(깨끗한 checkout, Ubuntu)에서 돈 적이 없다.
+     `results/raw`(Git 제외)를 읽는 테스트와 git 이력에 기대는 테스트가 있다. push 전에 깨끗한 clone에서 전체 pytest를
+     한 번 돌린다.
+   - 병합한 로컬 `research/policy-v2-curvature`(`5967470`)는 이력 보존용으로 둔다(origin에는 `b7abb05`까지 있음).
+
+이하 1–3은 끝난 항목의 이력이다.
 
 1. **연구 방향**: 사용자가 2026-12-02 조향 권고를 선택했다(폼 "권고대로: ① 주행 전 기하량으로 실패 예측
    규칙 개발 → ② 팽창 A* 포함 held-out"). 스텝 ①의 착수 승인으로 기록한다. 후보 (a) 추종기 쪽 가설과
@@ -107,8 +119,8 @@ origin에 올렸다.
      2회 실패했다(실패한 두 번은 앞선 실행이 남긴 sleep 자식이 살아 있던 시점). `src/raceplan/gui`와 이 테스트는
      `82f334b` 이후 바뀌지 않았다. Job Object 격리(`winjob.py`)와 venv launcher의 자체 job 상호작용은 확인하지 못했다.
 
-재개 방법: 이 브랜치에서 `.venv\Scripts\python.exe -m pytest -q`를 실행한다. 2026-12-02 S2 예측 전·결과 전 전체 실행은 모두 319 passed + test_gui 자식 프로세스 정리 테스트 1건 실패였고, 2026-12-03 S3-D 결과 전은 340 passed + 같은 테스트 1건 실패였다(전체 suite 비녹색, 그 테스트는 단독 재실행에서 대부분 통과, 위 기술 부채). run audit에도 부하 의존 간헐 실패가 있다. 그다음 위 1–3을
-사용자에게 확인한 뒤 진행한다. 연구 스텝은 `docs/COMMIT_PLAN.md`의 연구 절차를 따른다.
+재개 방법: `main`에서 `.venv\Scripts\python.exe -m pytest -q`를 실행한다. 2026-12-02 S2 예측 전·결과 전 전체 실행은 모두 319 passed + test_gui 자식 프로세스 정리 테스트 1건 실패였고, 2026-12-03 S3-D 결과 전과 T2 병합 커밋 `59cdf6b`는 340 passed + 같은 테스트 1건 실패였다(전체 suite 비녹색, 그 테스트는 단독 재실행에서 대부분 통과, 위 기술 부채). run audit에도 부하 의존 간헐 실패가 있다. 그다음 T3 착수 여부와 push를
+사용자에게 확인한 뒤 진행한다. 연구 스텝은 `docs/COMMIT_PLAN.md`의 연구 절차를 따른다(연구 트랙 보류 중, 재개 조건은 ROADMAP C절).
 
 # 작업 인계 — 2026-11-25
 
