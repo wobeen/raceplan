@@ -62,6 +62,7 @@ manifest의 경로와 hash로 원본 일치를 확인한다. 실행이나 리포
 | failure_rule_development_20261202 | 조향 스텝 ①, 노출 68 query 360 단위(새 주행 없음). 주행 전 기하량 규칙 `selected`(LOMO BA 0.902 vs planner 기준 0.645). 규칙은 경로 국소 여유 지름 `bottleneck_w` 중심(통로 폭 아님) |
 | failure_rule_holdout_20261202 | 조향 스텝 ② held-out, seed 2108–2185 신규 지도 24개·47 query·episode 564(주행 seed 51–53). 예측을 주행 전 커밋(`predict/`)하고 replay로 주행(`drive/`). (a) `supported`: 본 planner BA 0.967 vs 기준 0.765. (b) 팽창 A* `confirmed`: 정밀도 0.976 |
 | corridor_rule_holdout_20261202 | 조향 스텝 ③′, 벽-틈 family(0.1 m, 틈 0.4/0.5/0.7 m) seed 2186–2209 지도 24개·48 query·episode 576(주행 seed 61–63). (a) 임계 아래 실패 `supported` 0.833. (b) 1.61 W 통로 임계 위 도달 정밀도 0.412 `refuted`(대조군 0.526) |
+| resolution_rule_holdout_20261202 | 조향 S2, 스텝 ② 생성기를 0.1 m로만 래스터화, seed 2210–2386 스캔 지도 24개·48 query·episode 576(주행 seed 71–73). 1차 임계 위 도달 정밀도 0.623 `refuted`(팽창 A* 단독 0.542). 2차 팽창 A* footprint 0 군 0.30 대 양수 군 0.71 `confirmed`(family 조건 충족) |
 | recovery_* | 회복 버전별 비교. 기본 CLI와 별도 |
 | obstacle_guard_20261013 | 충돌 감소와 도달 악화 기록 |
 | corridor_width_* / research_* | 과거 통로·비용 후보 연구 |

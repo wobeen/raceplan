@@ -1,0 +1,226 @@
+{
+  "rule": "Primary units: query x planner with a stored path not identical (x, y) to the raw A* path of the same query; label reached iff >= 2 of 3 seeds reached. Primary question: units of any planner with bottleneck_w > 1.3637400294550168 (rule.json root split); untested if fewer than 8 units or 4 maps; confirmed iff the reached share >= 0.8 (tolerance 1e-09); otherwise refuted. Secondary question (registered, reported separately, never replaces the primary): among astar_inflated primary units, the reached share of units with min_clearance_w > 0 minus that of units with min_clearance_w == 0; untested if either group has fewer than 8 units or 4 maps; confirmed iff the difference >= 0.25 (tolerance 1e-09); otherwise refuted. A confirmed secondary counts as evidence for a follow-up rule only if at least one family has both groups with >= 4 units and every such family shows a positive difference. A confirmed primary is read as holding for astar_inflated only when astar_inflated alone has >= 8 threshold-clearing units and precision >= 0.8.",
+  "verdict": "refuted",
+  "interpretation": "registered criterion not met on new step-2-generator maps rasterized at 0.1 m: the step-2 upper-side claim is not shown at 0.1 m (resolution changes effective inflation clearance, path shape and wall-clock timeouts together; no attribution among them)",
+  "follow_up": "record negative; next direction needs a steering check and user approval",
+  "upper": {
+    "units": 61,
+    "maps": 24,
+    "precision_reached": 0.6229508196721312,
+    "inflated_only": {
+      "units": 48,
+      "precision_reached": 0.5416666666666666
+    },
+    "by_planner": {
+      "astar_inflated": {
+        "units": 48,
+        "reached": 26
+      },
+      "hybrid_astar": {
+        "units": 7,
+        "reached": 6
+      },
+      "smoothed_low_clearance": {
+        "units": 6,
+        "reached": 6
+      }
+    },
+    "per_map_reached": {
+      "0cdfae30ef37f04f659ac9b5ab62643c8bd7b5347867e78df46bfb0e6b3bc43b": [
+        true,
+        false
+      ],
+      "1503a3e01e564589f0625b0808f8c894f0533a20a83c03f77abb9cf9f1946e1f": [
+        false,
+        false
+      ],
+      "1672020d74f5f6711d5bf2491db9ed0bebb5a713cece9b2c1b2f66397caf6932": [
+        false,
+        false
+      ],
+      "17149ec428d6fd1697bd390d44a8dc5a01eeddf4c102582e131d5538a6331959": [
+        true,
+        false
+      ],
+      "1e6b0b8ac2c7e57eb1ed9a2b31d207ccfd434d2020e57b2bc58d2663101c1a5e": [
+        false,
+        true
+      ],
+      "300be5f95c3d265ff86e99e767412851f34553989ac9427ddd071ac2f3102e96": [
+        false,
+        true,
+        true
+      ],
+      "3255023d0904dd12297fdce3e545a06db57c8f2e200a4bde8e56b9c04994b801": [
+        true,
+        true
+      ],
+      "423aa0d811e78af8182959da07324824242970ef750e8cd2fb7abac3ec5aa628": [
+        true,
+        true,
+        true
+      ],
+      "6c9f606115afa9da604b14fdd34285013d61a27d45e189d7007600880c665ae0": [
+        true,
+        false
+      ],
+      "6ed348eb3afb63e2949d5354561278ef82c161c1459ef31ab9125dc0ddd91c8f": [
+        false,
+        true,
+        true,
+        false
+      ],
+      "75a07d876e5606dab6a4aff11469e6460420b0d8e453fb1ec8d5e9b3c152195d": [
+        true,
+        true
+      ],
+      "8e1794651c1ac0406ddf2b8c51a247bbf4e2d39f581e26dc51cedfc9e9d41a8e": [
+        false,
+        true
+      ],
+      "9f192fc254a7ebe777a8c7073dff00003b1885bfaac14b1ca5f60baf8bda1033": [
+        false,
+        true
+      ],
+      "b8115f0823de4815353ff5851be3ebbf0ce01be123f1d2eb706a5cb8a5db7a17": [
+        true,
+        false
+      ],
+      "c144af7ef484f14f1c43bf0cda594de34c499ff2d246a47441da02484ecfecee": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "c1694d9f52ec1004ff9b46a8dffca78061520658275507d22a2a01cfcba86f8d": [
+        false,
+        false
+      ],
+      "d6612aa45c14a843a76815601a8f56d50efc62ec26867b3f0773cfe32473ebf9": [
+        false,
+        true,
+        true
+      ],
+      "d79e72cd1102b3a2d2aa445a5aa652f13736dc5f1bb6c1fda002406d4bf29e3d": [
+        true,
+        true
+      ],
+      "e345572c85626442af8c188a8b713e4c189fb6f8f89f6be6acd04aea11b999bc": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "e372a2d8ed324999fa7c1d760ce560677dcda8fb7488a432172d638539c083d6": [
+        false,
+        true
+      ],
+      "e4780e6e0e1e6cacdd745c1d20f8c8f7969706da14e453e6e8bbe3b09ff64ad2": [
+        true,
+        false,
+        true
+      ],
+      "e4894a40db3ee7f10e5dfb76e0a9b5ff44b8671874ac90c5e4f0be568c41cf96": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "fd163851a7979a34b1eb77ca809c4180e683ce2bb6c3b5c0cc7d1b925408311c": [
+        true,
+        false
+      ],
+      "ff35f7f68dd4265a7533383ef5e873e706402855613c156a4adeca53ae0c30f2": [
+        true,
+        true
+      ]
+    }
+  },
+  "secondary_footprint": {
+    "verdict": "confirmed",
+    "interpretation": "inflated A* paths whose footprint touches an obstacle reach clearly less often than those with positive footprint clearance",
+    "zero_units": 20,
+    "zero_reached_share": 0.3,
+    "zero_maps": 17,
+    "positive_units": 28,
+    "positive_reached_share": 0.7142857142857143,
+    "positive_maps": 21,
+    "gap": 0.4142857142857143,
+    "by_family": {
+      "offset_islands": {
+        "zero_units": 3,
+        "zero_reached": 3,
+        "positive_units": 13,
+        "positive_reached": 7
+      },
+      "slalom_walls": {
+        "zero_units": 10,
+        "zero_reached": 1,
+        "positive_units": 6,
+        "positive_reached": 5
+      },
+      "staggered_windows": {
+        "zero_units": 7,
+        "zero_reached": 2,
+        "positive_units": 9,
+        "positive_reached": 8
+      }
+    },
+    "eligible_families": [
+      "slalom_walls",
+      "staggered_windows"
+    ],
+    "family_consistent": true,
+    "evidence_for_follow_up": true
+  },
+  "descriptive": {
+    "lower_side_seen": {
+      "units": 20,
+      "failed": 17
+    },
+    "seen_balanced_accuracy": {
+      "units": 34,
+      "rule": 0.8473684210526315,
+      "planner_name": 0.7,
+      "no_overlap": 0.5
+    },
+    "per_planner": {
+      "astar": {
+        "planned": 48,
+        "queries": 48,
+        "reached": 1
+      },
+      "astar_inflated": {
+        "planned": 48,
+        "queries": 48,
+        "reached": 26
+      },
+      "hybrid_astar": {
+        "planned": 28,
+        "queries": 48,
+        "reached": 9
+      },
+      "smoothed_low_clearance": {
+        "planned": 17,
+        "queries": 48,
+        "reached": 6
+      }
+    },
+    "excluded_planning_failures": {
+      "hybrid_astar": 20,
+      "smoothed_low_clearance": 31
+    },
+    "collision_phase_counts": {
+      "astar/middle": 91,
+      "astar/start": 50,
+      "astar_inflated/goal_approach": 6,
+      "astar_inflated/middle": 54,
+      "astar_inflated/start": 6,
+      "hybrid_astar/middle": 36,
+      "hybrid_astar/start": 21,
+      "smoothed_low_clearance/middle": 15,
+      "smoothed_low_clearance/start": 18
+    }
+  }
+}
