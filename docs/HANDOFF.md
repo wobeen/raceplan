@@ -68,9 +68,11 @@ origin에 올렸다.
    - **오픈소스 정리(2026-12-03, 사용자 승인 "ㅇㅇ 오픈소스 정리 진행해줘, 루프로 끝까지")**: README(국·영) 첫 화면에 CI·릴리스·
      라이선스 배지와 exe 다운로드 안내, `CHANGELOG.md`(0.1.0, Unreleased), `CONTRIBUTING.md`(개발 환경, PR 규칙, 건드리지 않는
      봉인 파일, 연구 절차), `SECURITY.md`(보안 모델, 비공개 제보), 이슈 템플릿(버그·기능 제안, 보안 링크)과 PR 템플릿,
-     `pyproject.toml` `[project.urls]`. GitHub 설정: 영어 설명, topics 10개, 비공개 취약점 제보 켬.
+     `pyproject.toml` `[project.urls]`. GitHub 설정: 영어 설명, topics 10개, 비공개 취약점 제보 켬. 커밋 `2b24a19`, push 뒤 CI
+     (run 47127542653) Windows·Ubuntu pytest와 exe 빌드 모두 초록. GitHub 커뮤니티 점수 85%(행동 강령 없음).
    - 사용자 결정 대기: 깨끗한 PC 검증(직접 해야 함, 체크리스트는 `docs/WINDOWS_EXE.md` 미확인 행), LICENSE 저작권자 이름
-     (현재 git 작성자 이름 shinwoobeen), 내부 작업 기록(`.omp/`, `docs/HANDOFF.md`, `docs/STEERING.md`)을 공개 저장소에 그대로 둘지.
+     (현재 git 작성자 이름 shinwoobeen), 내부 작업 기록(`.omp/`, `docs/HANDOFF.md`, `docs/STEERING.md`)을 공개 저장소에 그대로 둘지,
+     행동 강령(`CODE_OF_CONDUCT.md`, 연락처가 필요함)을 둘지.
    - 다음(사용자 결정): T3 다음 단위. 후보는 깨끗한 PC 검증 결과 반영(0.1.1)과 `docs/GUI_PLAN.md`의 남은 항목(편집기 패널 등).
 
 이하 1–3은 끝난 연구·정책 항목의 이력이다.
