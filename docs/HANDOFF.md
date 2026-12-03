@@ -114,10 +114,11 @@ origin에 올렸다.
    - Windows CRLF 경고가 난다.
    - 승격 기준의 "A* 성공 query 30%"는 층화 held-out 설계와 충돌한다. 정책 문서에서 층화 평가의 산입 규칙을
      따로 정할지 검토가 필요하다.
-   - `tests/test_gui.py::test_processes_a_planner_leaves_behind_end_with_its_run`이 간헐 실패한다(planner가 남긴 자식
-     프로세스가 실행 종료 뒤에도 살아 있음). 2026-12-02 S2 결과 직전에는 전체 실행에서 실패하고 단독으로도 10회 중
-     2회 실패했다(실패한 두 번은 앞선 실행이 남긴 sleep 자식이 살아 있던 시점). `src/raceplan/gui`와 이 테스트는
-     `82f334b` 이후 바뀌지 않았다. Job Object 격리(`winjob.py`)와 venv launcher의 자체 job 상호작용은 확인하지 못했다.
+   - (해결, 2026-12-03 T3) `tests/test_gui.py::test_processes_a_planner_leaves_behind_end_with_its_run`의 간헐 실패는 실제
+     결함이었다. venv의 `python.exe`는 실제 인터프리터를 곧바로 띄우는 launcher라, 부하로 job 할당이 늦으면 실제
+     워커가 job 밖에서 시작되고 planner가 남긴 자식이 실행 뒤에도 살아남았다(할당 전 0.3 s 지연으로 3/3 재현).
+     워커를 `CREATE_SUSPENDED`로 만들어 job에 넣은 뒤 재개하도록 고쳤고(`gui/jobs.py`, `gui/winjob.resume_suspended`),
+     할당 0.5 s 지연 경우를 테스트에 추가했다(수정 전 실패, 수정 후 통과).
 
 재개 방법: `main`에서 `.venv\Scripts\python.exe -m pytest -q`를 실행한다. 2026-12-02 S2 예측 전·결과 전 전체 실행은 모두 319 passed + test_gui 자식 프로세스 정리 테스트 1건 실패였고, 2026-12-03 S3-D 결과 전과 T2 병합 커밋 `59cdf6b`는 340 passed + 같은 테스트 1건 실패였다(전체 suite 비녹색, 그 테스트는 단독 재실행에서 대부분 통과, 위 기술 부채). run audit에도 부하 의존 간헐 실패가 있다. 그다음 T3 착수 여부와 push를
 사용자에게 확인한 뒤 진행한다. 연구 스텝은 `docs/COMMIT_PLAN.md`의 연구 절차를 따른다(연구 트랙 보류 중, 재개 조건은 ROADMAP C절).

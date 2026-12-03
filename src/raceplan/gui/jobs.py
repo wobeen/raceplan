@@ -625,8 +625,10 @@ class Jobs:
             job = Job(secrets.token_hex(8), spec, output, output.relative_to(self.root).as_posix(), command, self.timeout_s,
                       trigger, watch.runs if watch is not None else None)
             job.owner = watch
-            # No console of its own (output is piped), and Ctrl+C in the explorer's window is not delivered to it.
-            flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+            # No console of its own (output is piped), and Ctrl+C in the explorer's window is not delivered to it. On
+            # Windows it starts suspended so it is in its job object before it can start anything (_contain_and_start).
+            flags = (subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW | 0x00000004  # CREATE_SUSPENDED
+                     if os.name == 'nt' else 0)
             job.process = subprocess.Popen(command, cwd=worker_folder(self.cwd), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                            stderr=subprocess.STDOUT, creationflags=flags, start_new_session=os.name != 'nt',
                                            env={**os.environ, 'PYTHONIOENCODING': 'utf-8', 'PYTHONUNBUFFERED': '1'})
@@ -844,13 +846,15 @@ class Jobs:
 
     @staticmethod
     def _contain_and_start(job):
-        """On Windows put the worker in its own kill-on-close job object, then let it start (see workflow_runner).
-        If containment fails nothing is loaded: the worker is stopped and the job ends as failed with the reason."""
+        """On Windows put the suspended worker in its own kill-on-close job object and resume it, then let it start
+        (see workflow_runner). If containment fails nothing is loaded: the worker is stopped and the job ends as failed
+        with the reason."""
         try:
             if os.name == 'nt':
-                from raceplan.gui.winjob import KillOnCloseJob
+                from raceplan.gui.winjob import KillOnCloseJob, resume_suspended
                 job.winjob = KillOnCloseJob()
                 job.winjob.assign(job.process)
+                resume_suspended(job.process.pid)
         except OSError as exc:
             job.record = f'not started: could not contain the comparison in a Windows job object ({exc})'
             job.process.kill()
