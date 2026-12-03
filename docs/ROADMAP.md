@@ -40,7 +40,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 보완 2-1–2-3 | suite 전체 보기, 연구 조건 실행, 실행 간 비교 | 완료, main 병합(11-21) |
 | 배포 기반 | README, CI(Windows·Ubuntu pytest, exe 빌드) | 완료, main 병합(12-03, T3) |
 | seed 지도 엔진 | seed → 지도·시나리오 생성기, CLI·GUI | 완료, main 병합(12-03, T3) |
-| 첫 릴리스 0.1.x | GitHub Release, 깨끗한 PC 검증 | 진행 중(T3). LICENSE는 MIT로 추가(12-03, 사용자 결정, 나중에 바꿀 수 있음) |
+| 첫 릴리스 0.1.x | GitHub Release, 깨끗한 PC 검증 | `v0.1.0` 공개(12-03, `86eb0d4`, CI 산출물 zip). 깨끗한 PC(Sandbox·새 VM) 검증은 남음. LICENSE MIT |
 | 편집기 패널 | 탐색기 안 플래너 편집 → watch | 조건부(사용자 확인 후) |
 | 터미널 패널 | 탐색기 안 셸 | 보류 권장 |
 | `--window`, 다른 OS | 전용 창, Linux·macOS | 선택 |
@@ -112,8 +112,8 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 
 ## 결정 대기 (사용자)
 
-1. 연구 트랙: 보류(2026-12-03, C절 재개 조건). T1·T2 완료, T3 첫 단위(기능 브랜치 병합·LICENSE MIT·0.1.0 릴리스) 진행.
-2. T3 다음 단위: GUI_PLAN의 남은 항목(편집기 패널 등) 중 무엇을 할지.
+1. 연구 트랙: 보류(2026-12-03, C절 재개 조건). T1·T2 완료, T3 첫 단위(기능 브랜치 병합·LICENSE MIT·v0.1.0 릴리스) 완료.
+2. T3 다음 단위: 깨끗한 PC 검증, GUI_PLAN의 남은 항목(편집기 패널 등) 중 무엇을 할지.
 
 ## 자원 소진 현황
 

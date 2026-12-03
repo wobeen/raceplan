@@ -130,3 +130,11 @@ main `44ae339`(배포 기반·seed 지도·job 수정·LICENSE 병합 뒤)를 �
 | 4 종료 | 자식 프로세스를 띄운 느린 플래너: 취소 → cancelled, 시간 초과(5 s) → timeout, 실행 중 탐색기에 Ctrl+Break → 종료 코드 0, 실행 기록 failed/Cancelled("explorer … was closed"). 세 경우 모두 자식 프로세스 잔류 없음. 콘솔 창 닫기(WM_CLOSE)는 다시 확인하지 않음 |
 | 5 소스 동일성 | 같은 커밋의 개발 설치(Python 3.14)와 exe의 demo 실행: `source_sha256` 59/59, 2/2 동일 |
 | 미확인 | Windows Sandbox·새 VM, 실제 더블클릭 시 SmartScreen, Windows Terminal 탭 닫기, 읽기 전용 설치 폴더, 브라우저 화면 조작(브라우저 watch 포함), 잘못된 경로·토큰 없는 탭 읽기 전용·`Ctrl+C`·콘솔 창 닫기(WM_CLOSE) |
+
+### 기록: 0.1.0 공개 릴리스 (2026-12-03, GitHub Release `v0.1.0`)
+
+- 태그 `v0.1.0` = `86eb0d4`. 첨부 zip은 그 커밋의 CI 산출물(run 47058797128, `BUILD-INFO.txt` 커밋 `86eb0d4`, 미커밋 변경 없음)이다.
+  sha256 `daf0f97eea85d8884bceee08109fd36bb9c4def0fb598046938967088554979d`(Release에서 다시 받아 일치 확인).
+- 그 zip(`tar`로 풀기)으로 위 검증표 1·2·4·5를 다시 돌려 같은 결과를 얻었다(1: 0/1, 2: complete·CSV·PNG, 4: 취소·시간 초과·
+  Ctrl+Break 모두 자식 잔류 없음, 5: `source_sha256` 59/59·2/2). 미확인 항목은 위와 같다.
+- 위의 `44ae339` 기록과 RacePlan 소스는 job 재개 수정(`709eeaf`) 외에 같다.

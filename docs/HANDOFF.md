@@ -50,19 +50,20 @@ origin에 올렸다.
 
 **다음 작업 (사용자 결정 필요)**
 
-0. **T3 기능·GUI 복귀(진행 중, 2026-12-03 승인)**: 사용자 결정은 LICENSE MIT, 간헐 테스트는 원인 조사·수정, push 후 CI가
-   초록이면 v0.1.0 태그·GitHub Release(exe zip 첨부)다.
+0. **T3 기능·GUI 복귀(첫 단위 완료, 2026-12-03)**: 사용자 결정은 LICENSE MIT, 간헐 테스트는 원인 조사·수정, push 후 CI가
+   초록이면 v0.1.0 태그·GitHub Release(exe zip 첨부)였다.
    - 병합: deploy-base `8e33040`, seed-maps `023f0ed`. 간헐 실패 테스트의 원인(venv launcher와 job 할당 경쟁)을 고쳤다
-     (`44ae339`, 아래 기술 부채).
-   - 검증: main `44ae339`에서 전체 pytest **355 passed**(처음으로 전체 녹색). 깨끗한 clone(임시 폴더)에서는 354 passed +
-     1 failed(`test_leadin_rescue.py`의 run audit 테스트, 경로 263자로 Windows MAX_PATH 260 초과. CI 경로 `D:\a\raceplan\raceplan`에서는
-     177자). 봉인된 연구 runner가 만드는 경로라 고치지 않는다.
-   - 0.1.0 릴리스 검증표(`docs/WINDOWS_EXE.md`): 깨끗한 clone 빌드 zip으로 1·2·5 확인, 3·4는 부분 확인(브라우저 watch,
-     잘못된 경로, 토큰 없는 탭, Ctrl+C·콘솔 창 닫기는 미확인. Ctrl+Break·취소·시간 초과는 확인). Sandbox·새 VM도 미확인.
+     (`44ae339`, `709eeaf`, 아래 기술 부채).
+   - 로컬 검증: main `709eeaf`에서 전체 pytest **356 passed**(처음으로 전체 녹색). 깨끗한 clone(긴 임시 폴더)에서는
+     `test_leadin_rescue.py` run audit 1건이 MAX_PATH로 실패(아래 기술 부채).
+   - push·CI: origin main `01f7d2f` → `709eeaf` → `be6490d` → `86eb0d4`. 첫 CI는 실패였다. Ubuntu는 봉인 rule.json 해시
+     불일치(줄 끝 LF), Windows는 얕은 checkout의 `HEAD~1`. `.gitattributes`(`results/analysis/** text=auto eol=crlf`)와
+     `fetch-depth: 0`으로 고쳐 `86eb0d4`에서 Windows 3.13·Ubuntu 3.11·3.13 pytest와 exe 빌드 모두 초록(run 47058797128).
+   - Release: `v0.1.0` 태그 = `86eb0d4`, https://github.com/wobeen/raceplan/releases/tag/v0.1.0 . 첨부 zip은 그 CI 산출물
+     (sha256 `daf0f97e…`). 그 zip으로 릴리스 검증표 1·2·4·5 재확인(`docs/WINDOWS_EXE.md`). 브라우저 화면 조작·콘솔 창 닫기·
+     깨끗한 PC(Sandbox·새 VM)는 미확인.
    - 병합한 로컬 `research/policy-v2-curvature`(`5967470`)는 이력 보존용으로 둔다(origin에는 `b7abb05`까지 있음).
-   - push·CI·Release: 태그는 CI가 초록인 커밋에 붙이고, 그 커밋의 CI 산출물 zip을 Release에 첨부한다(BUILD-INFO 커밋 일치
-     확인, 그 zip으로 검증표 1·2 재확인). CI가 `test_leadin_rescue.py` run audit의 부하 의존 간헐 실패로만 빨개지면 1회 재실행하고
-     기록한다.
+   - 다음(사용자 결정): T3 다음 단위. 후보는 깨끗한 PC 검증(0.1.x 남은 항목)과 `docs/GUI_PLAN.md`의 남은 항목(편집기 패널 등).
 
 이하 1–3은 끝난 연구·정책 항목의 이력이다.
 
