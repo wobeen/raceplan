@@ -20,7 +20,7 @@ origin에 올렸다.
 - 2026-12-03 T3: `feature/deploy-base`(CI·README, 병합 `8e33040`, README 2개 충돌 해소: CI 안내 + main의 정책 v2 안내 유지)와
   `feature/seed-maps`(seed 지도 엔진, 병합 `023f0ed`)를 main에 병합했다. main에 이제 CI workflow(`.github/workflows/ci.yml`)가 있다.
 - `LICENSE`: MIT, 저작권자 shinwoobeen, 2026(사용자 결정 "일단 mit로 가고 나중에 필요에 따라 라이선스 바꾸자").
-- origin은 아래 항목 0의 push 기록을 본다.
+- origin: 아래 항목 0의 "push·CI·Release" 기록을 본다.
 
 **소진된 입력과 seed**
 
@@ -57,11 +57,14 @@ origin에 올렸다.
    - 검증: main `44ae339`에서 전체 pytest **355 passed**(처음으로 전체 녹색). 깨끗한 clone(임시 폴더)에서는 354 passed +
      1 failed(`test_leadin_rescue.py`의 run audit 테스트, 경로 263자로 Windows MAX_PATH 260 초과. CI 경로 `D:\a\raceplan\raceplan`에서는
      177자). 봉인된 연구 runner가 만드는 경로라 고치지 않는다.
-   - 0.1.0 릴리스 검증표(`docs/WINDOWS_EXE.md`): 깨끗한 clone 빌드 zip으로 1–5 확인. 브라우저 화면 조작, 콘솔 창 닫기,
-     Sandbox·새 VM은 미확인.
+   - 0.1.0 릴리스 검증표(`docs/WINDOWS_EXE.md`): 깨끗한 clone 빌드 zip으로 1·2·5 확인, 3·4는 부분 확인(브라우저 watch,
+     잘못된 경로, 토큰 없는 탭, Ctrl+C·콘솔 창 닫기는 미확인. Ctrl+Break·취소·시간 초과는 확인). Sandbox·새 VM도 미확인.
    - 병합한 로컬 `research/policy-v2-curvature`(`5967470`)는 이력 보존용으로 둔다(origin에는 `b7abb05`까지 있음).
+   - push·CI·Release: 태그는 CI가 초록인 커밋에 붙이고, 그 커밋의 CI 산출물 zip을 Release에 첨부한다(BUILD-INFO 커밋 일치
+     확인, 그 zip으로 검증표 1·2 재확인). CI가 `test_leadin_rescue.py` run audit의 부하 의존 간헐 실패로만 빨개지면 1회 재실행하고
+     기록한다.
 
-이하 1–3은 끝난 항목의 이력이다.
+이하 1–3은 끝난 연구·정책 항목의 이력이다.
 
 1. **연구 방향**: 사용자가 2026-12-02 조향 권고를 선택했다(폼 "권고대로: ① 주행 전 기하량으로 실패 예측
    규칙 개발 → ② 팽창 A* 포함 held-out"). 스텝 ①의 착수 승인으로 기록한다. 후보 (a) 추종기 쪽 가설과
@@ -111,6 +114,8 @@ origin에 올렸다.
 3. **push**: 2026-11-28까지 완료. 2026-12-02 이후 커밋과 T2 병합은 push하지 않았다(요청 시 push).
 4. **남은 기술 부채(작음)**:
    - held-out runner의 생성기 복제 코드에 동일성 테스트가 없다.
+   - `tests/test_leadin_rescue.py`의 run audit 테스트에 부하 의존 간헐 실패가 있고, 저장소가 긴 경로(약 40자 넘게 긴
+     부모 폴더)에 있으면 Windows MAX_PATH(260)로 항상 실패한다. 봉인된 연구 runner가 경로를 만들어 고치지 않는다.
    - `seal.json`을 만들지 않았다(protocol hash와 사전 등록 커밋으로 대신).
    - 입력 hash가 출력 폴더 기준이다.
    - Windows CRLF 경고가 난다.

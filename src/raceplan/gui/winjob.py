@@ -69,7 +69,9 @@ def _kernel32():
 
 
 def resume_suspended(pid):
-    """Resume a process created with CREATE_SUSPENDED (its only thread). Raises OSError if that cannot be done."""
+    """Resume a process created with CREATE_SUSPENDED. Every thread of the new process is resumed once (a thread that
+    something else injected is running already, so that is a no-op for it); at least one must have been suspended.
+    Raises OSError if that cannot be done."""
     kernel32 = _kernel32()
     snapshot = kernel32.CreateToolhelp32Snapshot(_TH32CS_SNAPTHREAD, 0)
     if not snapshot or snapshot == _INVALID_HANDLE_VALUE:
@@ -84,16 +86,20 @@ def resume_suspended(pid):
             more = kernel32.Thread32Next(snapshot, ctypes.byref(entry))
     finally:
         kernel32.CloseHandle(snapshot)
-    if len(threads) != 1:
-        raise OSError(f'expected the one thread of suspended process {pid}, found {len(threads)}')
-    thread = kernel32.OpenThread(_THREAD_SUSPEND_RESUME, False, threads[0])
-    if not thread:
-        _fail('OpenThread')
-    try:
-        if kernel32.ResumeThread(thread) == 0xFFFFFFFF:
-            _fail('ResumeThread')
-    finally:
-        kernel32.CloseHandle(thread)
+    resumed = False
+    for thread_id in threads:
+        thread = kernel32.OpenThread(_THREAD_SUSPEND_RESUME, False, thread_id)
+        if not thread:
+            _fail('OpenThread')
+        try:
+            previous = kernel32.ResumeThread(thread)
+            if previous == 0xFFFFFFFF:
+                _fail('ResumeThread')
+            resumed = resumed or previous > 0
+        finally:
+            kernel32.CloseHandle(thread)
+    if not resumed:
+        raise OSError(f'process {pid} had no suspended thread to resume ({len(threads)} threads)')
 
 
 def _fail(what, code=None):

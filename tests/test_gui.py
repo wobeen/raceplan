@@ -1084,6 +1084,25 @@ def test_a_worker_that_cannot_be_contained_never_loads_a_planner(runner, tmp_pat
     assert not marker.exists()  # The planner never ran outside a job object.
 
 
+@pytest.mark.skipif(__import__('os').name != 'nt', reason='Windows job objects')
+def test_a_worker_that_cannot_be_resumed_is_stopped_before_it_loads_a_planner(runner, tmp_path, monkeypatch):
+    from raceplan.gui import winjob
+
+    def refuse(pid):
+        raise OSError('ResumeThread failed')
+    monkeypatch.setattr(winjob, 'resume_suspended', refuse)
+    marker = tmp_path / 'loaded.txt'
+    planner_file = tmp_path / 'tunable.py'
+    planner_file.write_text(TUNABLE_PLANNER.format(delay=0, mark=str(marker)), encoding='utf-8')
+    server = runner()
+    status, job = server.post('/api/jobs', {'scenario': 'demo.yaml', 'planners': ['astar'], 'seeds': [0],
+                                            'custom_planners': [f'{planner_file}:Tunable'], 'trust_user_code': True})
+    assert status == 202
+    done = server.wait(job['id'], limit=30)
+    assert done['status'] == 'failed' and 'ResumeThread failed' in done['record']
+    assert not marker.exists()
+
+
 def test_shutdown_stops_workers_first_and_keeps_its_deadline(tmp_path, monkeypatch):
     import threading
     import time
