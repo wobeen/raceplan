@@ -33,6 +33,9 @@ manifest의 경로와 hash로 원본 일치를 확인한다. 실행이나 리포
 
 - `protocol.json` 필수 필드: 실행 커밋과 추적 파일 dirty 여부, 사전 등록 커밋, `uv.lock`
   SHA-256, Python·OS 버전, 저장소 기준 POSIX 상대경로의 source/input hash, 판정 규칙.
+- 기록된 해시는 Windows checkout 바이트(CRLF)로 계산됐다. 봉인 해시 검증·재현은 CRLF checkout(Windows 기본, 또는
+  `git -c core.autocrlf=true clone`)에서 한다. `.gitattributes`는 `results/analysis/**`만 CRLF로 고정한다(2026-12-03). 그 전에
+  LF로 받은 clone은 다시 checkout해야 그 폴더의 바이트가 맞는다.
 - held-out 지도는 사전 커밋한 생성기와 seed 범위로 절차 생성하거나 제3자가 설계한다.
   저자가 결과를 본 뒤 손으로 그리지 않는다. 개발에 쓴 생성기 seed와 범위가 겹치지 않는다.
 - 신규성 검사는 exact hash와 근사 중복을 함께 본다. 근사 중복은 같은 격자 크기에서
