@@ -1,0 +1,3 @@
+# Sealed research artifacts were hashed as Windows checkouts write them (CRLF). Keep those bytes on every platform
+# so the recorded sha256 values (frozen rule, committed predictions, input hashes) still match on Linux.
+results/analysis/** text eol=crlf

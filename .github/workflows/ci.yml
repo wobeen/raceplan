@@ -32,6 +32,8 @@ jobs:
             python: '3.11'
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the research runner tests read earlier commits (git rev-parse HEAD~1)
       - uses: astral-sh/setup-uv@v10.4.0  # setup-uv publishes no moving major tag (v10) since v8
       - name: Install (locked)
         run: uv sync --locked --python ${{ matrix.python }} --extra dev
