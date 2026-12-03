@@ -1,6 +1,8 @@
 """Windows Job Objects: one per comparison, so its whole process tree can be stopped and nothing outlives it.
 
 A process put in a job before it starts any child keeps every descendant in that job (breakaway is not allowed).
+The worker is therefore created suspended, assigned, and only then resumed: a venv's python.exe is a launcher that
+starts the real interpreter at once, and a child it starts before the assignment would be outside the job.
 Terminating the job stops all of them, even ones whose parent has already exited, and with KILL_ON_JOB_CLOSE closing
 the last handle does the same: when the explorer ends, however it ends, the operating system stops what it started.
 """
@@ -12,6 +14,15 @@ import threading
 
 _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
 _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000
+_TH32CS_SNAPTHREAD = 0x00000004
+_THREAD_SUSPEND_RESUME = 0x0002
+_INVALID_HANDLE_VALUE = wintypes.HANDLE(-1).value
+
+
+class _ThreadEntry(ctypes.Structure):
+    _fields_ = [('dwSize', wintypes.DWORD), ('cntUsage', wintypes.DWORD), ('th32ThreadID', wintypes.DWORD),
+                ('th32OwnerProcessID', wintypes.DWORD), ('tpBasePri', wintypes.LONG), ('tpDeltaPri', wintypes.LONG),
+                ('dwFlags', wintypes.DWORD)]
 
 
 class _IoCounters(ctypes.Structure):
@@ -44,7 +55,45 @@ def _kernel32():
     kernel32.TerminateJobObject.restype = wintypes.BOOL
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
     kernel32.CloseHandle.restype = wintypes.BOOL
+    kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    kernel32.Thread32First.argtypes = [wintypes.HANDLE, ctypes.POINTER(_ThreadEntry)]
+    kernel32.Thread32First.restype = wintypes.BOOL
+    kernel32.Thread32Next.argtypes = [wintypes.HANDLE, ctypes.POINTER(_ThreadEntry)]
+    kernel32.Thread32Next.restype = wintypes.BOOL
+    kernel32.OpenThread.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenThread.restype = wintypes.HANDLE
+    kernel32.ResumeThread.argtypes = [wintypes.HANDLE]
+    kernel32.ResumeThread.restype = wintypes.DWORD
     return kernel32
+
+
+def resume_suspended(pid):
+    """Resume a process created with CREATE_SUSPENDED (its only thread). Raises OSError if that cannot be done."""
+    kernel32 = _kernel32()
+    snapshot = kernel32.CreateToolhelp32Snapshot(_TH32CS_SNAPTHREAD, 0)
+    if not snapshot or snapshot == _INVALID_HANDLE_VALUE:
+        _fail('CreateToolhelp32Snapshot')
+    try:
+        entry = _ThreadEntry(dwSize=ctypes.sizeof(_ThreadEntry))
+        threads = []
+        more = kernel32.Thread32First(snapshot, ctypes.byref(entry))
+        while more:
+            if entry.th32OwnerProcessID == pid:
+                threads.append(entry.th32ThreadID)
+            more = kernel32.Thread32Next(snapshot, ctypes.byref(entry))
+    finally:
+        kernel32.CloseHandle(snapshot)
+    if len(threads) != 1:
+        raise OSError(f'expected the one thread of suspended process {pid}, found {len(threads)}')
+    thread = kernel32.OpenThread(_THREAD_SUSPEND_RESUME, False, threads[0])
+    if not thread:
+        _fail('OpenThread')
+    try:
+        if kernel32.ResumeThread(thread) == 0xFFFFFFFF:
+            _fail('ResumeThread')
+    finally:
+        kernel32.CloseHandle(thread)
 
 
 def _fail(what, code=None):

@@ -166,7 +166,7 @@ exe에서 기본 시나리오는 exe 옆 `scenarios/`, 결과는 `%LOCALAPPDATA%
 취소·시간 초과·종료와 정상 종료 뒤에 남은 손자 프로세스까지 멈추고, 부모가 사라지면 아무것도 로드하지 않는다(3단계의
 "손자 프로세스 잔류" 한계 해소). 콘솔 창 닫기(CTRL_CLOSE_EVENT)는 4초 마감 안에 워커를 먼저 멈추고 Cancelled를 기록한다.
 누락 모듈은 실패한 실행의 마지막 import 오류로 안내하고, Inspector에 "Python 설치판용 명령" 표시. `--window`(pywebview)는 하지 않았다.
-설계 GPT sol, 검증 GPT sol(P1 없음, P2 5·P3 5 반영). 남은 결정: RacePlan `LICENSE` 파일(없어서 exe에 자체 고지 없음).
+설계 GPT sol, 검증 GPT sol(P1 없음, P2 5·P3 5 반영). 남은 결정이던 RacePlan `LICENSE`는 2026-12-03 MIT로 추가했다.
 
 ## 보완 2-1: suite 전체 보기 (브랜치 feature/gui-suite-all)
 

@@ -38,9 +38,9 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 |---|---|---|
 | GUI 1–4 | 결과 탐색기, 비교 분석, 실행 연결·watch, Windows exe | 완료, main 병합 |
 | 보완 2-1–2-3 | suite 전체 보기, 연구 조건 실행, 실행 간 비교 | 완료, main 병합(11-21) |
-| 배포 기반 | README, CI(Windows·Ubuntu pytest, exe 빌드) | 완료, `feature/deploy-base`, **main 미병합** |
-| seed 지도 엔진 | seed → 지도·시나리오 생성기, CLI·GUI | 완료, `feature/seed-maps`, **main 미병합** |
-| 첫 릴리스 0.1.x | GitHub Release, 깨끗한 PC 검증 | 대기(LICENSE 보유자 결정 필요) |
+| 배포 기반 | README, CI(Windows·Ubuntu pytest, exe 빌드) | 완료, main 병합(12-03, T3) |
+| seed 지도 엔진 | seed → 지도·시나리오 생성기, CLI·GUI | 완료, main 병합(12-03, T3) |
+| 첫 릴리스 0.1.x | GitHub Release, 깨끗한 PC 검증 | 진행 중(T3). LICENSE는 MIT로 추가(12-03, 사용자 결정, 나중에 바꿀 수 있음) |
 | 편집기 패널 | 탐색기 안 플래너 편집 → watch | 조건부(사용자 확인 후) |
 | 터미널 패널 | 탐색기 안 셸 | 보류 권장 |
 | `--window`, 다른 OS | 전용 창, Linux·macOS | 선택 |

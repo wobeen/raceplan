@@ -1037,8 +1037,17 @@ def _alive(pid):
 
 
 @pytest.mark.skipif(__import__('os').name != 'nt', reason='Windows job objects')
-def test_processes_a_planner_leaves_behind_end_with_its_run(runner, tmp_path):
+@pytest.mark.parametrize('assign_delay', [0.0, 0.5])
+def test_processes_a_planner_leaves_behind_end_with_its_run(runner, tmp_path, monkeypatch, assign_delay):
     import time
+    from raceplan.gui import winjob
+    # A slow assignment (a loaded machine) must not let a venv launcher's real interpreter start outside the job.
+    assign = winjob.KillOnCloseJob.assign
+
+    def slow_assign(self, process):
+        time.sleep(assign_delay)
+        assign(self, process)
+    monkeypatch.setattr(winjob.KillOnCloseJob, 'assign', slow_assign)
     pid_file = tmp_path / 'child.pid'
     planner_file = tmp_path / 'spawner.py'
     planner_file.write_text(SPAWNER_PLANNER.format(pid_file=str(pid_file)), encoding='utf-8')

@@ -72,7 +72,7 @@ Inspector의 "다시 실행" 명령(`raceplan-run …`)은 Python 설치판용�
 - exe는 RacePlan 연구 패키지의 봉인 재현 환경이 아니다. 봉인 재현은 당시 저장소 체크아웃에서 한다.
 - 결과 폴더의 저장 기록은 당시 지도 파일의 절대 경로를 가리킨다. 배포 폴더를 옮기거나 새 버전으로 바꾸면 예전 실행의
   지도를 다시 열지 못할 수 있다(당시 폴더를 남겨 두면 열린다).
-- RacePlan 자체의 라이선스 고지 파일은 아직 없다(`pyproject.toml`에 MIT로 선언). 저장소에 `LICENSE`가 생기면 빌드가 함께 넣는다.
+- RacePlan 자체의 라이선스는 MIT다(저장소 `LICENSE`, 2026-12-03 추가). 빌드가 `licenses/RacePlan-LICENSE.txt`로 함께 넣는다.
 
 ## 빌드 (개발자)
 
