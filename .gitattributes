@@ -1,5 +1,7 @@
-# Sealed research artifacts were hashed as Windows checkouts write them (CRLF). Keep those bytes on every platform
-# so the recorded sha256 values (frozen rule, committed predictions, input hashes) still match on Linux.
-# text=auto: only files Git detects as text are converted; images and other binaries stay byte for byte.
+# Sealed research artifacts under results/analysis were hashed as Windows checkouts write them (CRLF). Keep those
+# bytes on every platform so the committed frozen rule and predictions still match their recorded sha256 on Linux.
+# Only this folder is pinned: source, map and uv.lock hashes in run records still assume a CRLF checkout
+# (see results/README.md). text=auto: files Git detects as binary are never converted.
 results/analysis/** text=auto eol=crlf
+results/analysis/**/*.pgm binary
 *.png binary

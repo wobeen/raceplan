@@ -56,12 +56,14 @@ origin에 올렸다.
      (`44ae339`, `709eeaf`, 아래 기술 부채).
    - 로컬 검증: main `709eeaf`에서 전체 pytest **356 passed**(처음으로 전체 녹색). 깨끗한 clone(긴 임시 폴더)에서는
      `test_leadin_rescue.py` run audit 1건이 MAX_PATH로 실패(아래 기술 부채).
-   - push·CI: origin main `01f7d2f` → `709eeaf` → `be6490d` → `86eb0d4`. 첫 CI는 실패였다. Ubuntu는 봉인 rule.json 해시
-     불일치(줄 끝 LF), Windows는 얕은 checkout의 `HEAD~1`. `.gitattributes`(`results/analysis/** text=auto eol=crlf`)와
-     `fetch-depth: 0`으로 고쳐 `86eb0d4`에서 Windows 3.13·Ubuntu 3.11·3.13 pytest와 exe 빌드 모두 초록(run 47058797128).
-   - Release: `v0.1.0` 태그 = `86eb0d4`, https://github.com/wobeen/raceplan/releases/tag/v0.1.0 . 첨부 zip은 그 CI 산출물
-     (sha256 `daf0f97e…`). 그 zip으로 릴리스 검증표 1·2·4·5 재확인(`docs/WINDOWS_EXE.md`). 브라우저 화면 조작·콘솔 창 닫기·
-     깨끗한 PC(Sandbox·새 VM)는 미확인.
+   - push·CI: origin main `01f7d2f` → `709eeaf` → `be6490d` → `86eb0d4`. 첫 CI(`709eeaf`)는 실패였다. Ubuntu는 봉인 rule.json
+     해시 불일치(줄 끝 LF), Windows는 얕은 checkout의 `HEAD~1`. `be6490d`(`.gitattributes` `text eol=crlf`, `fetch-depth: 0`)는
+     초록이었지만 PNG까지 텍스트로 다뤄 checkout이 수정 상태가 됐다(`BUILD-INFO` "with uncommitted changes"). `86eb0d4`
+     (`text=auto`, `*.png binary`)에서 Windows 3.13·Ubuntu 3.11·3.13 pytest와 exe 빌드 모두 초록이고 checkout도 깨끗했다
+     (run 47058797128). CI가 run audit 간헐 실패로만 빨개지면 1회 재실행하고 기록한다.
+   - Release: `v0.1.0` 태그 = `86eb0d4`, https://github.com/wobeen/raceplan/releases/tag/v0.1.0 . 첨부 zip은 run 47058797128의
+     CI 산출물(sha256 `daf0f97e…`)이다. 태그 push가 만든 run 47060376519의 zip은 첨부하지 않았다. 그 zip으로 릴리스 검증표
+     1·2·5와 4 일부를 재확인했다(`docs/WINDOWS_EXE.md`). 브라우저 화면 조작·콘솔 창 닫기·깨끗한 PC(Sandbox·새 VM)는 미확인.
    - 병합한 로컬 `research/policy-v2-curvature`(`5967470`)는 이력 보존용으로 둔다(origin에는 `b7abb05`까지 있음).
    - 다음(사용자 결정): T3 다음 단위. 후보는 깨끗한 PC 검증(0.1.x 남은 항목)과 `docs/GUI_PLAN.md`의 남은 항목(편집기 패널 등).
 
@@ -112,7 +114,7 @@ origin에 올렸다.
      planner 자식 프로세스 정리 테스트, 아래 기술 부채의 기존 간헐 실패). 전체 녹색은 아니다.
    - T3 예고: `git merge-tree`로 미리 보면 `feature/deploy-base` 병합은 `README.md`·`README.en.md`에서 충돌한다
      (`docs/HANDOFF.md`는 자동 병합).
-3. **push**: 2026-11-28까지 완료. 2026-12-02 이후 커밋과 T2 병합은 push하지 않았다(요청 시 push).
+3. **push**: 2026-12-03 T3에서 main(`86eb0d4`까지)과 태그 `v0.1.0`을 push했다. 이후 커밋은 요청 시 push한다.
 4. **남은 기술 부채(작음)**:
    - held-out runner의 생성기 복제 코드에 동일성 테스트가 없다.
    - `tests/test_leadin_rescue.py`의 run audit 테스트에 부하 의존 간헐 실패가 있고, 저장소가 긴 경로(약 40자 넘게 긴
@@ -128,7 +130,7 @@ origin에 올렸다.
      워커를 `CREATE_SUSPENDED`로 만들어 job에 넣은 뒤 재개하도록 고쳤고(`gui/jobs.py`, `gui/winjob.resume_suspended`),
      할당 0.5 s 지연 경우를 테스트에 추가했다(수정 전 실패, 수정 후 통과).
 
-재개 방법: `main`에서 `.venv\Scripts\python.exe -m pytest -q`를 실행한다. 2026-12-03 T3 `44ae339`에서 355 passed(전체 녹색)였다. 그 전 기록: S2·S3-D·T2 시점은 test_gui 자식 프로세스 정리 테스트 1건 실패(T3에서 원인 수정). run audit(`test_leadin_rescue.py`)에는 부하 의존 간헐 실패가 있고, 깨끗한 clone이 긴 경로에 있으면 MAX_PATH로 실패한다. 다음 작업은 위 항목 0을 본다.
+재개 방법: `main`에서 `.venv\Scripts\python.exe -m pytest -q`를 실행한다. 2026-12-03 T3 `709eeaf`에서 356 passed(전체 녹색)였고, CI(`86eb0d4`)는 Windows·Ubuntu 모두 초록이었다. 그 전 기록: S2·S3-D·T2 시점은 test_gui 자식 프로세스 정리 테스트 1건 실패(T3에서 원인 수정). run audit(`test_leadin_rescue.py`)에는 부하 의존 간헐 실패가 있고, 깨끗한 clone이 긴 경로에 있으면 MAX_PATH로 실패한다. 다음 작업은 위 항목 0을 본다.
 연구 스텝은 `docs/COMMIT_PLAN.md`의 연구 절차를 따른다(연구 트랙 보류 중, 재개 조건은 ROADMAP C절).
 
 # 작업 인계 — 2026-11-25
