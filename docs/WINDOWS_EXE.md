@@ -21,7 +21,7 @@ Python에 설치한 RacePlan(`raceplan-*` 명령)과 결과·CSV 형식이 같�
 | `_internal/` | Python 런타임·NumPy·Pillow·PyYAML·RacePlan 소스(건드리지 않는다) |
 | `scenarios/`, `maps/` | 예제 시나리오(demo, validation_open)와 지도 |
 | `examples/my_planner.py` | 사용자 플래너 예제(복사해서 고친다) |
-| `licenses/` | Python·NumPy·Pillow·PyYAML·PyInstaller 라이선스 고지 |
+| `licenses/` | RacePlan(MIT)·Python·NumPy·Pillow·PyYAML·PyInstaller 라이선스 고지 |
 | `BUILD-INFO.txt` | 빌드한 커밋과 도구 버전 |
 
 ## 실행
@@ -115,3 +115,18 @@ uv run --locked --python 3.13 --extra exe python packaging/windows/build.py
 | 4 종료 | 느린 플래너 실행 중 콘솔 창 닫기(WM_CLOSE) → 0.1초 안에 서버·워커 종료, 실행 기록 failed/Cancelled |
 | 5 소스 동일성 | 개발 설치와 exe의 demo 실행: `source_sha256` 54/54, 2/2 동일, episodes 수치 동일 |
 | 미확인 | Windows Sandbox·새 VM, 실제 더블클릭 시 SmartScreen, Windows Terminal 탭 닫기, 읽기 전용 설치 폴더 |
+
+### 기록: 0.1.0 릴리스 검증 (2026-12-03, Windows 11 x64, 개발 PC, T3)
+
+main `44ae339`(배포 기반·seed 지도·job 수정·LICENSE 병합 뒤)를 깨끗한 clone에서 빌드한 zip을 풀어 확인했다. 2–4는 브라우저
+클릭 대신 탐색기 HTTP API(`+ 새 실행`과 같은 요청)를 스크립트로 보냈다.
+
+| 항목 | 결과 |
+|---|---|
+| 빌드 | 약 1분, 폴더 62.9 MiB, zip 27.3 MiB, RacePlan 소스 59개 바이트 동일, `licenses/RacePlan-LICENSE.txt` 포함 |
+| 1 깨끗한 환경 흉내 | PATH=System32, PYTHON* 제거, 무관한 폴더에서 `watch --once`: 성공 0, 없는 모듈(scipy) 1 + 안내, 공백·한글 경로 정상 |
+| 2 첫 비교 | exe `gui --no-browser` → API로 demo + astar + 공백·한글 경로의 예제 플래너 → complete, `workflow.json` complete, CSV·PNG 생성, 실행 목록에 표시 |
+| 3 watch | CLI `--once` 0/1(항목 1). 브라우저 watch 저장 → 재실행은 확인하지 않음(자동 테스트 `tests/test_gui.py` watch 항목이 대신함) |
+| 4 종료 | 자식 프로세스를 띄운 느린 플래너: 취소 → cancelled, 시간 초과(5 s) → timeout, 실행 중 탐색기에 Ctrl+Break → 종료 코드 0, 실행 기록 failed/Cancelled("explorer … was closed"). 세 경우 모두 자식 프로세스 잔류 없음. 콘솔 창 닫기(WM_CLOSE)는 다시 확인하지 않음 |
+| 5 소스 동일성 | 같은 커밋의 개발 설치(Python 3.14)와 exe의 demo 실행: `source_sha256` 59/59, 2/2 동일 |
+| 미확인 | Windows Sandbox·새 VM, 실제 더블클릭 시 SmartScreen, Windows Terminal 탭 닫기, 읽기 전용 설치 폴더, 브라우저 화면 조작 |

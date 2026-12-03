@@ -8,7 +8,8 @@ origin에 올렸다.
 
 2026-12-03 현재 연구 트랙은 **보류**다(조향 점검 **전환**, 사용자 승인으로 T1 결과 정리 완료). 최종 주장 범위는
 `docs/LITERATURE_GAP.md` 8.3, 재개 조건은 `docs/ROADMAP.md` C절에 있다. 같은 날 사용자 승인("ㅇㅇ T2 진행해줘, 루프로
-끝까지")으로 T2(정책 v2와 연구 문서의 main 반영)를 했다. 다음은 T3(기능·GUI 복귀)이고 사용자 결정이다.
+끝까지")으로 T2(정책 v2와 연구 문서의 main 반영)를, 이어서 "ㅇㅇ T3 진행해줘, 루프로 끝까지"로 T3 첫 단위(기능 브랜치
+병합, LICENSE, 0.1.0 릴리스 검증)를 했다. 진행 기록은 아래 항목 0.
 
 **브랜치 상태**
 
@@ -16,10 +17,10 @@ origin에 올렸다.
   조향 스텝 ① 실패 규칙 개발, 스텝 ② held-out, 스텝 ③′ 통로 폭 held-out, S2 해상도 분리 held-out, S3-D footprint 접촉
   개발, 조향 도입, README 갱신)를 2026-12-03 T2로 `main`에 `--no-ff` 병합했다. 병합 커밋과 그 시점 전체 pytest 결과는
   아래 "T2 병합 기록"에 있다. 작업 브랜치는 이제 `main`이다.
-- origin은 `main` `01f7d2f`, `research/policy-v2-curvature`는 2026-11-28 시점에 머물러 있다. 2026-12-02 이후 커밋과 T2 병합은
-  push하지 않았다. main에는 CI workflow가 없다(CI는 `feature/deploy-base`에 있음).
-- 다른 미결정 브랜치(GUI 작업 쪽 기록): `feature/deploy-base`(배포·CI 기반, main 미병합)와 `feature/seed-maps`(seed 지도
-  엔진, main 미병합)가 있고, `LICENSE` 보유자도 아직 정하지 않았다.
+- 2026-12-03 T3: `feature/deploy-base`(CI·README, 병합 `8e33040`, README 2개 충돌 해소: CI 안내 + main의 정책 v2 안내 유지)와
+  `feature/seed-maps`(seed 지도 엔진, 병합 `023f0ed`)를 main에 병합했다. main에 이제 CI workflow(`.github/workflows/ci.yml`)가 있다.
+- `LICENSE`: MIT, 저작권자 shinwoobeen, 2026(사용자 결정 "일단 mit로 가고 나중에 필요에 따라 라이선스 바꾸자").
+- origin은 아래 항목 0의 push 기록을 본다.
 
 **소진된 입력과 seed**
 
@@ -49,14 +50,15 @@ origin에 올렸다.
 
 **다음 작업 (사용자 결정 필요)**
 
-0. **T3 기능·GUI 복귀(다음, 착수 미승인)**: 첫 단위는 `feature/deploy-base`·`feature/seed-maps`의 main 병합, LICENSE
-   보유자 결정, 0.1.x 릴리스 검증이다. 착수 전에 알아 둘 위험(2026-12-03 T2 점검)은 다음과 같다.
-   - `README.md`·`README.en.md`가 충돌한다. main 쪽 정책 v2 안내는 남기고, 낡은 테스트 수("234개")를 고친다.
-   - 간헐 실패하는 `test_gui` 자식 프로세스 정리 테스트는 Windows 전용이라 deploy-base CI의 Windows job에서 빨간색이 될
-     수 있다. 원인 수정 또는 CI 격리 표시를 사용자 결정으로 올린다.
-   - deploy-base가 `82f334b`에서 갈라져, 그 뒤 추가된 테스트는 CI(깨끗한 checkout, Ubuntu)에서 돈 적이 없다.
-     `results/raw`(Git 제외)를 읽는 테스트와 git 이력에 기대는 테스트가 있다. push 전에 깨끗한 clone에서 전체 pytest를
-     한 번 돌린다.
+0. **T3 기능·GUI 복귀(진행 중, 2026-12-03 승인)**: 사용자 결정은 LICENSE MIT, 간헐 테스트는 원인 조사·수정, push 후 CI가
+   초록이면 v0.1.0 태그·GitHub Release(exe zip 첨부)다.
+   - 병합: deploy-base `8e33040`, seed-maps `023f0ed`. 간헐 실패 테스트의 원인(venv launcher와 job 할당 경쟁)을 고쳤다
+     (`44ae339`, 아래 기술 부채).
+   - 검증: main `44ae339`에서 전체 pytest **355 passed**(처음으로 전체 녹색). 깨끗한 clone(임시 폴더)에서는 354 passed +
+     1 failed(`test_leadin_rescue.py`의 run audit 테스트, 경로 263자로 Windows MAX_PATH 260 초과. CI 경로 `D:\a\raceplan\raceplan`에서는
+     177자). 봉인된 연구 runner가 만드는 경로라 고치지 않는다.
+   - 0.1.0 릴리스 검증표(`docs/WINDOWS_EXE.md`): 깨끗한 clone 빌드 zip으로 1–5 확인. 브라우저 화면 조작, 콘솔 창 닫기,
+     Sandbox·새 VM은 미확인.
    - 병합한 로컬 `research/policy-v2-curvature`(`5967470`)는 이력 보존용으로 둔다(origin에는 `b7abb05`까지 있음).
 
 이하 1–3은 끝난 항목의 이력이다.
@@ -120,8 +122,8 @@ origin에 올렸다.
      워커를 `CREATE_SUSPENDED`로 만들어 job에 넣은 뒤 재개하도록 고쳤고(`gui/jobs.py`, `gui/winjob.resume_suspended`),
      할당 0.5 s 지연 경우를 테스트에 추가했다(수정 전 실패, 수정 후 통과).
 
-재개 방법: `main`에서 `.venv\Scripts\python.exe -m pytest -q`를 실행한다. 2026-12-02 S2 예측 전·결과 전 전체 실행은 모두 319 passed + test_gui 자식 프로세스 정리 테스트 1건 실패였고, 2026-12-03 S3-D 결과 전과 T2 병합 커밋 `59cdf6b`는 340 passed + 같은 테스트 1건 실패였다(전체 suite 비녹색, 그 테스트는 단독 재실행에서 대부분 통과, 위 기술 부채). run audit에도 부하 의존 간헐 실패가 있다. 그다음 T3 착수 여부와 push를
-사용자에게 확인한 뒤 진행한다. 연구 스텝은 `docs/COMMIT_PLAN.md`의 연구 절차를 따른다(연구 트랙 보류 중, 재개 조건은 ROADMAP C절).
+재개 방법: `main`에서 `.venv\Scripts\python.exe -m pytest -q`를 실행한다. 2026-12-03 T3 `44ae339`에서 355 passed(전체 녹색)였다. 그 전 기록: S2·S3-D·T2 시점은 test_gui 자식 프로세스 정리 테스트 1건 실패(T3에서 원인 수정). run audit(`test_leadin_rescue.py`)에는 부하 의존 간헐 실패가 있고, 깨끗한 clone이 긴 경로에 있으면 MAX_PATH로 실패한다. 다음 작업은 위 항목 0을 본다.
+연구 스텝은 `docs/COMMIT_PLAN.md`의 연구 절차를 따른다(연구 트랙 보류 중, 재개 조건은 ROADMAP C절).
 
 # 작업 인계 — 2026-11-25
 

@@ -101,7 +101,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | Fable 조향 점검(`fable-steward`) | 2026-12-02 도입, 절차는 [STEERING](STEERING.md) |
 
 최신 조향 판정: **전환**(2026-12-03, S3-D 결과 후). ③′(b)·S2 1차·S3-D로 이어진 연속 음성이다. 사용자 승인으로 T1(결과
-정리)과 T2(정책 v2 main 반영, "ㅇㅇ T2 진행해줘, 루프로 끝까지")를 마쳤다. T3(기능·GUI 복귀)는 사용자 결정이다.
+정리), T2(정책 v2 main 반영)를 마쳤고, T3(기능·GUI 복귀, "ㅇㅇ T3 진행해줘, 루프로 끝까지") 첫 단위를 진행했다.
 
 - S1: 결과 정리 갱신(LITERATURE_GAP 8.3)은 반영했다.
 - S2: 스텝 ② 생성기 family의 신규 지도를 0.1 m로 래스터화한 held-out. 사용자 승인("ㅇㅇ S2 진행해줘, 루프로 끝까지")으로 완료했다. 1차 `refuted`, 2차 `confirmed`(`RESOLUTION_RULE_HOLDOUT.md`).
@@ -112,9 +112,8 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 
 ## 결정 대기 (사용자)
 
-1. 연구 트랙: 보류(2026-12-03, C절 재개 조건). T1·T2 완료. 다음은 T3(기능·GUI 복귀) 착수 여부.
-2. `feature/deploy-base`, `feature/seed-maps`의 main 병합(T3 첫 단위), LICENSE 보유자.
-3. 첫 릴리스 진행 여부.
+1. 연구 트랙: 보류(2026-12-03, C절 재개 조건). T1·T2 완료, T3 첫 단위(기능 브랜치 병합·LICENSE MIT·0.1.0 릴리스) 진행.
+2. T3 다음 단위: GUI_PLAN의 남은 항목(편집기 패널 등) 중 무엇을 할지.
 
 ## 자원 소진 현황
 
