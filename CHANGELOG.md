@@ -1,0 +1,34 @@
+# Changelog
+
+이 프로젝트의 주요 변경을 적습니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
+버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다(0.x 동안은 기능이 바뀔 수 있습니다).
+Notable changes, following Keep a Changelog and Semantic Versioning.
+
+## [Unreleased]
+
+### Added
+- 오픈소스 정리: CHANGELOG, CONTRIBUTING, SECURITY, 이슈·PR 템플릿, README 배지와 다운로드 안내.
+
+## [0.1.0] - 2026-12-03
+
+첫 공개 릴리스. First public release.
+
+### Added
+- 같은 지도·차량(자전거 모델)·추종기(Pure Pursuit·PID)·충돌 판정·잡음으로 Dijkstra, A*, Hybrid A*와 사용자 플래너를
+  비교하는 시뮬레이터. 요약·경로·궤적 CSV, 설정·소스 해시 manifest, 분석, PNG (`raceplan-workflow`, `raceplan-analyze`).
+- 여러 시나리오 일괄 실행과 HTML 리포트 (`raceplan-suite`, `raceplan-report`).
+- 저장 결과 탐색기: 비교 분석, 나란히 재생, 실행 연결, 플래너 파일 watch, suite 전체 보기, 실행 간 비교
+  (`raceplan-gui`, `raceplan-watch`).
+- seed 지도 생성기: 흩어진 섬·엇갈린 벽과 창·좁은 통로 지도를 seed 범위로 바이트까지 재현 가능하게 생성
+  (`raceplan-generate`, [docs/SEED_MAPS.md](docs/SEED_MAPS.md)).
+- Windows x64 배포판 `RacePlan.exe`(Python 불필요, [docs/WINDOWS_EXE.md](docs/WINDOWS_EXE.md)).
+- GitHub Actions CI: Windows(Python 3.13)·Ubuntu(3.11·3.13) 전체 테스트와 exe 빌드(번들 소스와 checkout의 바이트 동일성 검사).
+- 연구 기록: 사전 등록 → 독립 검토 → 1회 실행 절차(정책 v2)와 그 결과. 최종 주장 범위는
+  [docs/LITERATURE_GAP.md](docs/LITERATURE_GAP.md) 8.3.
+
+### Fixed (릴리스 전 수정)
+- Windows에서 탐색기·watch가 시작한 실행이 끝난 뒤 플래너가 띄운 자식 프로세스가 남을 수 있던 문제. venv의 `python.exe`(launcher)가
+  job object 할당 전에 실제 인터프리터를 띄우는 경쟁이었고, 워커를 일시 정지 상태로 만든 뒤 할당하고 재개하도록 고쳤습니다.
+
+[Unreleased]: https://github.com/wobeen/raceplan/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/wobeen/raceplan/releases/tag/v0.1.0

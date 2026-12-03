@@ -1,0 +1,54 @@
+name: 버그 제보 / Bug report
+description: 예상과 다르게 동작하는 것을 알려 주세요. Report something that does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        보안 문제는 여기에 올리지 말고 [SECURITY.md](https://github.com/wobeen/raceplan/blob/main/SECURITY.md)의 비공개 제보를 써 주세요.
+        For security issues, please use the private report described in SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: RacePlan 버전 또는 커밋 / Version or commit
+      placeholder: "0.1.0 (exe의 BUILD-INFO.txt) 또는 git 커밋"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: 실행 방법 / How you run it
+      options:
+        - RacePlan.exe (Windows 배포판)
+        - Python 설치판 (pip / uv)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS / Python
+      placeholder: "Windows 11 x64, Python 3.13"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 방법 / Steps to reproduce
+      description: 실행한 명령이나 탐색기에서 누른 순서. 시나리오·플래너 파일이 있으면 붙여 주세요.
+      placeholder: |
+        1. raceplan-workflow scenarios/demo.yaml --simulation-seeds 0 --output-dir results/raw/x
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 것과 실제 결과 / Expected vs actual
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 오류 출력·기록 / Logs
+      description: 콘솔 출력, 결과 폴더의 workflow.json·comparison_manifest.json 등. manifest에는 절대 경로와 OS 정보가 들어 있으니 경로의 사용자 이름은 가려도 됩니다.
+      render: text

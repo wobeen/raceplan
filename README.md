@@ -2,8 +2,18 @@
 
 # RacePlan
 
+[![CI](https://github.com/wobeen/raceplan/actions/workflows/ci.yml/badge.svg)](https://github.com/wobeen/raceplan/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/wobeen/raceplan)](https://github.com/wobeen/raceplan/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Dijkstra, A*, Hybrid A*와 직접 만든 플래너를 같은 지도·차량·제어 조건에서
 비교하는 2D 주행 시뮬레이터입니다. 계획 경로와 실제 주행 결과를 함께 저장합니다.
+
+- **Windows에서 바로 쓰기**: [최신 릴리스](https://github.com/wobeen/raceplan/releases/latest)에서
+  `RacePlan-<버전>-windows-x64.zip`을 받아 해시를 확인하고 압축을 푼 뒤 `RacePlan.exe`를 실행합니다
+  ([설치·사용 안내](docs/WINDOWS_EXE.md)). Python이 필요 없습니다.
+- **Python으로 설치**: 아래 "설치와 실행". 변경 내역은 [CHANGELOG](CHANGELOG.md), 기여 방법은
+  [CONTRIBUTING](CONTRIBUTING.md), 보안 제보는 [SECURITY](SECURITY.md)를 봅니다.
 
 ## 기본 기능
 
@@ -21,6 +31,8 @@ Windows PowerShell에서 Python 3.11 이상을 사용합니다. 저장소 루트
 만들고, 데모 한 건과 예제 suite를 실행한 뒤 저장된 suite로 HTML 리포트를 만듭니다.
 
 ```powershell
+git clone https://github.com/wobeen/raceplan.git
+cd raceplan
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install ".[dev]"
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison

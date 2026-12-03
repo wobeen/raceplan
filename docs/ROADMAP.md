@@ -113,7 +113,9 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 ## 결정 대기 (사용자)
 
 1. 연구 트랙: 보류(2026-12-03, C절 재개 조건). T1·T2 완료, T3 첫 단위(기능 브랜치 병합·LICENSE MIT·v0.1.0 릴리스) 완료.
-2. T3 다음 단위: 깨끗한 PC 검증, GUI_PLAN의 남은 항목(편집기 패널 등) 중 무엇을 할지.
+2. T3 다음 단위: 깨끗한 PC 검증(사용자 직접), GUI_PLAN의 남은 항목(편집기 패널 등) 중 무엇을 할지. 오픈소스 정리(CHANGELOG·
+   CONTRIBUTING·SECURITY·템플릿·배지·저장소 설정)는 12-03 완료.
+3. LICENSE 저작권자 이름, 내부 작업 기록(`.omp/`, HANDOFF, STEERING)의 공개 유지 여부.
 
 ## 자원 소진 현황
 
