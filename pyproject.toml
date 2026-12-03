@@ -15,6 +15,12 @@ dependencies = [
   "PyYAML>=6.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/wobeen/raceplan"
+Issues = "https://github.com/wobeen/raceplan/issues"
+Changelog = "https://github.com/wobeen/raceplan/blob/main/CHANGELOG.md"
+Releases = "https://github.com/wobeen/raceplan/releases"
+
 [project.scripts]
 raceplan-compare = "raceplan.compare:main"
 raceplan-plot = "raceplan.plot_comparison:main"

@@ -2,8 +2,18 @@
 
 # RacePlan
 
+[![CI](https://github.com/wobeen/raceplan/actions/workflows/ci.yml/badge.svg)](https://github.com/wobeen/raceplan/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/wobeen/raceplan)](https://github.com/wobeen/raceplan/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Compare Dijkstra, A*, Hybrid A*, and your own planner in a shared 2D vehicle
 simulation. Save planned paths, driven trajectories, outcomes, and metrics.
+
+- **Use it on Windows right away**: download `RacePlan-<version>-windows-x64.zip` from the
+  [latest release](https://github.com/wobeen/raceplan/releases/latest), check its hash, unzip it, and run
+  `RacePlan.exe` (no Python needed; [install and usage guide](docs/WINDOWS_EXE.md), Korean).
+- **Install with Python**: see "Core workflow" below. Changes are in the [CHANGELOG](CHANGELOG.md),
+  contributing notes in [CONTRIBUTING](CONTRIBUTING.md), and security reports in [SECURITY](SECURITY.md).
 
 ## Core workflow
 
@@ -11,6 +21,8 @@ Use Python 3.11 or newer in Windows PowerShell. From the repository root, create
 virtual environment, run the demo and example suite, then generate HTML from the saved suite.
 
 ```powershell
+git clone https://github.com/wobeen/raceplan.git
+cd raceplan
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install ".[dev]"
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
