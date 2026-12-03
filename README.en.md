@@ -167,3 +167,7 @@ Experimental candidates and historical runners are indexed separately in
 [feature scope](docs/FEATURE_SCOPE.md) (Korean), [results](results/README.md), and
 [handoff](docs/HANDOFF.md), which also lists the current state and next steps. Earlier README
 content is retained under [docs/archive](docs/archive/README.en.before_cleanup_20261104.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

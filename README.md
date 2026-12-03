@@ -167,3 +167,6 @@ held-out 평가에서 승격 기준을 넘지 못해 기본 플래너가 아닙�
 저장된 실험 결과는 [결과 폴더](results/README.md),
 최신 작업 상태와 다음 작업 후보는 [HANDOFF](docs/HANDOFF.md)를 참고하세요.
 
+## 라이선스
+
+MIT. [LICENSE](LICENSE)를 참고하세요.
