@@ -1,8 +1,8 @@
 # RacePlan 전체 계획과 진척 (ROADMAP)
 
 이 문서는 전체 계획과 지금까지의 진척을 한 곳에 모은 기준점이다. 상세 이력은
-[HANDOFF](HANDOFF.md), 기능·연구 상태는 [기능 범위](FEATURE_SCOPE.md), 결과 목록은
-[결과 안내](../results/README.md), 조향 점검과 방향 결정은 [STEERING](STEERING.md)에 있다.
+[HANDOFF](dev/HANDOFF.md), 기능·연구 상태는 [기능 범위](FEATURE_SCOPE.md), 결과 목록은
+[결과 안내](../results/README.md), 조향 점검과 방향 결정은 [STEERING](dev/STEERING.md)에 있다. 두 내부 작업 기록은 `docs/dev/`에 있다.
 단계가 끝나거나 방향이 바뀌면 이 문서를 먼저 고친다.
 
 마지막 갱신: 2026-12-03
@@ -17,7 +17,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 3. 환경 난이도를 차량 폭, 병목, 요구 곡률 같은 차량 기준 지표로 정규화한다.
 4. 동일 map/query/seed 짝비교와 실패 유형 계층화로, 평균이 가리는 어려운 사례를 드러낸다.
 
-이 네 가지를 해치는 방향은 [STEERING](STEERING.md) 점검에서 "차별성 위험"으로 다룬다.
+이 네 가지를 해치는 방향은 [STEERING](dev/STEERING.md) 점검에서 "차별성 위험"으로 다룬다.
 
 ## 트랙별 진척
 
@@ -98,7 +98,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 항목 | 상태 |
 |---|---|
 | 정책 v2(사전 등록 → 독립 검토 → 1회 실행 → 결과 커밋, 승격 기준, 판정 템플릿) | 2026-12-03 T2로 main에 반영(`research/policy-v2-curvature` 병합). 이후 연구 스텝의 기본 절차 |
-| Fable 조향 점검(`fable-steward`) | 2026-12-02 도입, 절차는 [STEERING](STEERING.md) |
+| Fable 조향 점검(`fable-steward`) | 2026-12-02 도입, 절차는 [STEERING](dev/STEERING.md) |
 
 최신 조향 판정: **전환**(2026-12-03, S3-D 결과 후). ③′(b)·S2 1차·S3-D로 이어진 연속 음성이다. 사용자 승인으로 T1(결과
 정리), T2(정책 v2 main 반영)를 마쳤고, T3(기능·GUI 복귀, "ㅇㅇ T3 진행해줘, 루프로 끝까지") 첫 단위를 진행했다.
@@ -108,17 +108,16 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 - S3: footprint 기반 규칙이다. S3-D(노출 자료만으로 증분 예측력 개발)는 사용자 승인("ㅇㅇ S3-D 진행해줘, 루프로 끝까지")으로 실행해 `not_selected`(gain 0.0009)였다(`FOOTPRINT_RULE_DEVELOPMENT.md`). S3-H는 하지 않는다.
 - 연구 트랙은 보류 중이다. 기능·GUI 트랙은 T3로 재개한다(사용자 결정).
 
-상세와 사용자 결정은 [STEERING](STEERING.md)에 있다.
+상세와 사용자 결정은 [STEERING](dev/STEERING.md)에 있다.
 
 ## 결정 대기 (사용자)
 
 1. 연구 트랙: 보류(2026-12-03, C절 재개 조건). T1·T2 완료, T3 첫 단위(기능 브랜치 병합·LICENSE MIT·v0.1.0 릴리스) 완료.
 2. T3 다음 단위: 깨끗한 PC 검증(사용자 직접), GUI_PLAN의 남은 항목(편집기 패널 등) 중 무엇을 할지. 오픈소스 정리(CHANGELOG·
    CONTRIBUTING·SECURITY·템플릿·배지·저장소 설정)는 12-03 완료.
-3. LICENSE 저작권자 이름, 내부 작업 기록(`.omp/`, HANDOFF, STEERING)의 공개 유지 여부.
 
 ## 자원 소진 현황
 
-seed·입력 소진 표는 [HANDOFF](HANDOFF.md) 맨 위 절에 있다. 미사용으로 보존하는 자원은 연구 생성기의 held-out seed 2387
+seed·입력 소진 표는 [HANDOFF](dev/HANDOFF.md) 맨 위 절에 있다. 미사용으로 보존하는 자원은 연구 생성기의 held-out seed 2387
 이후와 주행 seed 81 이후다(11–13, 21–23, 31–33, 41–43, 51–53, 61–63, 71–73은 사용함). 연구 재개 전에는 연구 평가에 쓰지
 않는다. 범위와 예외는 C절 재개 조건에 있다.

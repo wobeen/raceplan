@@ -177,7 +177,7 @@ held-out 평가에서 승격 기준을 넘지 못해 기본 플래너가 아닙�
 ([연구 절차](docs/COMMIT_PLAN.md), [승격 기준](docs/FEATURE_SCOPE.md)).
 연구 기능의 상태·보존 이유·이전 문서 위치는 [기능 범위](docs/FEATURE_SCOPE.md),
 저장된 실험 결과는 [결과 폴더](results/README.md),
-최신 작업 상태와 다음 작업 후보는 [HANDOFF](docs/HANDOFF.md)를 참고하세요.
+최신 작업 상태와 다음 작업 후보는 [HANDOFF](docs/dev/HANDOFF.md)(내부 작업 기록)를 참고하세요.
 
 ## 라이선스
 
