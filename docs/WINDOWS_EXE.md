@@ -103,6 +103,9 @@ uv run --locked --python 3.13 --extra exe python packaging/windows/build.py
    취소·시간 초과·`Ctrl+C`·콘솔 창 닫기 → 프로세스 잔류 없음, 해당 실행은 failed(Cancelled/Timeout).
 5. **소스 동일성**: 빌드 출력의 "RacePlan sources checked" 줄. 같은 커밋의 Python 설치판과 exe에서 demo를 실행해
    `comparison_manifest.json`과 `analysis/analysis.json`의 `source_sha256`이 같은지 비교.
+6. **편집기 패널**(0.2.0부터): 토큰 탭의 `편집기`로 공백·한글 경로의 플래너를 열어 고치고 Ctrl+S(줄 끝 유지), `새 파일`로 예제
+   복사·같은 경로 다시 만들기 거부, 외부 변경 뒤 저장 → 충돌, exe 폴더 안 파일(예: 배포판의 `examples\my_planner.py`, 복사해서 쓰는
+   예제) 열기 거부, watch를 켠 파일 저장 → 다시 실행, `licenses/CodeMirror/LICENSES.txt`와 화면의 고지 링크.
 
 ### 기록: 0.1.0 첫 빌드 (2026-11-20, Windows 11 x64, 개발 PC)
 

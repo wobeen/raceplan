@@ -6,10 +6,18 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+탐색기 안에서 플래너 파일을 고치는 편집기 패널. Explorer editor panel for planner files.
+
 ### Added
-- 오픈소스 정리: CHANGELOG, CONTRIBUTING, SECURITY, 이슈·PR 템플릿, README 배지와 다운로드 안내.
 - 탐색기 편집기 패널: 사용자 플래너 파일을 열어 고치고 저장(CodeMirror 6 번들, MIT), 예제로 새 파일 만들기, 디스크 변경 충돌
-  감지, 줄 끝·BOM 유지, watch 연동, 실패한 실행의 오류 줄로 이동. Explorer editor panel for planner files.
+  감지, 줄 끝·BOM 유지, watch 연동, 실패한 실행의 오류 행으로 이동. exe에는 CodeMirror 고지(`licenses/CodeMirror/`)가 들어갑니다.
+- 오픈소스 정리: CHANGELOG, CONTRIBUTING, SECURITY, 이슈·PR 템플릿, README 배지와 다운로드 안내.
+
+### Changed
+- 내부 작업 기록(HANDOFF, STEERING)을 `docs/dev/`로 옮겼습니다.
+- 보안 지원 버전을 0.2.x로 옮겼습니다(SECURITY.md).
 
 ## [0.1.0] - 2026-12-03
 
@@ -32,5 +40,6 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 - Windows에서 탐색기·watch가 시작한 실행이 끝난 뒤 플래너가 띄운 자식 프로세스가 남을 수 있던 문제. venv의 `python.exe`(launcher)가
   job object 할당 전에 실제 인터프리터를 띄우는 경쟁이었고, 워커를 일시 정지 상태로 만든 뒤 할당하고 재개하도록 고쳤습니다.
 
-[Unreleased]: https://github.com/wobeen/raceplan/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/wobeen/raceplan/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/wobeen/raceplan/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wobeen/raceplan/releases/tag/v0.1.0
