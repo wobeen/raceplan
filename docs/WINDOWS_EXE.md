@@ -5,7 +5,7 @@ Python에 설치한 RacePlan(`raceplan-*` 명령)과 결과·CSV 형식이 같�
 
 ## 설치
 
-1. `RacePlan-<버전>-windows-x64.zip`(약 27 MiB, 풀면 약 63 MiB)과 `.sha256` 파일을 받는다. PowerShell에서 해시를 확인한다.
+1. `RacePlan-<버전>-windows-x64.zip`(약 28 MiB, 풀면 약 65 MiB)과 `.sha256` 파일을 받는다. PowerShell에서 해시를 확인한다.
    `(Get-FileHash .\RacePlan-<버전>-windows-x64.zip -Algorithm SHA256).Hash`가 `.sha256` 파일의 값과 같아야 한다.
    해시는 받은 파일이 게시된 파일과 같은지만 확인한다. 누가 만들었는지는 증명하지 않으니 두 파일 모두 공식 배포처에서 받는다.
 2. zip을 마우스 오른쪽 버튼 → **모두 압축 풀기**로 푼다(zip 안에서 바로 실행하지 않는다). 쓰기 권한이 없는 폴더
@@ -141,3 +141,24 @@ main `44ae339`(배포 기반·seed 지도·job 수정·LICENSE 병합 뒤)를 �
 - 그 zip(`tar`로 풀기)으로 위 검증표 1·2·5와 4 일부를 다시 돌려 같은 결과를 얻었다(1: 0/1, 2: complete·CSV·PNG, 4: 취소·
   시간 초과·Ctrl+Break 모두 자식 잔류 없음, 5: `source_sha256` 59/59·2/2). 미확인 항목은 위와 같다.
 - 위의 `44ae339` 기록과 RacePlan 소스는 job 재개 수정(`709eeaf`) 외에 같다.
+
+### 기록: 0.2.0 공개 릴리스 (2026-12-04, GitHub Release `v0.2.0`, Windows 11 x64, 개발 PC)
+
+- 태그 `v0.2.0` = `2e4816e`(편집기 패널 `f8414f5` 뒤 버전 올림). 첨부 zip은 그 커밋의 CI 산출물(run 47346485482,
+  `BUILD-INFO.txt`: RacePlan 0.2.0, 커밋 `2e4816e`, 미커밋 변경 없음, Python 3.13.17)이다. sha256
+  `54f7268a47d879faf1d2555a7a4f92d16a266cd3abfa09c1a1b4e5c1f8da8318`(Release에서 다시 받아 일치 확인). 태그 push가 만든 run의
+  zip은 첨부하지 않았다. zip 27.9 MiB, 풀면 약 65 MiB. `licenses/`: CodeMirror, Python, NumPy, Pillow, PyYAML, PyInstaller, RacePlan.
+- 그 zip을 `C:\rpv\x`에 풀어(Windows `tar.exe`) 확인했다. 2·3·6은 exe 탐색기(`--no-browser`)를 headless Chromium으로 조작했다.
+
+| 항목 | 결과 |
+|---|---|
+| 1 깨끗한 환경 흉내 | PATH=System32, PYTHON* 제거, 무관한 공백·한글 폴더에서 `watch --once`: 예제 0, 없는 모듈(scipy) 1 + 안내 |
+| 2 첫 비교 | 화면 `+ 새 실행` → demo + astar + 한글 경로 플래너(클래스 찾기·신뢰 확인) → complete, 결과가 열림, `workflow.json` complete, CSV·PNG |
+| 3 watch | 화면 watch: 편집기 저장 → 다시 실행(1 → 2 → 3회), watch 끄기 뒤 저장 → 실행 없음. 실행 중 저장 → 이전 실행 취소는 실행이 약 3초라 겹치지 않아 확인 못 함 |
+| 4 오류·종료 | 일부: 자식 `ping.exe`를 띄운 느린 플래너를 API로 취소 → cancelled, 자식 잔류 없음, 탐색기 종료 뒤 RacePlan.exe 잔류 없음. job 코드는 0.1.0 이후 바뀌지 않음 |
+| 5 소스 동일성 | `2e4816e` 깨끗한 clone(Windows checkout, CRLF)과 exe의 demo 실행: `source_sha256` 60/60, 2/2. 개발 worktree의 `gui/planner_files.py`는 편집 도구가 LF로 써서 그 worktree에서 돌린 실행은 이 파일 해시만 다르다(59/60) |
+| 6 편집기 | exe 폴더의 `examples\my_planner.py` 열기 거부, 한글 경로 플래너 열기·수정·저장(CRLF 유지), 외부 변경 뒤 저장 → 충돌 → 디스크 내용 다시 열기, 새 파일 = 예제 바이트·같은 경로 다시 만들기 거부, 고지 `/vendor/codemirror.LICENSES.txt` 200 |
+| 미확인 | Windows Sandbox·새 VM(사용자 예정), 실제 더블클릭 시 SmartScreen, 읽기 전용 설치 폴더, Windows Terminal 탭 닫기, 실행 중 저장 취소, CLI watch 상시 모드, 시간 초과·Ctrl+Break·콘솔 창 닫기·잘못된 경로·토큰 없는 탭(exe에서) |
+
+- 로컬 전체 pytest(`2e4816e`): 첫 실행 1 failed(run audit 영역의 `invalid_audit` 단언, 기존 부하 의존 간헐 실패로 판단; 해당 파일들
+  단독 30 passed), 다시 돌려 363 passed, 1 skipped.
