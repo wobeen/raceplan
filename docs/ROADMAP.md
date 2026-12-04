@@ -40,7 +40,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 보완 2-1–2-3 | suite 전체 보기, 연구 조건 실행, 실행 간 비교 | 완료, main 병합(11-21) |
 | 배포 기반 | README, CI(Windows·Ubuntu pytest, exe 빌드) | 완료, main 병합(12-03, T3) |
 | seed 지도 엔진 | seed → 지도·시나리오 생성기, CLI·GUI | 완료, main 병합(12-03, T3) |
-| 첫 릴리스 0.1.x | GitHub Release, 깨끗한 PC 검증 | `v0.1.0` 공개(12-03, `86eb0d4`, CI 산출물 zip). LICENSE MIT |
+| 첫 릴리스 0.1.x | GitHub Release, 깨끗한 PC 검증 | `v0.1.0` 공개(12-03, `86eb0d4`, CI 산출물 zip). LICENSE MIT. 깨끗한 PC 검증은 0.2.0 행으로 넘김 |
 | 편집기 패널 | 탐색기 안 플래너 편집 → watch | 완료(12-04, 사용자 결정: CodeMirror 6 번들, 예제로 새 파일). `docs/GUI_PLAN.md` 보완 3 |
 | 릴리스 0.2.0 | 편집기 패널 포함 | `v0.2.0` 공개(12-04, `2e4816e`, CI 산출물 zip, 검증표 1·2·5·6과 3·4 일부). 깨끗한 PC(Sandbox·새 VM) 검증은 남음 |
 | 터미널 패널 | 탐색기 안 셸 | 보류 권장 |
@@ -101,8 +101,9 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 정책 v2(사전 등록 → 독립 검토 → 1회 실행 → 결과 커밋, 승격 기준, 판정 템플릿) | 2026-12-03 T2로 main에 반영(`research/policy-v2-curvature` 병합). 이후 연구 스텝의 기본 절차 |
 | Fable 조향 점검(`fable-steward`) | 2026-12-02 도입, 절차는 [STEERING](dev/STEERING.md) |
 
-최신 조향 판정: **전환**(2026-12-03, S3-D 결과 후). ③′(b)·S2 1차·S3-D로 이어진 연속 음성이다. 사용자 승인으로 T1(결과
-정리), T2(정책 v2 main 반영)를 마쳤고, T3(기능·GUI 복귀, "ㅇㅇ T3 진행해줘, 루프로 끝까지") 첫 단위를 진행했다.
+연구 트랙 최신 조향 판정: **전환**(2026-12-03, S3-D 결과 후). ③′(b)·S2 1차·S3-D로 이어진 연속 음성이다. 사용자 승인으로 T1(결과
+정리), T2(정책 v2 main 반영)를 마쳤고, T3(기능·GUI 복귀)에서 배포·seed 지도 병합, v0.1.0, 편집기 패널, v0.2.0을 했다. 기능 단계의
+최신 판정은 유지(2026-12-04, v0.2.0 릴리스 기록 점검, `docs/dev/STEERING.md`).
 
 - S1: 결과 정리 갱신(LITERATURE_GAP 8.3)은 반영했다.
 - S2: 스텝 ② 생성기 family의 신규 지도를 0.1 m로 래스터화한 held-out. 사용자 승인("ㅇㅇ S2 진행해줘, 루프로 끝까지")으로 완료했다. 1차 `refuted`, 2차 `confirmed`(`RESOLUTION_RULE_HOLDOUT.md`).
