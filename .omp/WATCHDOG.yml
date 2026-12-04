@@ -17,5 +17,5 @@ advisors:
       - 보고와 근거의 불일치: 실행하지 않은 검증을 했다고 쓰기, 결과 CSV·decision.json과 다른 수치.
       - 연구 차별성 위험: docs/ROADMAP.md "목표와 차별점"의 네 항목을 해치는 방향(예: controller를 바꿔 planner
         효과 분리를 깨는 가설)을 사전 등록이나 제안에 넣는 것.
-      - 계획 이탈: docs/ROADMAP.md·docs/HANDOFF.md 맨 위 절과 다른 작업을 사용자 승인 없이 시작하는 것.
+      - 계획 이탈: docs/ROADMAP.md·docs/dev/HANDOFF.md 맨 위 절과 다른 작업을 사용자 승인 없이 시작하는 것.
       중대한 위반만 concern, 결과를 무효로 만드는 경우만 blocker로 쓴다.

@@ -11,8 +11,8 @@ tools: read, grep, glob, web_search
 ## 기준 문서 (먼저 읽는다)
 
 - 전체 계획과 진척: `docs/ROADMAP.md`
-- 현재 상태·다음 작업·이력: `docs/HANDOFF.md` (맨 위 절이 최신)
-- 이전 조향 점검과 결정: `docs/STEERING.md`
+- 현재 상태·다음 작업·이력: `docs/dev/HANDOFF.md` (맨 위 절이 최신)
+- 이전 조향 점검과 결정: `docs/dev/STEERING.md`
 - 연구 차별성의 근거: `docs/LITERATURE_GAP.md`
 - 정책: `docs/COMMIT_PLAN.md`(연구 절차), `docs/FEATURE_SCOPE.md`(기능 범위·승격 기준·판정 템플릿), `results/README.md`(봉인·held-out 규칙)
 - 결과: `results/analysis/*/decision.json`, `summary.csv`, 각 연구 문서 `docs/*_DEVELOPMENT*.md`, `docs/*_HOLDOUT.md`
