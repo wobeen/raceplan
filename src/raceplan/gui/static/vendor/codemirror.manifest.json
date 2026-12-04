@@ -1,0 +1,70 @@
+{
+  "file": "codemirror.js",
+  "sha256": "ebbfbf5df7de506d1af0cc4ae8d60b49e7fbb5d7d976572a818a72cf1a2d35de",
+  "packages": {
+    "@codemirror/autocomplete": {
+      "version": "6.20.4",
+      "license": "MIT"
+    },
+    "@codemirror/commands": {
+      "version": "6.11.2",
+      "license": "MIT"
+    },
+    "@codemirror/lang-python": {
+      "version": "6.2.1",
+      "license": "MIT"
+    },
+    "@codemirror/language": {
+      "version": "6.13.1",
+      "license": "MIT"
+    },
+    "@codemirror/search": {
+      "version": "6.7.3",
+      "license": "MIT"
+    },
+    "@codemirror/state": {
+      "version": "6.7.6",
+      "license": "MIT"
+    },
+    "@codemirror/streamparser": {
+      "version": "6.0.0",
+      "license": "MIT"
+    },
+    "@codemirror/view": {
+      "version": "6.44.2",
+      "license": "MIT"
+    },
+    "@lezer/common": {
+      "version": "1.5.7",
+      "license": "MIT"
+    },
+    "@lezer/highlight": {
+      "version": "1.2.5",
+      "license": "MIT"
+    },
+    "@lezer/lr": {
+      "version": "1.4.13",
+      "license": "MIT"
+    },
+    "@lezer/python": {
+      "version": "1.1.21",
+      "license": "MIT"
+    },
+    "@marijn/find-cluster-break": {
+      "version": "1.0.4",
+      "license": "MIT"
+    },
+    "crelt": {
+      "version": "1.0.7",
+      "license": "MIT"
+    },
+    "style-mod": {
+      "version": "4.1.5",
+      "license": "MIT"
+    },
+    "w3c-keyname": {
+      "version": "2.2.8",
+      "license": "MIT"
+    }
+  }
+}

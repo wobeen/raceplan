@@ -1,7 +1,9 @@
 """Serve the saved-results explorer on this computer only.
 
-Reading is GET only. Starting, cancelling or watching a comparison is a POST that must come from this page: the Host and Origin
-must be this server, the X-RacePlan-Token header must carry the session token, and the body must be a small JSON object.
+Saved results are read with GET. Starting, cancelling or watching a comparison, and the editor panel's planner file
+requests (reading included, so a local file never leaves through a tokenless GET), are POSTs that must come from this
+page: the Host and Origin must be this server, the X-RacePlan-Token header must carry the session token, and the body
+must be a small JSON object.
 The token is never in the page or an API answer: it travels only in the #fragment of the address this command opens
 or prints (fragments are not sent to servers), so another program that merely fetches the page cannot start a run.
 Comparisons run as a separate raceplan.workflow process (see raceplan.gui.jobs)."""
@@ -32,6 +34,7 @@ from raceplan.gui.analysis import BadQuery
 from raceplan.gui.console import CLOSE_DEADLINE_S, on_console_close
 from raceplan.gui.data import Explorer, UnknownItem, _formula_risk, find_runs
 from raceplan.gui.frozen import default_results, default_scenarios, is_frozen
+from raceplan.gui import planner_files
 from raceplan.gui.jobs import Busy, GenerateRejected, JobError, Jobs
 from raceplan.gui.planner_scan import ScanError, classes as planner_classes
 
@@ -40,11 +43,16 @@ PAGE = Path(__file__).parent / 'static/index.html'
 TOKEN_FRAGMENT = 'token'
 LOAD_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, csv.Error)
 MAX_BODY = 16 * 1024
+EDIT_MAX_BODY = 4 * planner_files.MAX_BYTES + 16 * 1024  # A saved file is JSON-escaped: up to 4 bytes per byte.
 DRAIN_LIMIT = 1024 * 1024  # Larger refused bodies are not read; the connection is just closed.
 BODY_DEADLINE_S = 5.0  # For the whole body, not per read: a slow sender cannot hold a server thread.
 WRITE_TIMEOUT_S = 10.0
 JOB_PATH = re.compile(r'/api/jobs/([0-9a-f]{16})')
-JOB_POST = re.compile(r'/api/(?:jobs(?:/([0-9a-f]{16})/cancel)?|(watch)(/stop)?|(planner-classes))')
+JOB_POST = re.compile(
+    r'/api/(?:jobs(?:/([0-9a-f]{16})/cancel)?|(watch)(/stop)?|(planner-classes)|(planner-file)(?:/(save|new))?)')
+VENDOR = {'/vendor/codemirror.js': ('codemirror.js', 'text/javascript; charset=utf-8'),
+          '/vendor/codemirror.LICENSES.txt': ('codemirror.LICENSES.txt', 'text/plain; charset=utf-8')}
+VENDOR_FOLDER = Path(__file__).parent / 'static/vendor'
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -103,7 +111,9 @@ class Handler(BaseHTTPRequestHandler):
                        'timeout_s': None, 'output_folder': None, 'current_job': None}
         else:
             options = jobs.options()
-        return {**options, 'frozen': is_frozen()}  # The packaged exe has no raceplan-run or pip for the page to suggest.
+        # The editor panel writes user files, so it is on exactly when runs are (the read-only explorer changes nothing).
+        editor = {'enabled': jobs is not None, 'max_bytes': planner_files.MAX_BYTES}
+        return {**options, 'editor': editor, 'frozen': is_frozen()}  # The exe has no raceplan-run or pip to suggest.
 
     @staticmethod
     def _single(multi, key, default=None):
@@ -140,6 +150,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if url.path == '/':
                 self._send(HTTPStatus.OK, PAGE.read_bytes(), 'text/html; charset=utf-8')
+            elif url.path in VENDOR:
+                name, content_type = VENDOR[url.path]
+                self._send(HTTPStatus.OK, (VENDOR_FOLDER / name).read_bytes(), content_type)
             elif url.path == '/api/runs':
                 self._json(HTTPStatus.OK, {'root': str(explorer.root), 'runs': explorer.runs()})
             elif url.path == '/api/run':
@@ -258,8 +271,9 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             self._refuse(HTTPStatus.LENGTH_REQUIRED, 'Content-Length is required')
             return
-        if not 0 <= length <= MAX_BODY:
-            self._refuse(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f'body must be at most {MAX_BODY} bytes')
+        limit = EDIT_MAX_BODY if route[5] and route[6] == 'save' else MAX_BODY
+        if not 0 <= length <= limit:
+            self._refuse(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f'body must be at most {limit} bytes')
             return
         jobs = self.server.jobs
         if jobs is None:
@@ -282,6 +296,17 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(body, dict) or set(body) != {'file'}:
                     raise JobError('give {"file": PATH}')
                 self._json(HTTPStatus.OK, planner_classes(body['file']))
+            elif route[5]:
+                # The editor panel: read, save (only over the text it read) or create a planner file; never runs it.
+                if route[6] == 'save':
+                    if not isinstance(body, dict) or set(body) != {'file', 'text', 'base_sha256'}:
+                        raise JobError('give {"file": PATH, "text": TEXT, "base_sha256": SHA256}')
+                    self._json(HTTPStatus.OK, planner_files.save(body['file'], body['text'], body['base_sha256']))
+                else:
+                    if not isinstance(body, dict) or set(body) != {'file'}:
+                        raise JobError('give {"file": PATH}')
+                    opened = planner_files.create if route[6] == 'new' else planner_files.read
+                    self._json(HTTPStatus.OK, opened(body['file']))
             elif route[2] and route[3]:
                 self._json(HTTPStatus.OK, {'watch': jobs.stop_watch()})
             elif route[2]:
@@ -290,15 +315,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(HTTPStatus.ACCEPTED, jobs.start(body))
         except GenerateRejected as exc:  # Maps made, some without a drivable path: nothing ran; say which and where.
             self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {'error': str(exc), 'family': exc.family, 'rejected': exc.rejected})
+        except planner_files.Conflict as exc:  # Changed on disk since it was opened: the page decides, nothing is lost.
+            self._json(HTTPStatus.CONFLICT, {'error': str(exc), 'sha256': exc.current_sha256})
         except (ValueError, UnicodeDecodeError, TypeError) as exc:  # JobError, ScanError, malformed JSON, odd JSON types
-            self._json(HTTPStatus.BAD_REQUEST,
-                       {'error': str(exc) if isinstance(exc, (JobError, ScanError)) else 'body must be valid JSON'})
+            known = (JobError, ScanError, planner_files.FileRefused)
+            self._json(HTTPStatus.BAD_REQUEST, {'error': str(exc) if isinstance(exc, known) else 'body must be valid JSON'})
         except Busy as exc:
             self._json(HTTPStatus.CONFLICT, {'error': str(exc)})
         except KeyError:
             self._json(HTTPStatus.NOT_FOUND, {'error': 'unknown job'})
         except OSError as exc:
-            self._json(HTTPStatus.INTERNAL_SERVER_ERROR, {'error': f'could not start the comparison: {exc}'})
+            what = 'read or write the file' if route[5] else 'start the comparison'
+            self._json(HTTPStatus.INTERNAL_SERVER_ERROR, {'error': f'could not {what}: {exc}'})
 
 
 class ExplorerServer(ThreadingHTTPServer):

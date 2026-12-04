@@ -32,6 +32,13 @@ uv run --locked --extra dev python -m pytest -q
 
 Windows exe 빌드는 [docs/WINDOWS_EXE.md](docs/WINDOWS_EXE.md)의 "빌드" 절을 봅니다.
 
+탐색기 편집기 패널의 CodeMirror 번들(`src/raceplan/gui/static/vendor/`)은 빌드한 파일을 커밋해 둡니다. 패키지 버전을 바꿀 때만
+Node.js로 다시 만들고, `codemirror.js`·`codemirror.LICENSES.txt`·`codemirror.manifest.json`을 함께 커밋합니다.
+
+```powershell
+cd packaging/editor; npm ci; node build.mjs
+```
+
 ## PR 규칙
 
 - 한 PR은 한 가지 변경. 동작이 바뀌면 테스트를 추가·수정하고, 사용자에게 보이는 변경은 README와

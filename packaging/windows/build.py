@@ -48,6 +48,10 @@ def check_sources(app):
                          f'changed={changed}')
     if not (app / '_internal' / 'raceplan' / 'gui' / 'static' / 'index.html').is_file():
         raise SystemExit('the explorer page (raceplan/gui/static/index.html) is missing from the bundle')
+    vendor = 'raceplan/gui/static/vendor/codemirror.js'  # The editor panel; byte-equal to the committed bundle.
+    packaged_editor = app / '_internal' / vendor
+    if not packaged_editor.is_file() or _sha256(packaged_editor) != _sha256(ROOT / 'src' / vendor):
+        raise SystemExit(f'the editor bundle ({vendor}) is missing from the bundle or differs from the checkout')
     return len(expected)
 
 
@@ -70,6 +74,11 @@ def copy_licenses(app):
             target = folder / distribution.metadata['Name'] / Path(*file.parts[2:])
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(file.locate(), target)
+    editor = ROOT / 'src/raceplan/gui/static/vendor/codemirror.LICENSES.txt'  # The editor panel's bundled JavaScript.
+    if not editor.is_file():
+        raise SystemExit(f'CodeMirror license notices not found: {editor}')
+    (folder / 'CodeMirror').mkdir()
+    shutil.copyfile(editor, folder / 'CodeMirror' / 'LICENSES.txt')
     own = ROOT / 'LICENSE'
     if own.is_file():
         shutil.copyfile(own, folder / 'RacePlan-LICENSE.txt')

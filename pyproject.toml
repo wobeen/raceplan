@@ -47,7 +47,7 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-"raceplan.gui" = ["static/*"]
+"raceplan.gui" = ["static/*", "static/vendor/*"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --basetemp=.pytest-tmp"
