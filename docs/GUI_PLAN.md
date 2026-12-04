@@ -248,3 +248,38 @@ partial 자동 열기·늦은 완료가 새 결과를 덮지 않음, 단일 실�
 근거에 노이즈 모델·충돌 격자·엔진 소스·Python·NumPy와 seed 중복 없음 포함, 같은 입력을 반복한 실행은 지문 없음(자동 A 아님), 짝 한쪽
 누락이 있으면 full이 아님, 상태 파일·watch 기록은 실행 폴더 안에서만, 전환 중 비교 화면 잠금. 187 passed.
 한계: 목록 meta는 상태 파일(시각·크기)·watch 기록이 바뀔 때만 다시 읽는다(봉인된 결과의 manifest가 따로 바뀌는 경우는 다시 열어야 반영).
+
+## 보완 3: 편집기 패널 (main, 2026-12-04)
+
+사용자 결정: 편집기는 CodeMirror 6 번들(MIT), 예제로 새 파일 만들기 포함(있는 파일은 거부).
+- 번들: `packaging/editor/`(package.json 정확한 버전 고정, package-lock, esbuild IIFE)가 `static/vendor/codemirror.js`
+  (약 408 KiB, 같은 입력이면 같은 바이트)와 `codemirror.LICENSES.txt`(16 패키지 전부 MIT), `codemirror.manifest.json`(sha256·버전·
+  라이선스)을 만든다. 다시 만들기: `cd packaging/editor; npm ci; node build.mjs`. `.gitattributes`로 vendor 바이트 고정(`-text`).
+  페이지는 패널을 처음 열 때만 스크립트를 읽는다. exe 빌드는 고지를 `licenses/CodeMirror/LICENSES.txt`로 넣는다.
+- API(`gui/planner_files.py`, 모두 POST·토큰·Origin, 실행 기능이 꺼지면 403): `/api/planner-file`(읽기: text, sha256, 줄 끝,
+  BOM), `/save`(base_sha256이 지금 파일과 다르면 409와 현재 sha256, 같으면 임시 파일 + `os.replace`, 원래 줄 끝·BOM 유지,
+  본문 한도는 이 경로만 약 4 MiB), `/new`(패키지에 넣은 `static/planner_template.txt` = `examples/my_planner.py`, `xb`로 생성.
+  `.py`가 아니라서 RacePlan 소스 해시·exe 소스 비교에 들어가지 않는다).
+  거부: 절대 경로 아님, UNC(`\\`, `//`, `\/` 표기 모두), `.py` 아님·이름에 `:`(NTFS 스트림), 파일 자체가 링크·재분석 지점(상위
+  폴더 링크는 따라가고 실제 경로로 검사), RacePlan 패키지·exe 폴더 안, UTF-8 아님, 단독 CR 줄 끝, 1 MiB 초과(연 핸들에서 MAX+1까지만
+  읽음), 저장 시 읽기 전용·set-ID 파일, 모든 계정이 쓸 수
+  있는(sticky 아닌) 폴더. CRLF·LF가 섞인 파일은 열되 "줄 끝 섞임"으로 보이고 저장하면 많은 쪽으로 통일한다. 저장과 새 파일은 서버
+  안에서 한 번에 하나(lock)라 두 탭이 같은 버전을 저장하면 하나는 409. POSIX는 임시 파일에 원래 소유자·그룹·권한 비트를 연
+  descriptor로 주고(못 주면 거부) 바꾼다. 실패한 새 파일 쓰기는 지운다. 읽기도 POST로 해 토큰 없는 GET으로 로컬 파일이 새지 않게 했다.
+- 화면: 위쪽 `편집기` 버튼 → 오른쪽 패널(폭 조절). 경로·열기·새 파일, 최근 파일(localStorage 8개)과 켜 둔 watch 파일 선택,
+  상태(저장됨·저장 안 됨·충돌, 줄 끝·BOM, watch 중), 충돌 시 "디스크 내용 다시 열기"/"내 내용으로 덮어쓰기"(그때 본 sha256 기준).
+  저장 뒤 watch가 그 파일을 보면 "watch가 곧 다시 실행", 아니면 "이 파일로 새 실행"(새 실행 창에 파일을 넣고 클래스 찾기).
+  실패한 작업 로그에서 열어 둔 파일의 traceback(`File "…", line N`)이나 불러오기 문법 오류(`(<이름>, line N)`)를 찾아 그 행으로
+  이동. 저장 안 한 변경은 다른 파일 열기·창 닫기 전에 확인하고, 여는 요청 중 고친 내용도 다시 확인한다. 열기와 저장은 동시에 하지
+  않고 응답은 보낸 문서가 그대로일 때만 반영한다. 내용이 디스크와 같으면(되돌린 편집 포함) 저장하지 않는다. 2xx인데 본문이 끊긴
+  응답은 실패로 보고, 저장 결과를 모르면 다음 저장은 sha256 비교를 거친다.
+- 한계: `plan()` 안에서 난 예외는 실행이 완료되고 해당 episode가 계획 오류로 기록되며 로그에 행 번호가 없어 이동 버튼이 없다.
+  다른 프로그램이 sha256 확인과 교체 사이의 짧은 틈에 쓰면 그 내용은 덮일 수 있다. Windows ACL·POSIX 확장 ACL은 복사하지 않는다.
+  연결된 네트워크 드라이브(문자 드라이브)는 허용한다(플래너 실행과 같은 사용자 선택). 같은 계정의 다른 프로세스는 위협 모델 밖이다.
+실측(1600×900 headless Chromium, 한글 경로): 열기, 입력 후 Ctrl+S(CRLF 유지), 외부 변경 뒤 저장 → 충돌, 덮어쓰기, 문법 오류
+실행 → "오류 6행으로 이동"이 그 행으로 이동, watch 켠 뒤 편집기 저장 → watch 실행 1 → 2회, 새 파일과 같은 경로 재생성 거부.
+독립 리뷰(codex gpt-6.2-astra) 3회: 1차 FAIL(P0 늦은 저장 응답이 다른 파일 기준을 덮음, 두 요청의 확인·교체 경합, 열기 중 편집 유실,
+권한 교체 등 10건) → 반영(부모 경로 바꿔치기·같은 계정 프로세스는 위협 모델 밖으로 기각). 2차 FAIL(되돌린 편집 재저장, 끊긴 2xx 본문,
+POSIX 그룹·경로 기반 copymode) → 반영. 3차 FAIL(결과 모르는 저장 뒤 되돌림, 모든 계정이 쓰는 폴더의 임시 파일, set-ID 비트) → 반영.
+조향 점검(fable-steward): 유지, P2 4건 반영(SECURITY 위협 모델 문구, README "UNC 경로", 두 저장 경합·set-ID·모든 계정 쓰기 폴더 테스트와
+번들 MIT 단언, 기록 정정, 템플릿을 `planner_template.txt`로). 전체 pytest 363 passed, 1 skipped(POSIX 전용 테스트, Ubuntu CI에서 돈다).

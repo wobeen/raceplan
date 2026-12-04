@@ -1643,6 +1643,151 @@ def test_planner_classes_are_found_without_running_the_file(tmp_path, runner):
     assert server.post('/api/planner-classes', {'file': str(source)}, **{'X-RacePlan-Token': None})[0] == 403
 
 
+def test_the_editor_opens_and_saves_a_planner_file_keeping_its_line_ends(tmp_path, runner):
+    import hashlib
+    source = tmp_path / 'my planner 한글.py'
+    raw = b'\xef\xbb\xbf' + 'class A:\r\n    pass  # 첫 줄\r\n'.encode('utf-8')
+    source.write_bytes(raw)
+    server = runner()
+    status, opened = server.post('/api/planner-file', {'file': str(source)})
+    assert status == 200 and opened['text'] == 'class A:\n    pass  # 첫 줄\n'
+    assert opened['sha256'] == hashlib.sha256(raw).hexdigest() and opened['newline'] == 'crlf' and opened['bom']
+    status, saved = server.post('/api/planner-file/save', {'file': str(source), 'text': 'class B:\n    pass\n',
+                                                           'base_sha256': opened['sha256']})
+    assert status == 200 and source.read_bytes() == b'\xef\xbb\xbfclass B:\r\n    pass\r\n'  # Its own BOM and CRLF.
+    assert saved['sha256'] == hashlib.sha256(source.read_bytes()).hexdigest()
+    assert not [p for p in tmp_path.iterdir() if p.name.endswith('.tmp')]  # The temporary file was moved into place.
+    # Saving over the old version again (another editor changed the file meanwhile) is a conflict, not an overwrite.
+    status, reply = server.post('/api/planner-file/save', {'file': str(source), 'text': 'lost?\n',
+                                                           'base_sha256': opened['sha256']})
+    assert status == 409 and reply['sha256'] == saved['sha256'] and b'class B' in source.read_bytes()
+    assert server.post('/api/planner-file/save', {'file': str(source), 'text': 'x\n'})[0] == 400  # No base: refused.
+    big = {'file': str(source), 'text': 'x' * (1024 * 1024 + 1), 'base_sha256': saved['sha256']}
+    assert server.post('/api/planner-file/save', big)[0] == 400 and b'class B' in source.read_bytes()
+
+
+def test_the_editor_saves_mixed_line_ends_with_the_common_one_and_keeps_permissions(tmp_path, runner):
+    import os
+    import stat
+    source = tmp_path / 'p.py'
+    source.write_bytes(b'a = 1\r\nb = 2\r\nc = 3\n')
+    server = runner()
+    opened = server.post('/api/planner-file', {'file': str(source)})[1]
+    assert opened['newline'] == 'crlf' and opened['mixed'] and opened['text'] == 'a = 1\nb = 2\nc = 3\n'
+    if os.name != 'nt':
+        source.chmod(0o755)
+    saved = server.post('/api/planner-file/save', {'file': str(source), 'text': 'a = 1\nb = 2\n',
+                                                   'base_sha256': opened['sha256']})[1]
+    assert source.read_bytes() == b'a = 1\r\nb = 2\r\n' and not saved['mixed']
+    if os.name != 'nt':
+        assert stat.S_IMODE(source.stat().st_mode) == 0o755  # Not the temporary file's 0600.
+    source.chmod(stat.S_IREAD)  # Read-only (on Windows: the read-only attribute).
+    try:
+        status, reply = server.post('/api/planner-file/save', {'file': str(source), 'text': 'x = 1\n',
+                                                               'base_sha256': saved['sha256']})
+        assert status == 400 and 'read-only' in reply['error'] and source.read_bytes() == b'a = 1\r\nb = 2\r\n'
+    finally:
+        source.chmod(stat.S_IREAD | stat.S_IWRITE)
+
+
+def test_the_editor_only_touches_local_python_files_outside_raceplan(tmp_path, runner):
+    from pathlib import Path
+    import raceplan
+    server = runner()
+    (tmp_path / 'notes.txt').write_text('x', encoding='utf-8')
+    (tmp_path / 'latin.py').write_bytes(b'# \xe9\n')
+    (tmp_path / 'old_mac.py').write_bytes(b'x = 1\ry = 2\r')  # Bare CR: the editor would change every line end.
+    refused = [str(tmp_path / 'notes.txt'), str(tmp_path / 'missing.py'), 'relative.py', '\\\\server\\share\\p.py',
+               '\\/server/share/p.py', str(tmp_path / 'notes.txt:s.py'), str(tmp_path / 'latin.py'),
+               str(tmp_path / 'old_mac.py'), str(Path(raceplan.__file__).parent / 'planners' / 'astar.py')]
+    for file in refused:
+        status, reply = server.post('/api/planner-file', {'file': file})
+        assert status == 400 and reply['error'], file
+    assert server.post('/api/planner-file', {'file': str(tmp_path / 'x.py')}, **{'X-RacePlan-Token': None})[0] == 403
+    real = tmp_path / 'real.py'
+    real.write_text('x = 1\n', encoding='utf-8')
+    try:
+        (tmp_path / 'link.py').symlink_to(real)
+    except OSError:
+        return  # Creating symlinks needs a privilege on Windows; the rest is checked above.
+    assert server.post('/api/planner-file', {'file': str(tmp_path / 'link.py')})[0] == 400  # Not replaced by a plain file.
+
+
+def test_a_new_planner_file_is_the_example_and_never_replaces_a_file(tmp_path, runner):
+    target = tmp_path / 'new_planner.py'
+    server = runner()
+    status, created = server.post('/api/planner-file/new', {'file': str(target)})
+    example = (ROOT / 'examples/my_planner.py').read_bytes()
+    assert status == 200 and target.read_bytes() == (ROOT / 'src/raceplan/gui/static/planner_template.txt').read_bytes()
+    assert created['text'] == example.decode('utf-8').replace('\r\n', '\n')  # The shipped template is the example.
+    assert server.post('/api/planner-file/new', {'file': str(target)})[0] == 400  # Exists now: not replaced.
+    assert server.post('/api/planner-file/new', {'file': str(tmp_path / 'no_folder' / 'p.py')})[0] == 400
+
+
+def test_two_saves_from_the_same_version_cannot_both_win(tmp_path, runner):
+    from concurrent.futures import ThreadPoolExecutor
+    source = tmp_path / 'p.py'
+    source.write_text('x = 0\n', encoding='utf-8')
+    server = runner()
+    base = server.post('/api/planner-file', {'file': str(source)})[1]['sha256']
+    with ThreadPoolExecutor(2) as pool:
+        replies = list(pool.map(lambda n: server.post('/api/planner-file/save', {
+            'file': str(source), 'text': f'x = {n}\n', 'base_sha256': base}), (1, 2)))
+    assert sorted(status for status, _ in replies) == [200, 409]
+    [winner] = [reply for status, reply in replies if status == 200]
+    assert source.read_bytes().replace(b'\r\n', b'\n') == winner['text'].encode()
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='POSIX permission bits')
+def test_the_editor_refuses_set_id_files_and_folders_anyone_can_write(tmp_path, runner):
+    import stat
+    server = runner()
+    special = tmp_path / 'setgid.py'
+    special.write_text('x = 1\n', encoding='utf-8')
+    special.chmod(0o644 | stat.S_ISGID)
+    if not special.stat().st_mode & stat.S_ISGID:
+        pytest.skip('this file system drops the set-group-ID bit')
+    opened = server.post('/api/planner-file', {'file': str(special)})[1]
+    status, reply = server.post('/api/planner-file/save', {'file': str(special), 'text': 'x = 2\n',
+                                                           'base_sha256': opened['sha256']})
+    assert status == 400 and 'set-' in reply['error'] and special.read_text(encoding='utf-8') == 'x = 1\n'
+    shared = tmp_path / 'shared'
+    shared.mkdir()
+    shared.chmod(0o777)  # Writable by every account, without the sticky bit.
+    source = shared / 'p.py'
+    source.write_text('x = 1\n', encoding='utf-8')
+    opened = server.post('/api/planner-file', {'file': str(source)})[1]
+    status, reply = server.post('/api/planner-file/save', {'file': str(source), 'text': 'x = 2\n',
+                                                           'base_sha256': opened['sha256']})
+    assert status == 400 and 'every account' in reply['error'] and source.read_text(encoding='utf-8') == 'x = 1\n'
+
+
+def test_the_read_only_explorer_has_no_editor(tmp_path):
+    (tmp_path / 'results').mkdir()
+    source = tmp_path / 'p.py'
+    source.write_text('x = 1\n', encoding='utf-8')
+    server = RunServer(tmp_path / 'results', scenarios=None)
+    try:
+        assert server.request('GET', '/api/run-options')[1]['editor']['enabled'] is False
+        assert server.post('/api/planner-file', {'file': str(source)})[0] == 403
+    finally:
+        server.close()
+
+
+def test_the_editor_bundle_is_served_with_its_notices_and_matches_its_manifest(runner):
+    import hashlib
+    server = runner()
+    status, script = server.request('GET', '/vendor/codemirror.js')
+    manifest = json.loads((ROOT / 'src/raceplan/gui/static/vendor/codemirror.manifest.json').read_text(encoding='utf-8'))
+    assert status == 200 and hashlib.sha256(script).hexdigest() == manifest['sha256'] and b'RacePlanEditor' in script
+    status, notices = server.request('GET', '/vendor/codemirror.LICENSES.txt')
+    assert status == 200
+    for name, package in manifest['packages'].items():  # Every bundled package, with its license text.
+        assert package['license'] == 'MIT', name  # The notices and README say the editor bundle is MIT only.
+        assert f'{name} {package["version"]} ({package["license"]})'.encode() in notices, name
+    assert server.request('GET', '/vendor/other.js')[0] == 404
+
+
 def test_watch_command_runs_several_scenarios_with_noise(tmp_path, capsys):
     from raceplan.gui import watch
     planner_file = tmp_path / 'p.py'

@@ -5,3 +5,5 @@
 results/analysis/** text=auto eol=crlf
 results/analysis/**/*.pgm binary
 *.png binary
+# The editor bundle is checked against the sha256 in its manifest: keep its bytes exactly as built.
+src/raceplan/gui/static/vendor/** -text

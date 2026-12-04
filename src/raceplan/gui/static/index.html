@@ -159,6 +159,17 @@ select.fl{appearance:none;-webkit-appearance:none;font:inherit;font-size:.92em;c
 .empty small{display:block;margin-top:.5em;font-size:.85em;word-break:break-all}
 .ichk{font-size:.86em;color:var(--mut);margin:.2em 0}.ichk.ok{color:var(--teal)}.ichk.bad{color:var(--red)}
 .icov{font-size:.86em;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15em .6em;margin:.3em 0}.icov span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.icov .bad{color:var(--red)}
+.jp.ed{border-color:rgba(60,60,67,.2);background:rgba(255,255,255,.6);color:var(--ink)}.jp.ed.on{border-color:rgba(0,122,255,.45);background:rgba(0,122,255,.14);color:var(--acc)}.jp:disabled{opacity:.45;cursor:default}
+.edp{position:absolute;top:4.4em;right:.8em;bottom:.8em;width:var(--edw,46%);min-width:26em;max-width:85%;z-index:60;display:flex;flex-direction:column;gap:.45em;padding:.7em .9em .8em 1.2em;background:rgba(255,255,255,.98);border:1px solid rgba(60,60,67,.16);border-radius:1.2em;box-shadow:0 1.5em 4em rgba(40,52,90,.28)}
+.edp[hidden]{display:none}.edgrip{position:absolute;left:0;top:1.2em;bottom:1.2em;width:.55em;cursor:ew-resize;border-radius:.3em}.edgrip:hover,.edgrip.on{background:rgba(0,122,255,.18)}
+.edhd{display:flex;align-items:center;gap:.5em}.edhd b{font-size:1.05em}.edhd .sp{flex:1}.edrow{display:flex;gap:.4em;align-items:center}
+.edrow input,.edrow select{font:inherit;min-width:0;border:1px solid rgba(60,60,67,.2);border-radius:.6em;padding:.25em .5em;background:#fff}.edrow input{flex:1;font-family:"SF Mono",Consolas,monospace;font-size:.9em}.edrow select{max-width:40%}
+.edstate{display:flex;align-items:center;gap:.5em;font-size:.9em;min-height:1.6em}.edstate b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.edstate small{color:var(--mut)}.edstate .acc{color:var(--acc)}
+.edstate .t-warn{background:rgba(232,131,12,.15);color:var(--amb)}.edstate .t-bad{background:rgba(255,59,48,.13);color:var(--red)}
+.edhost{flex:1;min-height:0;border:1px solid rgba(60,60,67,.16);border-radius:.6em;overflow:hidden;background:#fff}.edhost .cm-editor{height:100%}
+.ednote{font-size:.9em;color:var(--mut);white-space:pre-wrap;word-break:break-all}.ednote:empty{display:none}.ednote.bad{color:var(--red)}
+.edconf{display:flex;gap:.5em;align-items:center;flex-wrap:wrap;font-size:.9em;color:#b4231a;background:rgba(255,59,48,.07);border:1px solid rgba(255,59,48,.3);border-radius:.8em;padding:.4em .7em}.edconf[hidden]{display:none}
+.edfoot{display:flex;gap:.5em;align-items:center}.edfoot .sp{flex:1;font-size:.8em;color:var(--mut);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.edlic{font-size:.78em;color:var(--mut)}
 </style></head><body>
 <div class="wrap"><div class="app" id="app">
  <div class="top">
@@ -167,12 +178,23 @@ select.fl{appearance:none;-webkit-appearance:none;font:inherit;font-size:.92em;c
   <div class="tabs" id="tabs"><button data-v="explore" class="on">탐색</button><button data-v="cmp">비교</button><button data-v="runs" title="같은 planner의 두 실행(예: 플래너 파일 수정 전·후)을 비교">실행 비교</button></div>
   <div class="sp"></div>
   <button class="jp" id="jobPill" hidden></button>
+  <button class="jp ed" id="edBtn" hidden aria-expanded="false" aria-controls="edp">편집기</button>
   <button class="lw" id="lw" hidden></button>
   <div class="cov" id="cov"></div>
  </div>
  <div class="msg" id="msg"></div>
  <div class="lwd" id="lwd" hidden title="눌러서 닫기"></div>
  <div class="dlgbg" id="dlgbg" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"></div></div>
+ <aside class="edp" id="edp" hidden aria-label="플래너 편집기"><div class="edgrip" id="edGrip" title="끌어서 폭 조절"></div>
+  <div class="edhd"><b>플래너 편집기</b><a class="edlic" href="/vendor/codemirror.LICENSES.txt" target="_blank" rel="noopener" title="편집기에 들어 있는 CodeMirror 패키지의 라이선스 고지">CodeMirror (MIT)</a><span class="sp"></span><button class="btn" id="edClose" title="닫아도 고친 내용은 남습니다">닫기</button></div>
+  <div class="edrow"><input type="text" id="edPath" placeholder="C:\…\my_planner.py (전체 경로)" spellcheck="false" aria-label="플래너 파일 경로"><button class="btn" id="edOpenB">열기</button><button class="btn" id="edNew" title="이 경로에 예제(my_planner.py)를 복사해 새 파일로 엽니다. 이미 있으면 만들지 않습니다">새 파일</button></div>
+  <div class="edrow"><select id="edPick" aria-label="최근·watch 파일"></select><span class="edstate" id="edState"></span></div>
+  <div class="edconf" id="edConf" hidden role="alert"><span>이 파일이 열어 둔 뒤 디스크에서 바뀌었습니다(다른 편집기 등). 저장하지 않았습니다.</span><button class="btn" id="edReload">디스크 내용 다시 열기</button><button class="btn" id="edForce">내 내용으로 덮어쓰기</button></div>
+  <div class="edhost" id="edHost"></div>
+  <div class="ednote" id="edNote" aria-live="polite"></div>
+  <div class="edfoot"><button class="btn pri" id="edSave" disabled title="Ctrl+S">저장</button><button class="btn" id="edRun" disabled title="이 파일을 고른 새 실행 대화상자를 엽니다">이 파일로 새 실행</button><button class="btn" id="edErr" hidden></button>
+   <span class="sp">저장만으로는 실행하지 않습니다 · 켜 둔 watch가 이 파일을 보면 다시 실행</span></div>
+ </aside>
  <div class="rail">
   <div class="card runs"><h3>저장된 실행 <em id="runCount"></em><button class="csvb" id="newRun" hidden>+ 새 실행</button></h3><div class="cb"><div class="list" id="runs"></div></div></div>
   <div class="card grid"><h3>Starting grid <em>선택 → Inspector</em></h3><div class="cb"><div class="list" id="grid"></div></div></div>
@@ -777,10 +799,12 @@ async function post(path,body){const r=await fetch(path,{method:'POST',headers:{
  const b=await r.json().catch(()=>({error:'응답을 읽지 못했습니다'}));if(!r.ok)throw new Error(b.error||('HTTP '+r.status));return b}
 async function loadRunOptions(){try{S.ro=await api('/api/run-options')}catch(err){S.ro={enabled:false,reason:err.message}}
  const b=$('newRun');b.hidden=false;b.disabled=!S.ro.enabled||!TOKEN;b.title=!S.ro.enabled?'실행 기능 꺼짐: '+(S.ro.reason||''):!TOKEN?NO_TOKEN:'새 비교를 별도 프로세스로 실행합니다';
+ const eb=$('edBtn'),eon=!!(S.ro.editor&&S.ro.editor.enabled);eb.hidden=false;eb.disabled=!eon||!TOKEN;
+ eb.title=!eon?'편집기 꺼짐: 읽기 전용 탐색기(--no-run)에서는 파일을 고치지 않습니다':!TOKEN?NO_TOKEN:'사용자 플래너 파일을 열어 고치고 저장합니다';
  S.watch=S.ro.watch||null;if(S.ro.current_job){S.job=S.ro.current_job;if(S.job.status==='running')pollJob()}if(S.watch&&S.watch.active)pollWatch();renderJobPill();
  if(S.ro.frozen&&S.case)renderInspector();  // 결과가 먼저 그려졌으면 exe 안내를 넣어 다시 그린다
  if(!S.runs.length)renderRuns()}  // 빈 목록 안내의 "+ 새 실행" 문구는 실행 기능 여부를 안 뒤에 정한다
-function renderJobPill(){const j=S.job,p=$('jobPill');p.hidden=!j;if(!j)return;const ph=j.workflow&&j.workflow.current_phase;
+function renderJobPill(){edRefresh();const j=S.job,p=$('jobPill');p.hidden=!j;if(!j)return;const ph=j.workflow&&j.workflow.current_phase;
  p.className='jp'+(j.status==='complete'?' ok':j.status==='running'?'':' bad');
  const w=S.watch&&S.watch.active?`watch ${S.watch.runs}회 · `:'';
  p.textContent=w+(j.status==='running'?`실행 중 · ${PHASE_LABEL[ph]||'준비'} · ${Math.round(j.elapsed_s)} s`:`실행 ${JOB_LABEL[j.status]||j.status}`)}
@@ -950,6 +974,79 @@ async function reloadRuns(force){if(!S.listReady&&!force)return;let v=null;
  if(open&&before.has(open.id)&&before.get(open.id)!==open.status&&!(S.job&&S.job.run_id===open.id))
   showMsg(`열어 둔 실행 ${open.name}의 상태가 ${open.status}(으)로 바뀌었습니다. 목록에서 다시 누르면 최신 결과를 봅니다.`)}
 setInterval(()=>{if(!document.hidden)refreshRuns()},3000);
+/* 편집기 패널: 사용자 플래너 파일을 열어 고치고 저장한다(토큰이 있는 탭에서만, 이 PC의 .py 파일만). 저장은 처음 읽은 내용의 sha256을
+   함께 보내, 열어 둔 뒤 디스크에서 바뀐 파일(다른 편집기 등)은 덮어쓰지 않고 충돌로 알린다. 저장은 실행하지 않는다: 켜 둔 watch가
+   그 파일을 보고 있으면 watch가 같은 조건으로 다시 실행한다. CodeMirror(MIT)는 패널을 처음 열 때 /vendor/codemirror.js에서 읽는다 */
+Object.assign(S,{ed:null,edFile:null,edDirty:false,edSaving:false,edConflict:null,edLoading:null,edBusy:false,edEdits:0,edDoc:0});
+const ED_RECENT='raceplan-editor-recent',WIN=/Win/.test(navigator.platform||navigator.userAgent);
+const edRecent=()=>{try{const v=JSON.parse(localStorage.getItem(ED_RECENT)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]}catch(e){return []}};
+function edRemember(f){try{localStorage.setItem(ED_RECENT,JSON.stringify([f,...edRecent().filter(x=>x!==f)].slice(0,8)))}catch(e){}}
+const edSame=(a,b)=>!!a&&!!b&&(WIN?a.replace(/\//g,'\\').toLowerCase()===b.replace(/\//g,'\\').toLowerCase():a===b);
+const edName=f=>f.split(/[\\/]/).pop();
+function edLoad(){return S.edLoading=S.edLoading||new Promise((ok,no)=>{const s=document.createElement('script');s.src='/vendor/codemirror.js';
+ s.onload=()=>window.RacePlanEditor?ok():no(new Error('편집기를 불러오지 못했습니다'));s.onerror=()=>{S.edLoading=null;no(new Error('편집기(codemirror.js)를 읽지 못했습니다'))};document.head.appendChild(s)})}
+/* 응답 본문을 다 읽지 못했거나 문서 모양이 아니면 실패로 본다(편집 중인 내용을 빈 응답으로 바꾸지 않게) */
+async function edPost(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-RacePlan-Token':TOKEN},body:JSON.stringify(body)});
+ let b=null;try{b=await r.json()}catch(e){}const doc=b&&typeof b.file==='string'&&typeof b.text==='string'&&typeof b.sha256==='string';
+ if(r.ok&&!doc)return {ok:false,status:r.status,body:{error:'응답을 다 읽지 못했습니다'}};return {ok:r.ok,status:r.status,body:b||{error:'응답을 읽지 못했습니다'}}}
+function edNote(t,bad){const n=$('edNote');n.textContent=t||'';n.className='ednote'+(bad?' bad':'')}
+const edWatched=()=>!!(S.edFile&&S.watch&&S.watch.active&&S.watch.files.some(f=>edSame(f,S.edFile.file)));
+function edPicks(){const w=S.watch&&S.watch.active?S.watch.files:[],all=[...w,...edRecent()].filter((f,i,a)=>a.findIndex(g=>edSame(f,g))===i);
+ $('edPick').innerHTML='<option value="">최근·watch 파일…</option>'+all.map(f=>`<option value="${esc(f)}">${w.some(g=>edSame(f,g))?'watch · ':''}${esc(edName(f))} — ${esc(f)}</option>`).join('')}
+/* 실패한 실행의 로그에서 열어 둔 파일의 마지막 오류 줄을 찾는다: Python traceback(File "…", line N)과
+   플래너를 불러오지 못한 문법 오류(cannot load custom planner <파일>:<클래스>: … (<파일 이름>, line N)) */
+function edErrorLine(){const j=S.job,f=S.edFile;if(!f||!j||j.status==='running'||j.status==='complete'||!Array.isArray(j.log))return null;let line=null;
+ for(const s of j.log){let m=/File "([^"]+)", line (\d+)/.exec(s);if(m&&edSame(m[1],f.file))line=+m[2];
+  m=/cannot load custom planner (.+?):[^:\s]+: .*, line (\d+)\)\s*$/.exec(s);if(m&&edSame(m[1],f.file)&&s.trimEnd().endsWith(`(${edName(f.file)}, line ${m[2]})`))line=+m[2]}return line}
+function edRefresh(){if($('edp').hidden)return;const f=S.edFile,box=$('edState'),line=edErrorLine(),eb=$('edErr');
+ $('edSave').disabled=!f||S.edSaving||!!S.edConflict;$('edRun').disabled=!f;$('edConf').hidden=!S.edConflict;
+ eb.hidden=!line;if(line){eb.textContent=`오류 ${line}행으로 이동`;eb.dataset.line=line}
+ if(!f){box.innerHTML='<small>파일을 열거나 새로 만드세요</small>';return}
+ const [cls,label]=S.edConflict?['t-bad','충돌']:S.edDirty?['t-warn','저장 안 됨']:['t-ok','저장됨'];
+ const nl=f.newline==='crlf'?'CRLF':'LF',mixed=f.mixed?`<small class="acc" title="이 파일은 CRLF와 LF가 섞여 있습니다. 고쳐 저장하면 모든 줄이 ${nl}가 됩니다">줄 끝 섞임</small>`:'';
+ box.innerHTML=`<b title="${esc(f.file)}">${esc(edName(f.file))}</b><span class="tag ${cls}">${label}</span><small>${nl}${f.bom?' · BOM':''} · UTF-8</small>${mixed}${edWatched()?'<small class="acc">watch 중</small>':''}`}
+async function edShow(){const p=$('edp');p.hidden=false;$('edBtn').classList.add('on');$('edBtn').setAttribute('aria-expanded','true');edPicks();edRefresh();
+ try{await edLoad();if(!S.ed)S.ed=window.RacePlanEditor.create($('edHost'),{onChange:()=>{S.edEdits++;if(!S.edDirty){S.edDirty=true;edRefresh()}},onSave:()=>edSave(false)})}
+ catch(e){edNote(e.message,true);return}(S.edFile?S.ed:$('edPath')).focus()}
+function edHide(){$('edp').hidden=true;$('edBtn').classList.remove('on');$('edBtn').setAttribute('aria-expanded','false');$('edBtn').focus()}  // 닫아도 고친 내용은 남는다
+/* 열기와 저장은 동시에 하지 않는다. 응답은 그 요청을 보낸 문서(edDoc)가 그대로일 때만 반영한다 */
+async function edOpen(file,create,discard){file=(file||'').trim();if(!S.ed||S.edBusy||S.edSaving)return;if(!file){edNote('파일의 전체 경로를 적으세요(예: C:\\…\\my_planner.py).',true);$('edPath').focus();return}
+ if(S.edDirty&&!discard&&!confirm('저장하지 않은 변경이 있습니다. 버리고 '+(create?'새 파일을 만들까요?':'이 파일을 열까요?')))return;
+ const edits=S.edEdits;S.edBusy=true;edNote(create?'새 파일을 만드는 중…':'여는 중…');
+ try{const r=await edPost(create?'/api/planner-file/new':'/api/planner-file',{file});
+  if(!r.ok){edNote((create?'만들지 못했습니다: ':'열지 못했습니다: ')+tokenHint(r.body.error||'HTTP '+r.status),true);return}
+  if(S.edEdits!==edits&&!confirm('여는 동안 고친 내용이 있습니다. 버리고 '+edName(r.body.file)+'을(를) 열까요?')){edNote('');return}
+  S.edDoc++;S.edFile=r.body;S.edConflict=null;S.ed.setText(r.body.text);S.edDirty=false;$('edPath').value=r.body.file;edRemember(r.body.file);edPicks();
+  edNote(create?'예제를 복사해 새 파일을 만들었습니다. 고친 뒤 Ctrl+S로 저장하고 "이 파일로 새 실행"으로 비교하세요.':'');edRefresh();S.ed.focus()}
+ catch(e){edNote('서버에 닿지 못했습니다: '+e.message,true)}finally{S.edBusy=false}}
+/* force: 충돌 뒤 사용자가 덮어쓰기를 고른 경우. 그때 본 디스크 내용의 sha256을 기준으로 보내, 그 사이 또 바뀌었으면 다시 충돌이 된다 */
+async function edSave(force){const f=S.edFile;if(!f||S.edSaving||S.edBusy||(S.edConflict&&!force))return;
+ if(!force&&!f.uncertain&&S.ed.getText()===f.text){S.edDirty=false;edRefresh();edNote('바뀐 내용이 없어 저장하지 않았습니다.');return}  // 되돌린 편집도 같은 내용: 다시 쓰지 않는다(watch도 다시 실행하지 않는다)
+ S.edSaving=true;edRefresh();const text=S.ed.getText(),base=force?S.edConflict:f.sha256,doc=S.edDoc;
+ try{const r=await edPost('/api/planner-file/save',{file:f.file,text,base_sha256:base});if(doc!==S.edDoc)return;
+  if(r.ok){S.edFile=r.body;S.edConflict=null;S.edDirty=S.ed.getText()!==text;  // 저장하는 사이 더 고쳤으면 여전히 "저장 안 됨"
+   edNote(edWatched()?'저장했습니다. watch가 곧 같은 조건으로 다시 실행합니다.':'저장했습니다. 실행은 하지 않았습니다. "이 파일로 새 실행"이나 watch로 비교하세요.')}
+  else if(r.status===409&&typeof r.body.sha256==='string'){S.edConflict=r.body.sha256;edNote('')}
+  else if(r.status>=200&&r.status<300){f.uncertain=true;edNote('저장됐는지 확인하지 못했습니다(응답이 끊김). 다시 저장하면 디스크 내용과 먼저 비교합니다.',true)}  // 다음 저장은 sha256 확인을 거친다
+  else edNote('저장하지 못했습니다: '+tokenHint(r.body.error||'HTTP '+r.status),true)}
+ catch(e){if(doc===S.edDoc){f.uncertain=true;edNote('서버에 닿지 못했습니다: '+e.message,true)}}finally{S.edSaving=false;edRefresh()}}
+$('edBtn').onclick=()=>$('edp').hidden?edShow():edHide();
+$('edClose').onclick=edHide;
+$('edOpenB').onclick=()=>edOpen($('edPath').value,false);
+$('edNew').onclick=()=>edOpen($('edPath').value,true);
+$('edPath').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();edOpen($('edPath').value,false)}};
+$('edPick').onchange=e=>{const v=e.target.value;e.target.value='';if(v){$('edPath').value=v;edOpen(v,false)}};
+$('edSave').onclick=()=>edSave(false);
+$('edReload').onclick=()=>edOpen(S.edFile.file,false,true);  // 사용자가 디스크 내용을 고른 것: 확인을 다시 묻지 않는다(실패하면 고친 내용은 그대로 "저장 안 됨")
+$('edForce').onclick=()=>{if(confirm('디스크에서 바뀐 내용을 이 편집기의 내용으로 덮어씁니다. 계속할까요?'))edSave(true)};
+$('edErr').onclick=()=>{const n=+$('edErr').dataset.line;if(S.ed&&n)S.ed.gotoLine(n)};
+$('edRun').onclick=()=>{const f=S.edFile;if(!f)return;if(S.edDirty&&!confirm('저장하지 않은 변경은 실행에 들어가지 않습니다(디스크의 파일을 실행합니다). 그래도 열까요?'))return;
+ if(!S.ro||!S.ro.enabled||!TOKEN){edNote('이 탭에서는 실행할 수 없습니다.',true);return}
+ closeDialog();openDialog('form');if($('rdFile')){$('rdFile').value=f.file;findClasses()}};
+$('edGrip').onpointerdown=e=>{e.preventDefault();const g=$('edGrip'),app=$('app').getBoundingClientRect();g.classList.add('on');g.setPointerCapture(e.pointerId);
+ g.onpointermove=m=>{const w=Math.min(Math.max((app.right-m.clientX)/app.width*100,30),85);$('edp').style.setProperty('--edw',w.toFixed(1)+'%')};
+ g.onpointerup=()=>{g.classList.remove('on');g.onpointermove=g.onpointerup=null}};
+window.addEventListener('beforeunload',e=>{if(S.edDirty){e.preventDefault();e.returnValue=''}});
 
 (async()=>{loadRunOptions();try{S.runsVersion=(await api('/api/runs-version')).version}catch(err){}try{const d=await api('/api/runs');S.root=d.root;S.runs=d.runs;renderRuns();S.listReady=true;  // 첫 목록 전에는 자동 갱신(새 표시)을 하지 않는다
  if(!S.runs.length)return;  // 빈 목록 안내는 "저장된 실행" 카드 안에 있다(다른 카드를 가리지 않게)

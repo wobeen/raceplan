@@ -8,6 +8,8 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 
 ### Added
 - 오픈소스 정리: CHANGELOG, CONTRIBUTING, SECURITY, 이슈·PR 템플릿, README 배지와 다운로드 안내.
+- 탐색기 편집기 패널: 사용자 플래너 파일을 열어 고치고 저장(CodeMirror 6 번들, MIT), 예제로 새 파일 만들기, 디스크 변경 충돌
+  감지, 줄 끝·BOM 유지, watch 연동, 실패한 실행의 오류 줄로 이동. Explorer editor panel for planner files.
 
 ## [0.1.0] - 2026-12-03
 

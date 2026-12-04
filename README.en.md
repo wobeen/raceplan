@@ -102,6 +102,14 @@ the list shows its planner file version (first 8 characters of the sha256) and i
 from saved results only: cases are paired by their saved scenario and map file hashes and identical conditions,
 episodes by planner and common seed, with whole-run totals, paired changes and B − A deltas kept apart.
 
+The `편집기` (editor) button opens a planner file inside the explorer to edit and save it (CodeMirror 6, Python
+highlighting). Type the full path and open it, or create a new file there from the example (an existing file is
+never replaced). `Ctrl+S` saves and keeps the file's own line endings and BOM. If another editor changed the file
+after it was opened, saving reports a conflict instead of overwriting it. Saving does not run anything; an active
+watch on that file reruns it. A failed run (a syntax error, say) offers a jump to the error line. The editor needs
+the token address (it is off with `--no-run`) and opens only local UTF-8 `.py` files up to 1 MiB, not UNC network
+paths, files that are themselves links, or RacePlan's own files.
+
 Without Python, use the Windows `RacePlan.exe` package (zip); installing, running and building are in the
 [Windows exe guide](docs/WINDOWS_EXE.md) (Korean).
 
