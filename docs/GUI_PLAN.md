@@ -283,3 +283,6 @@ partial 자동 열기·늦은 완료가 새 결과를 덮지 않음, 단일 실�
 POSIX 그룹·경로 기반 copymode) → 반영. 3차 FAIL(결과 모르는 저장 뒤 되돌림, 모든 계정이 쓰는 폴더의 임시 파일, set-ID 비트) → 반영.
 조향 점검(fable-steward): 유지, P2 4건 반영(SECURITY 위협 모델 문구, README "UNC 경로", 두 저장 경합·set-ID·모든 계정 쓰기 폴더 테스트와
 번들 MIT 단언, 기록 정정, 템플릿을 `planner_template.txt`로). 전체 pytest 363 passed, 1 skipped(POSIX 전용 테스트, Ubuntu CI에서 돈다).
+커밋 `f8414f5`, push 뒤 CI run 47327427052 초록(Windows 3.13·Ubuntu 3.11·3.13 pytest, exe 빌드). Ubuntu에서 POSIX 테스트도 통과
+(건너뜀은 Windows job object 4건뿐). 산출물 zip에 `static/vendor/codemirror.js`·고지·manifest, `planner_template.txt`,
+`licenses/CodeMirror/LICENSES.txt`가 들어 있다. exe에서 편집기를 직접 조작해 보지는 않았다(다음 릴리스 검증표에 넣을 것).
