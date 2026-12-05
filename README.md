@@ -9,8 +9,8 @@
 Dijkstra, A*, Hybrid A*와 직접 만든 플래너를 같은 지도·차량·제어 조건에서
 비교하는 2D 주행 시뮬레이터입니다. 계획 경로와 실제 주행 결과를 함께 저장하고, 브라우저 탐색기로 비교합니다.
 
-> 학교 수업 텀프로젝트 결과물입니다. 라이선스는 [MIT](LICENSE)이고, 사용한 오픈소스와 참고자료는
-> 아래 [참고자료와 사용한 오픈소스](#참고자료와-사용한-오픈소스)에 있습니다.
+> 라이선스는 [MIT](LICENSE)입니다. 참고한 논문과 사용한 오픈소스는 아래
+> [참고자료와 사용한 오픈소스](#참고자료와-사용한-오픈소스)에 모두 적었습니다.
 
 ## 프로젝트 소개
 
@@ -281,7 +281,28 @@ held-out 평가에서 승격 기준을 넘지 못해 기본 플래너가 아닙�
 - R. C. Coulter, "Implementation of the Pure Pursuit Path Tracking Algorithm," CMU-RI-TR-92-01, 1992.
 - R. Rajamani, *Vehicle Dynamics and Control*, Springer. (운동학 자전거 모델)
 - ROS `map_server` 지도 형식(yaml + 흑백 이미지, 점유 임계값 규칙)을 따라 지도를 읽습니다.
-- 관련 벤치마크·선행연구 목록과 비교는 [선행연구와 연구 공백](docs/LITERATURE_GAP.md)에 있습니다.
+
+**비교 설계와 연구에 참고한 논문·자료** (코드는 가져오지 않음. 비교·분석 방법과 연구 공백 정리에 참고, 자세한 비교는
+[선행연구와 연구 공백](docs/LITERATURE_GAP.md))
+
+- PathBench: 고전·학습 planner 통합 벤치마크, https://arxiv.org/abs/2203.03092
+- Benchmarking Metric Ground Navigation(BARN): 환경 난이도 지표, https://arxiv.org/abs/2008.13315
+- F1TENTH survey and benchmarks, https://arxiv.org/abs/2402.18558
+- Improved Analytic Expansions in Hybrid A*, https://doi.org/10.3390/app12125999
+- Path-Tracking Hybrid A* (+ MPC), https://arxiv.org/abs/2411.14086
+- Directional Guidance and Segment Weighting for Hybrid A*, https://doi.org/10.3390/app152212298
+- Hybrid A* with Lemming Optimization, https://doi.org/10.3390/app15147734
+- Integrated Planning and Tracking Evaluation, https://doi.org/10.1109/ISCAIT69154.2026.11477394
+- Continuous-Curvature Planning and Control (같은 NMPC로 경로 기하 비교), https://arxiv.org/abs/2405.06290
+- Adaptive Voronoi Corridor Hybrid A*, https://doi.org/10.1109/ISCER70245.2026.11681029
+- Ackermann 차량의 planner × controller 비교, https://arxiv.org/abs/2611.24800
+- ROSNavBench: planner–controller 쌍 순위, https://www.mdpi.com/2218-6581/15/10/186
+- 측정 축 위 agent별 실패 경계 추정, https://arxiv.org/abs/2611.06453
+- 추종 오차를 고려한 좁은 수로 계획, https://arxiv.org/abs/2611.37054
+- 차량-controller 쌍의 경로 실행 확률 예측, https://arxiv.org/abs/2611.09270
+- Nav2 costmap 해상도와 주행 성공, https://arxiv.org/abs/2609.12971
+- Nav2 inflation layer 문서(팽창 반경 관행), https://docs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/costmap_2d/costmap_plugins/inflation ,
+  navigation2 issue #4314, https://github.com/ros-navigation/navigation2/issues/4314
 
 **개발 도구**: 개발에 Anthropic의 AI 코딩 보조 도구 Claude(Claude Code)를 사용했습니다. 함께 작성한 커밋에는
 `Co-Authored-By: Claude`가 표시되어 있습니다.
