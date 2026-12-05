@@ -34,13 +34,10 @@ RacePlan은 **planner만 바꾸고 나머지는 모두 고정**합니다. 같은
 
 ```mermaid
 flowchart LR
-    S["시나리오<br/>지도·출발·목표"] --> P["planner.plan()<br/>Dijkstra·A*·Hybrid A*·내 플래너"]
-    P --> T["추종기<br/>Pure Pursuit + PID"]
-    T --> V["시뮬레이터<br/>자전거 모델 + 잡음 seed"]
-    V --> J["판정<br/>도달·충돌·시간 초과"]
-    J --> F["저장<br/>CSV·궤적·manifest"]
-    F --> A["분석·그림·리포트"]
-    F --> E["브라우저 탐색기"]
+    S["① 시나리오<br/>지도·출발·목표"] --> P["② 계획<br/>planner.plan()"]
+    P --> D["③ 주행<br/>Pure Pursuit·PID<br/>자전거 모델·잡음"]
+    D --> R["④ 판정·저장<br/>도달·충돌·시간 초과<br/>CSV·manifest"]
+    R --> E["⑤ 비교<br/>탐색기·분석·리포트"]
 ```
 
 ### 주요 기능

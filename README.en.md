@@ -37,13 +37,10 @@ loop, and every result is saved to files.
 
 ```mermaid
 flowchart LR
-    S["Scenario<br/>map, start, goal"] --> P["planner.plan()<br/>Dijkstra, A*, Hybrid A*, yours"]
-    P --> T["Tracker<br/>Pure Pursuit + PID"]
-    T --> V["Simulator<br/>bicycle model + noise seed"]
-    V --> J["Outcome<br/>reached, collision, timeout"]
-    J --> F["Saved<br/>CSV, trajectories, manifest"]
-    F --> A["Analysis, figures, reports"]
-    F --> E["Browser explorer"]
+    S["① Scenario<br/>map, start, goal"] --> P["② Plan<br/>planner.plan()"]
+    P --> D["③ Drive<br/>Pure Pursuit, PID<br/>bicycle model, noise"]
+    D --> R["④ Judge and save<br/>reached, collision, timeout<br/>CSV, manifest"]
+    R --> E["⑤ Compare<br/>explorer, analysis, reports"]
 ```
 
 ### Features
