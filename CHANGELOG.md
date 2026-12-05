@@ -6,6 +6,11 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+- 탐색기 가독성: 실행 비교 표를 ① 도달 ② 짝 ③ 지표 변화로 묶은 2단 머리글, 열마다 설명(마우스), 좋아짐·나빠짐 색, 범례 정리.
+  리더보드·에피소드 표·Inspector의 지표 이름을 "추종 오차 RMSE", "완료 시간", "최소 여유(clearance)", "계획 시간"처럼 풀어 쓰고
+  단위를 괄호로, 보조 글자 대비를 높였습니다. README 사용 화면도 새 화면으로 바꿨습니다.
+
 ## [0.3.0] - 2026-12-05
 
 편집기 다음 단계: 플래너 오류 추적, 지도 난이도, 결과 공유, 기능용 벤치마크, 배포 준비. Error locations, map difficulty, sharing, a functional benchmark and packaging.

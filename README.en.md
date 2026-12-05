@@ -46,9 +46,10 @@ tick `이 파일들을 신뢰합니다` (I trust these files) and press `실행`
 
 ![3. Running](docs/images/guide/03-running.webp)
 
-**4. Results.** The new result opens by itself: leaderboard (reach rate, RMSE, planning time), episode table,
-synchronized driving on the map and the Inspector (metrics, time series and differences to the baseline planner for
-the chosen episode). Play or drag the timeline; pick an episode row or a planner to show it in the Inspector.
+**4. Results.** The new result opens by itself: leaderboard (reached, tracking error, planning time), episode table
+(tracking error, completion time, smallest clearance), synchronized driving on the map and the Inspector (metrics, time
+series and differences to the baseline planner for the chosen episode). Hovering a column name explains the metric.
+Play or drag the timeline; pick an episode row or a planner to show it in the Inspector.
 
 ![4. Exploring results](docs/images/guide/04-results.webp)
 
@@ -68,7 +69,10 @@ planner was changed to call Hybrid A*.
 ![7. Editor and watch](docs/images/guide/07-editor-watch.webp)
 
 **8. Before and after.** The `실행 비교` (run comparison) tab pairs the open run (B) with the previous run under the same
-conditions (A): reach changes and metric differences per planner. Here the changed `my_planner` drops from 3/3 to 0/3.
+conditions (A). The table is grouped into ① reach in each run, ② episodes paired by seed (both reached, only one,
+neither) and ③ metric changes B − A over pairs that both reached (green = better, red = worse); hovering a column name
+explains it, and clicking a planner row lists the per-seed results below. Here the changed `my_planner` drops from 3/3
+reached to 0/3 (all planning errors).
 
 ![8. Run comparison](docs/images/guide/08-run-compare.webp)
 
