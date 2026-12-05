@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "raceplan"
-version = "0.3.0"
+version = "0.3.1"
 description = "Reproducible comparison of global planners for car-like robots"
 readme = {file = "README.md", content-type = "text/markdown"}
 requires-python = ">=3.11"
