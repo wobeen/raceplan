@@ -7,26 +7,74 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Compare Dijkstra, A*, Hybrid A*, and your own planner in a shared 2D vehicle
-simulation. Save planned paths, driven trajectories, outcomes, and metrics.
+simulation. Save planned paths, driven trajectories, outcomes, and metrics, and compare them in a browser explorer.
 
-- **Use it on Windows right away**: download `RacePlan-<version>-windows-x64.zip` from the
-  [latest release](https://github.com/wobeen/raceplan/releases/latest), check its hash, unzip it, and run
-  `RacePlan.exe` (no Python needed; [install and usage guide](docs/WINDOWS_EXE.md), Korean).
-- **Install with Python**: see "Core workflow" below. Changes are in the [CHANGELOG](CHANGELOG.md),
-  contributing notes in [CONTRIBUTING](CONTRIBUTING.md), and security reports in [SECURITY](SECURITY.md).
+> A university course term project. Licensed under [MIT](LICENSE); open-source components and references are listed
+> in [References and open-source components](#references-and-open-source-components).
+
+## About
+
+Planner comparisons usually differ in tracker, collision model and termination rules, so it is hard to tell whether a
+difference comes from the path or from control. RacePlan **changes only the planner**: the same map, vehicle (bicycle
+model, rectangular body collision), tracker (Pure Pursuit steering + PID speed) and noise seeds drive every planner in
+closed loop, and the planned paths, driven trajectories and metrics (reached, collision, timeout, tracking error,
+clearance, planning time) are saved.
+
+- **Comparisons**: the three built-ins (Dijkstra, A*, Hybrid A*) and your planner (implement one `plan()`) on the same seeds
+- **Saved-results explorer**: leaderboard, episode table, synchronized replay on the map, time series, paired deltas and scatter, run-to-run comparison
+- **Planner development loop**: an editor in the explorer, watch that reruns on every save, jump to the failing line
+- **Batches and maps**: multi-scenario suites, seeded maps, a functional benchmark set, HTML reports
+- **Distribution**: Windows `RacePlan.exe` without Python, CI on Windows and Ubuntu
+
+## Screenshots
+
+The explorer on a saved comparison: checked planners drive on the map at the same time; the Inspector shows the chosen episode.
+
+![Explorer: leaderboard, synchronized driving, Inspector](docs/images/explorer.png)
+
+Paired comparison against the baseline (A*) on the same case and seed.
+
+![Comparison: paired deltas](docs/images/compare.png)
+
+All cases of a suite at once (planner × case reach matrix).
+
+![Suite overview](docs/images/suite.png)
+
+When a planner raises, the Inspector shows the file and line and the editor jumps there; vehicle-based map difficulty is listed below.
+
+![Planning error location and map difficulty](docs/images/inspector.png)
+
+![Editor at the failing line](docs/images/editor.png)
+
+The summary figure written by `raceplan-workflow` (`comparison.png`).
+
+![Comparison summary PNG](docs/images/comparison.png)
+
+## Quick start
+
+- **Windows without Python**: download `RacePlan-<version>-windows-x64.zip` from the
+  [latest release](https://github.com/wobeen/raceplan/releases/latest), check it against the `.sha256` file, unzip it
+  and double-click `RacePlan.exe`. The explorer opens in your browser; `+ 새 실행` (new run) starts a comparison
+  ([install and usage guide](docs/WINDOWS_EXE.md), Korean).
+- **Python 3.11 or newer**: clone, install, run the demo and open the explorer (details in "Core workflow").
+
+```powershell
+git clone https://github.com/wobeen/raceplan.git
+cd raceplan
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install ".[dev]"
+.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
+.\.venv\Scripts\raceplan-gui.exe
+```
+
+On macOS and Linux use `.venv/bin/X` instead of `.\.venv\Scripts\X.exe`. Changes are in the [CHANGELOG](CHANGELOG.md),
+contributing notes in [CONTRIBUTING](CONTRIBUTING.md), and security reports in [SECURITY](SECURITY.md).
 
 ## Core workflow
 
-From PyPI (available once the first PyPI upload is done; until then install from the repository as below):
-
-```powershell
-python -m pip install raceplan
-raceplan-gui --help
-```
-
-The PyPI package contains the commands and the GUI only. The example maps, scenarios and suites live in the
-repository, so clone it to follow the examples below. Releasing is described in
-[docs/RELEASING.md](https://github.com/wobeen/raceplan/blob/main/docs/RELEASING.md) (Korean).
+A PyPI package is prepared but not uploaded yet; once it is, `python -m pip install raceplan` installs the commands
+and the GUI (the example maps and scenarios stay in the repository). Releasing is described in
+[docs/RELEASING.md](docs/RELEASING.md) (Korean).
 
 Use Python 3.11 or newer in Windows PowerShell. From the repository root, create a fresh
 virtual environment, run the demo and example suite, then generate HTML from the saved suite.
@@ -214,6 +262,37 @@ Experimental candidates and historical runners are indexed separately in
 [feature scope](docs/FEATURE_SCOPE.md) (Korean), [results](results/README.md), and
 [handoff](docs/dev/HANDOFF.md) (internal work log, Korean), which also lists the current state and next steps. Earlier README
 content is retained under [docs/archive](docs/archive/README.en.before_cleanup_20261104.md).
+
+## References and open-source components
+
+**Open-source components** (installed as dependencies, no code copied into the repository; only the editor bundle
+is included as a build output)
+
+| Name | Used for | License |
+|---|---|---|
+| [NumPy](https://numpy.org/) | grid and trajectory computation | BSD-3-Clause |
+| [Pillow](https://python-pillow.org/) | reading map images, PNG figures | MIT-CMU (HPND) |
+| [PyYAML](https://pyyaml.org/) | scenario and map settings | MIT |
+| [CodeMirror 6](https://codemirror.net/) | the explorer's editor panel; the build bundle and per-package notices (`codemirror.LICENSES.txt`) are in `src/raceplan/gui/static/vendor/` | MIT |
+| [esbuild](https://esbuild.github.io/) | building the CodeMirror bundle (development) | MIT |
+| [pytest](https://pytest.org/) | tests (development) | MIT |
+| [PyInstaller](https://pyinstaller.org/) | Windows exe build; notices ship in the exe's `licenses/` | GPL-2.0 with bootloader exception |
+| [uv](https://github.com/astral-sh/uv) | locked installs and package builds (development) | MIT, Apache-2.0 |
+
+**Algorithm and model references** (implemented in this repository from their descriptions)
+
+- E. W. Dijkstra, "A note on two problems in connexion with graphs," *Numerische Mathematik* 1, 1959.
+- P. E. Hart, N. J. Nilsson, B. Raphael, "A Formal Basis for the Heuristic Determination of Minimum Cost Paths,"
+  *IEEE Trans. Systems Science and Cybernetics* 4(2), 1968. (A*)
+- D. Dolgov, S. Thrun, M. Montemerlo, J. Diebel, "Path Planning for Autonomous Vehicles in Unknown Semi-structured
+  Environments," *IJRR* 29(5), 2010. (Hybrid A*)
+- R. C. Coulter, "Implementation of the Pure Pursuit Path Tracking Algorithm," CMU-RI-TR-92-01, 1992.
+- R. Rajamani, *Vehicle Dynamics and Control*, Springer. (kinematic bicycle model)
+- Maps are read in the ROS `map_server` format (yaml + grayscale image, occupancy thresholds).
+- Related benchmarks and prior work are compared in [docs/LITERATURE_GAP.md](docs/LITERATURE_GAP.md) (Korean).
+
+**Development tools**: Anthropic's AI coding assistant Claude (Claude Code) was used in development; commits written
+with it carry `Co-Authored-By: Claude`.
 
 ## License
 
