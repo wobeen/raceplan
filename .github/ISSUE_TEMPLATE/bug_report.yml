@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: RacePlan 버전 또는 커밋 / Version or commit
-      placeholder: "0.2.0 (exe의 BUILD-INFO.txt) 또는 git 커밋"
+      placeholder: "0.3.0 (exe의 BUILD-INFO.txt) 또는 git 커밋"
     validations:
       required: true
   - type: dropdown

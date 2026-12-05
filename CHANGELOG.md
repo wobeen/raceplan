@@ -6,6 +6,10 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+제출용 애자일 완성판: 플래너 개발 루프·지도 난이도·공유·배포 준비. Agile completion for submission; refinements follow.
+
 ### Added
 - 계획 오류 위치: 사용자 플래너 `plan()` 예외가 난 사용자 코드의 파일·행을 결과 CSV(`planning_error_location`)와 Inspector에
   보이고, 편집기에서 그 행으로 바로 이동.
@@ -52,6 +56,7 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 - Windows에서 탐색기·watch가 시작한 실행이 끝난 뒤 플래너가 띄운 자식 프로세스가 남을 수 있던 문제. venv의 `python.exe`(launcher)가
   job object 할당 전에 실제 인터프리터를 띄우는 경쟁이었고, 워커를 일시 정지 상태로 만든 뒤 할당하고 재개하도록 고쳤습니다.
 
-[Unreleased]: https://github.com/wobeen/raceplan/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/wobeen/raceplan/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/wobeen/raceplan/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/wobeen/raceplan/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wobeen/raceplan/releases/tag/v0.1.0
