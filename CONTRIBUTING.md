@@ -23,6 +23,7 @@ uv run --locked --extra dev python -m pytest -q
 
 `uv` 없이: `python -m venv .venv` 후 `.\.venv\Scripts\python.exe -m pip install -e ".[dev]"`,
 `.\.venv\Scripts\python.exe -m pytest -q`. CI는 Windows(3.13)·Ubuntu(3.11·3.13)에서 같은 테스트를 돌립니다.
+릴리스(PyPI·`RacePlan.exe`) 절차는 [docs/RELEASING.md](docs/RELEASING.md)를 봅니다.
 
 테스트 전제와 알려진 문제:
 

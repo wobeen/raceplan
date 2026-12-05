@@ -6,9 +6,24 @@ build-backend = "setuptools.build_meta"
 name = "raceplan"
 version = "0.2.0"
 description = "Reproducible comparison of global planners for car-like robots"
-readme = "README.md"
+readme = {file = "README.md", content-type = "text/markdown"}
 requires-python = ">=3.11"
 license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["path-planning", "motion-planning", "robotics", "car-like-robot", "benchmark", "hybrid-a-star"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Education",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering",
+]
 dependencies = [
   "numpy>=2.0",
   "Pillow>=11.0",
@@ -32,6 +47,7 @@ raceplan-report = "raceplan.report:main"
 raceplan-gui = "raceplan.gui.server:main"
 raceplan-watch = "raceplan.gui.watch:main"
 raceplan-generate = "raceplan.generate:main"
+raceplan-benchmark = "raceplan.benchmark:main"
 
 [project.optional-dependencies]
 # Windows RacePlan.exe build only (packaging/windows/build.py); not needed to run RacePlan.
@@ -47,6 +63,7 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
+"raceplan" = ["benchmark_v1.json"]
 "raceplan.gui" = ["static/*", "static/vendor/*"]
 
 [tool.pytest.ini_options]

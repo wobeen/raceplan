@@ -9,6 +9,7 @@
 | 핵심 | 사용자 Planner 로더·같은 seed 비교 | 유지 |
 | 핵심 | 공통 차량·제어·충돌·잡음 | 유지 |
 | 핵심 | CSV·manifest·분석·PNG | 기본 안내의 단일 흐름으로 통합 |
+| 기능 | 표준 벤치마크 세트 v1(`raceplan-benchmark`, `benchmarks/v1/`) | 같은 조건에서 planner를 돌려 보기 위한 기능용 고정 입력(`seed_maps` r1 3종 기본값·지도 seed 500–503·주행 0–2). 연구 근거 아님(held-out 아님, 사전 등록·독립 검토 없음). [BENCHMARK](BENCHMARK.md) |
 | 연구 보관 | Clearance A* | 성공률 개선 없음. 기본 기능·개발 우선순위에서 제외 |
 | 연구 보관 | 방향-state A*·가중치 0·급회전 제곱 비용 | 기존 후보는 validation 회귀·evaluation 일부 성공. 제곱 비용 후속 후보도 validation 도달률 회귀로 중단. 기본 플래너 채택 보류 |
 | 연구 보관 | A* 경로 후처리(clearance·곡률 평활화) | 개발 비교 목표0.30 선택 후 신규 6지도 held-out에서 사전 판정 통과(15승0패). query 단위로는 A* 실패 11개 중 5개 복구, 무회귀 근거 1 query. 채택률6/12·곡률 거부가 남아 기본 채택 보류. 정책 v2: lead-in 구제·여유 상향 개발 비교 선택 없음, `leadin_rescue_k3` held-out(seed 2000–2107) 불지지(순증 +2 < 4, 손실 0) |

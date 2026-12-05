@@ -170,6 +170,10 @@ select.fl{appearance:none;-webkit-appearance:none;font:inherit;font-size:.92em;c
 .ednote{font-size:.9em;color:var(--mut);white-space:pre-wrap;word-break:break-all}.ednote:empty{display:none}.ednote.bad{color:var(--red)}
 .edconf{display:flex;gap:.5em;align-items:center;flex-wrap:wrap;font-size:.9em;color:#b4231a;background:rgba(255,59,48,.07);border:1px solid rgba(255,59,48,.3);border-radius:.8em;padding:.4em .7em}.edconf[hidden]{display:none}
 .edfoot{display:flex;gap:.5em;align-items:center}.edfoot .sp{flex:1;font-size:.8em;color:var(--mut);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.edlic{font-size:.78em;color:var(--mut)}
+.fail .eloc{display:block;margin-top:.3em;font-size:.85em;color:var(--mut);word-break:break-all}.fail .eloc .csvb{margin-left:.4em}
+.mpager{display:flex;align-items:center;justify-content:flex-end;gap:.4em;font-size:.85em;color:var(--mut);margin-bottom:.3em}.mpager .csvb{margin:0}
+.diff{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.15em .6em;font-size:.86em;margin:.3em 0}.diff span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.diff .lv{font-size:.85em;font-weight:600;border-radius:1em;padding:0 .5em}.diff .easy{color:var(--teal);background:rgba(52,199,89,.12)}.diff .normal{color:var(--amb);background:rgba(232,131,12,.12)}.diff .hard{color:var(--red);background:rgba(255,59,48,.12)}
 </style></head><body>
 <div class="wrap"><div class="app" id="app">
  <div class="top">
@@ -328,7 +332,7 @@ $('filter').onchange=e=>{S.filter=e.target.value;renderTable();writeUrl()};
 
 function renderCoverage(){const c=S.run?S.run.coverage:[];const exp=c.every(x=>x.expected!==null&&x.expected!==undefined)?c.reduce((a,x)=>a+x.expected,0):null,inc=c.reduce((a,x)=>a+(x.included||0),0);
  const bad=c.filter(x=>x.status!=='complete'),el=$('cov');el.classList.toggle('warn',bad.length>0||(exp!==null&&inc<exp));
- el.innerHTML=c.length?`coverage <b>${inc}/${exp??'?'}</b>${bad.length?` · 미완료 case <b>${bad.length}</b>`:''}<button class="csvb" id="covCsv" title="현재 실행의 coverage CSV — 미완료 case 포함 모든 case" aria-label="현재 실행의 coverage CSV 내려받기 — 모든 case">CSV ↓</button>`:'';
+ el.innerHTML=c.length?`coverage <b>${inc}/${exp??'?'}</b>${bad.length?` · 미완료 case <b>${bad.length}</b>`:''}<button class="csvb" id="covCsv" title="현재 실행의 coverage CSV — 미완료 case 포함 모든 case" aria-label="현재 실행의 coverage CSV 내려받기 — 모든 case">CSV ↓</button><button class="csvb" id="htmlExp" title="현재 실행을 혼자 열리는 HTML 리포트 한 파일로 내려받기(그림 포함, 공유용)">리포트 ↓</button>`:'';
  el.title=bad.map(x=>`${x.case_id}: ${x.status}${x.error?' — '+x.error:''}`).join('\n');
  const text=bad.length?'완료되지 않은 case는 집계에서 뺐습니다.\n'+bad.map(x=>`${x.case_id}: ${x.status}${x.error?' — '+x.error:''}`).join('\n'):'';
  if(text)showMsg(text);else if(S.covMsg&&$('msg').textContent===S.covMsg)showMsg('');S.covMsg=text}  // 갱신으로 모두 완료되면 이전 안내를 지운다
@@ -336,16 +340,18 @@ function renderCoverage(){const c=S.run?S.run.coverage:[];const exp=c.every(x=>x
 /* CSV 내보내기: 서버가 저장 파일에서 만든다(에피소드는 저장 헤더·값·순서 그대로, coverage는 미완료 case 포함).
    fetch로 받아 오류를 화면에 보이고, 수식으로 해석될 수 있는 값이 있으면 저장 전에 확인받는다. 주소·history는 바꾸지 않는다 */
 const FILTER_LABEL={all:'전체',fail:'실패만',ok:'도달만'};
-async function download(path){try{const r=await fetch(path);
+async function download(path,what='CSV'){try{const r=await fetch(path);
   if(!r.ok){const b=await r.json().catch(()=>({}));throw new Error(b.error||('HTTP '+r.status))}
   if(r.headers.get('X-RacePlan-CSV-Formula-Risk')==='1'&&!confirm('이 CSV에는 스프레드시트가 수식으로 실행할 수 있는 값(=, +, -, @로 시작)이 있습니다.\n값은 저장 원본 그대로 둡니다. Excel에서는 바로 열지 말고 "텍스트/CSV 가져오기"로 여세요.\n\n저장할까요?'))return;
   const m=/filename\*=UTF-8''([^;]+)/.exec(r.headers.get('Content-Disposition')||''),a=document.createElement('a');
-  a.href=URL.createObjectURL(await r.blob());a.download=m?decodeURIComponent(m[1]):'raceplan.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
- catch(err){showMsg('CSV를 내보내지 못했습니다.\n'+err.message)}}
+  a.href=URL.createObjectURL(await r.blob());a.download=m?decodeURIComponent(m[1]):what==='CSV'?'raceplan.csv':'raceplan-report.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+ catch(err){showMsg(`${what}를 내보내지 못했습니다.\n`+err.message)}}
 $('epCsv').onclick=()=>{if(!S.run||S.loading)return;
  if(S.all)download('/api/export/suite-episodes.csv?'+new URLSearchParams({run:S.run.id,filter:S.filter}));
  else if(S.case)download('/api/export/episodes.csv?'+new URLSearchParams({run:S.run.id,case:S.case.id,filter:S.filter}))};
-$('cov').onclick=e=>{if(e.target.closest('#covCsv')&&S.run&&!S.loading)download('/api/export/coverage.csv?'+new URLSearchParams({run:S.run.id}))};
+$('cov').onclick=e=>{if(!S.run||S.loading)return;if(e.target.closest('#covCsv'))download('/api/export/coverage.csv?'+new URLSearchParams({run:S.run.id}));
+ else if(e.target.closest('#htmlExp')){const b=e.target.closest('#htmlExp');b.disabled=true;b.textContent='만드는 중…';
+  download('/api/export/report.html?'+new URLSearchParams({run:S.run.id}),'리포트').finally(()=>{b.disabled=false;b.textContent='리포트 ↓'})}};
 
 function renderGrid(){$('grid').innerHTML=planners().map(p=>`<div class="slot ${S.all||S.on[p]?'':'off'} ${S.sel===p?'sel':''}" data-p="${esc(p)}"><div class="num" style="background-color:${color(p)}">${badge(p)}</div><div><b>${esc(p)}</b><small>${S.all?'전체 합계 보기':S.on[p]?'트랙 표시 중':'트랙에서 숨김'}</small></div></div>`).join('')}
 $('grid').onclick=e=>{const s=e.target.closest('.slot');if(s){S.sel=s.dataset.p;if(S.view==='cmp'&&S.panel==='replay'&&S.sel!==S.ra)S.rb=S.sel;renderAll()}};  // 재생 중 고른 planner는 B가 된다
@@ -420,14 +426,17 @@ function drawDyn(){if(!S.detail){$('trDyn').innerHTML='';return}let s='';
 /* 전체 보기에서 트랙 자리: planner × case 도달 행렬(도달/기록). 완료하지 못한 case는 0이 아니라 —와 상태로 보인다 */
 function renderMatrix(){const on=S.all&&!!S.ov;$('matrix').hidden=!on;$('track').style.display=on?'none':'';$('trLeg').textContent=on?'칸 = 도달/기록 · 칸·열 이름을 누르면 그 case의 지도로 들어갑니다 · — = 완료되지 않은 case':'점선 = 계획 경로 · 실선 = 실제 궤적 · 저장된 결과만 표시합니다';
  $('trTitle').textContent=on?'case별 도달 · planner × case':'트랙 · 체크한 planner 동시 주행';if(!on)return;
- const ov=S.ov,cov=ov.coverage,cell=(c,p)=>{const x=(ov.matrix[c.case_id]||{})[p];
+ const ov=S.ov,all=ov.coverage,PAGE=12;if(S.mOv!==ov){S.mOv=ov;S.mPage=0}  // case가 많으면 열을 12개씩 나눠 보인다(새 overview면 첫 쪽)
+ const pages=Math.max(1,Math.ceil(all.length/PAGE));S.mPage=Math.min(Math.max(S.mPage||0,0),pages-1);const cov=all.slice(S.mPage*PAGE,(S.mPage+1)*PAGE);
+ const pager=pages>1?`<div class="mpager"><button class="csvb mpg" data-d="-1" ${S.mPage?'':'disabled'} aria-label="이전 case">‹</button><span>case ${S.mPage*PAGE+1}–${S.mPage*PAGE+cov.length} / ${all.length}</span><button class="csvb mpg" data-d="1" ${S.mPage<pages-1?'':'disabled'} aria-label="다음 case">›</button></div>`:'';
+ const cell=(c,p)=>{const x=(ov.matrix[c.case_id]||{})[p];
   if(c.status!=='complete')return `<td class="na" title="${esc(`${c.case_id}: ${c.status}${c.error?' — '+c.error:''}`)}">—</td>`;
   if(!x)return '<td class="na" title="이 case에 없는 planner">·</td>';const r=x.episodes_recorded?x.reached/x.episodes_recorded:0;
   return `<td class="c ${S.sel===p?'sel':''}" data-c="${esc(c.case_id)}" data-p="${esc(p)}" tabindex="0" role="button" style="background:rgba(52,199,89,${(.08+r*.42).toFixed(2)})" title="${esc(`${p} · ${c.case_id}: 도달 ${x.reached}/${x.episodes_recorded} · 충돌 ${x.collisions} · 시간 초과 ${x.timeouts} · 계획 실패 ${x.planning_failures} — 눌러서 이 case 열기`)}">${x.reached}/${x.episodes_recorded}</td>`};
- $('matrix').innerHTML=`<table><thead><tr><th>planner</th>${cov.map(c=>`<th class="${c.status==='complete'?'':'bad'}" data-c="${esc(c.case_id)}" title="${esc(c.case_id)}">${esc(c.case_id)}<small>${c.status==='complete'?`${c.included}/${c.expected??'?'} 기록`:esc(c.status)}</small></th>`).join('')}</tr></thead><tbody>${planners().map(p=>`<tr><th data-p="${esc(p)}" class="${S.sel===p?'sel':''}"><span class="dot" style="background:${color(p)}"></span>${esc(p)}</th>${cov.map(c=>cell(c,p)).join('')}</tr>`).join('')}</tbody></table>`;
- $('trk').textContent=`${cov.length} case`}
+ $('matrix').innerHTML=pager+`<table><thead><tr><th>planner</th>${cov.map(c=>`<th class="${c.status==='complete'?'':'bad'}" data-c="${esc(c.case_id)}" title="${esc(c.case_id)}">${esc(c.case_id)}<small>${c.status==='complete'?`${c.included}/${c.expected??'?'} 기록`:esc(c.status)}</small></th>`).join('')}</tr></thead><tbody>${planners().map(p=>`<tr><th data-p="${esc(p)}" class="${S.sel===p?'sel':''}"><span class="dot" style="background:${color(p)}"></span>${esc(p)}</th>${cov.map(c=>cell(c,p)).join('')}</tr>`).join('')}</tbody></table>`;
+ $('trk').textContent=`${all.length} case`}
 function matrixPick(t){if(t.matches('td.c'))drill(t.dataset.c,t.dataset.p,null);else if(t.matches('thead th[data-c]'))drill(t.dataset.c,S.sel,null);else if(t.matches('tbody th[data-p]')){S.sel=t.dataset.p;renderAll()}}
-$('matrix').onclick=e=>{const t=e.target.closest('td.c,th[data-c],th[data-p]');if(t)matrixPick(t)};
+$('matrix').onclick=e=>{const g=e.target.closest('.mpg');if(g){S.mPage+=+g.dataset.d;renderMatrix();return}const t=e.target.closest('td.c,th[data-c],th[data-p]');if(t)matrixPick(t)};
 $('matrix').onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target.closest('td.c');if(t){e.preventDefault();matrixPick(t)}};
 
 /* 타임라인 */
@@ -476,14 +485,24 @@ function renderInspector(){if(S.all){renderAllInspector();return}if(!S.case){$('
  let fail='';const hasTr=tr&&tr.t.length;
  if(g==='col'&&hasTr){const n=tr.t.length-1;fail=`<div class="fail col"><b>✕ ${esc(outLabel(e.failure_class))} · ${tr.t[n].toFixed(2)} s</b>마지막 위치 (${fmt(tr.x[n],2)}, ${fmt(tr.y[n],2)}) m · 최소 clearance ${fmt(e.driving_min_sampled_clearance_m)} m</div>`}
  if(g==='to'&&hasTr){const n=tr.t.length-1;fail=`<div class="fail to"><b>⏱ 시간 초과 · ${tr.t[n].toFixed(2)} s</b>마지막 위치 (${fmt(tr.x[n],2)}, ${fmt(tr.y[n],2)}) m · 목표까지 ${fmt(e.goal_distance_m,2)} m</div>`}
- if(g==='pe')fail=`<div class="fail pe"><b>! ${esc(outLabel(e.failure_class))}${e.planning_error_type?' · '+esc(e.planning_error_type):''}</b>${esc(e.planning_error_message||e.planning_status)}</div>`;
+ if(g==='pe'){const loc=/^File "(.+)", line (\d+)/.exec(e.planning_error_location||''),canEdit=!!(S.ro&&S.ro.editor&&S.ro.editor.enabled&&TOKEN);
+  fail=`<div class="fail pe"><b>! ${esc(outLabel(e.failure_class))}${e.planning_error_type?' · '+esc(e.planning_error_type):''}</b>${esc(e.planning_error_message||e.planning_status)}${loc?`<small class="eloc" title="${esc(e.planning_error_location)}">${esc(edName(loc[1]))} ${loc[2]}행${canEdit?` <button class="csvb edgo" data-file="${esc(loc[1])}" data-line="${loc[2]}">편집기에서 열기</button>`:''}</small>`:''}</div>`}
  const body=hasTr?`<div class="sparks" id="sparks">${SERIES.filter(s=>tr[s[1]]).map(s=>`<div class="spk" data-i="${SERIES.indexOf(s)}"><div class="sph"><span>${s[0]}</span><b></b></div>${spark(tr,s,color(S.sel))}</div>`).join('')}</div>`:`<div class="nodrive">${badTrace(e)?'궤적 데이터 오류로 시계열을 표시하지 않습니다':'주행이 없어 시계열이 없습니다'}</div>`;
  const cmd=S.case.reproduce?S.case.reproduce.map(a=>/\s/.test(a)?`"${a}"`:a).join(' '):null;
  $('insp').innerHTML=`<div style="display:flex;align-items:center;gap:.6em;flex:none"><div class="num" style="background-color:${color(S.sel)}">${badge(S.sel)}</div><div style="min-width:0;flex:1"><b style="font-size:1.1em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.sel)}</b><small style="color:var(--mut)" title="${esc(S.case.map_label||S.case.map)}">${esc(S.case.id==='batch'?S.case.map_label||S.case.map:S.case.id)} · seed ${e.simulation_seed}</small></div><span class="tag ${o[0]}">${o[1]} ${esc(outLabel(e.failure_class))}</span></div>
  <div class="mt"><span></span><span class="h">값</span><span class="h">${isBase?'기준':esc(base?base+' 대비':'')}</span>
  ${row('RMSE',fmt(e.tracking_rmse_m)+' m',cell('delta_tracking_rmse_m','low',3))}${row('완료시간',fmt(e.completion_time_s,2)+' s',cell('delta_completion_time_s','low',2))}${row('최소 clearance',fmt(e.driving_min_sampled_clearance_m)+' m',cell('delta_driving_min_sampled_clearance_m','high',3))}${row('계획시간',fmt(e.runner_planning_time_ms??e.planning_time_ms,2)+' ms',dash)}</div>
  ${fail}<div class="il"><span>시계열</span><span>타임라인과 연동</span></div>${body}
- <div class="il"><span>Provenance</span><span style="color:var(--teal)">✔ 저장 입력 검증 통과</span></div>${cmd?`${S.ro&&S.ro.frozen?'<div class="il"><span>다시 실행</span><span>Python 설치판용 명령 · exe에는 없음</span></div>':''}<div class="cmd" title="새 출력 폴더로 다시 실행하는 명령">${esc(cmd)}</div>`:''}`;sparkCursor()}
+ ${diffHtml()}<div class="il"><span>Provenance</span><span style="color:var(--teal)">✔ 저장 입력 검증 통과</span></div>${cmd?`${S.ro&&S.ro.frozen?'<div class="il"><span>다시 실행</span><span>Python 설치판용 명령 · exe에는 없음</span></div>':''}<div class="cmd" title="새 출력 폴더로 다시 실행하는 명령">${esc(cmd)}</div>`:''}`;sparkCursor()}
+/* 지도 난이도(차량 기준): 서버가 저장 입력(지도 해시 확인)으로 계산한다. case마다 한 번 읽고 Inspector에 접어 둔다.
+   등급은 화면 표시용 경험 기준이며 연구 결과가 아니다 */
+function diffHtml(){if(!S.run||!S.case)return '';const key=S.run.id+'|'+S.case.id,d=(S.diff||={})[key];
+ const box=(right,inner)=>`<details class="dd" ${S.diffOpen?'open':''} ontoggle="if(S.diffOpen!==this.open){S.diffOpen=this.open;renderInspector()}"><summary class="il"><span>지도 난이도 · 차량 기준</span><span>${right}</span></summary>${inner}</details>`;
+ if(d===undefined&&!S.diffOpen)return box('펼치면 계산','');  // 큰 지도는 계산이 오래 걸릴 수 있어 펼칠 때만 읽는다
+ if(d===undefined){S.diff[key]=null;api('/api/difficulty?'+new URLSearchParams({run:S.run.id,case:S.case.id})).then(r=>{S.diff[key]=r},err=>{S.diff[key]={error:err.message}}).then(()=>{if(S.run&&S.case&&S.run.id+'|'+S.case.id===key)renderInspector()})}
+ if(!d)return box('계산 중…','');if(d.error)return box(`<span title="${esc(d.error)}">계산하지 못함</span>`,'');
+ const hard=d.metrics.filter(m=>m.level==='hard').length,LV={easy:'쉬움',normal:'보통',hard:'어려움'};
+ return box(hard?`어려움 ${hard}개`:'어려움 없음',`<div class="diff" title="${esc(d.method)}">${d.metrics.map(m=>`<span title="${esc(m.note)}">${esc(m.label_ko)}</span><span>${m.value===null?'—':esc(String(m.value))} ${esc(m.unit)}</span><span class="lv ${esc(m.level)}">${LV[m.level]||esc(m.level)}</span>`).join('')}</div>`)}
 
 function renderAll(){if(S.cmp&&(S.case||S.all))drawCompare();else renderCompare();document.querySelector('.scrubz').classList.toggle('off',!S.detail);renderGrid();renderLeaderboard();renderTable();renderInspector();renderLanes();renderMatrix();if(!S.detail){$('trStatic').innerHTML='';drawDyn();if(!S.all)$('trk').textContent=''}
  if(S.view==='runs'&&S.run&&(!S.rc||S.rc.b.id!==S.run.id))renderRunCompare('');  // 다른 실행을 열면 그 실행이 B, A는 다시 자동으로
@@ -1017,7 +1036,7 @@ async function edOpen(file,create,discard){file=(file||'').trim();if(!S.ed||S.ed
   if(!r.ok){edNote((create?'만들지 못했습니다: ':'열지 못했습니다: ')+tokenHint(r.body.error||'HTTP '+r.status),true);return}
   if(S.edEdits!==edits&&!confirm('여는 동안 고친 내용이 있습니다. 버리고 '+edName(r.body.file)+'을(를) 열까요?')){edNote('');return}
   S.edDoc++;S.edFile=r.body;S.edConflict=null;S.ed.setText(r.body.text);S.edDirty=false;$('edPath').value=r.body.file;edRemember(r.body.file);edPicks();
-  edNote(create?'예제를 복사해 새 파일을 만들었습니다. 고친 뒤 Ctrl+S로 저장하고 "이 파일로 새 실행"으로 비교하세요.':'');edRefresh();S.ed.focus()}
+  edNote(create?'예제를 복사해 새 파일을 만들었습니다. 고친 뒤 Ctrl+S로 저장하고 "이 파일로 새 실행"으로 비교하세요.':'');edRefresh();S.ed.focus();return true}
  catch(e){edNote('서버에 닿지 못했습니다: '+e.message,true)}finally{S.edBusy=false}}
 /* force: 충돌 뒤 사용자가 덮어쓰기를 고른 경우. 그때 본 디스크 내용의 sha256을 기준으로 보내, 그 사이 또 바뀌었으면 다시 충돌이 된다 */
 async function edSave(force){const f=S.edFile;if(!f||S.edSaving||S.edBusy||(S.edConflict&&!force))return;
@@ -1040,6 +1059,9 @@ $('edSave').onclick=()=>edSave(false);
 $('edReload').onclick=()=>edOpen(S.edFile.file,false,true);  // 사용자가 디스크 내용을 고른 것: 확인을 다시 묻지 않는다(실패하면 고친 내용은 그대로 "저장 안 됨")
 $('edForce').onclick=()=>{if(confirm('디스크에서 바뀐 내용을 이 편집기의 내용으로 덮어씁니다. 계속할까요?'))edSave(true)};
 $('edErr').onclick=()=>{const n=+$('edErr').dataset.line;if(S.ed&&n)S.ed.gotoLine(n)};
+/* Inspector의 계획 오류 위치(사용자 코드의 traceback 마지막 프레임)에서 편집기로: 그 파일을 열고 그 행으로 간다 */
+document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('.edgo');if(!b)return;const file=b.dataset.file,line=+b.dataset.line;
+ await edShow();if(!S.ed)return;if(!(S.edFile&&edSame(S.edFile.file,file))&&!(await edOpen(file,false)))return;S.ed.gotoLine(line)});
 $('edRun').onclick=()=>{const f=S.edFile;if(!f)return;if(S.edDirty&&!confirm('저장하지 않은 변경은 실행에 들어가지 않습니다(디스크의 파일을 실행합니다). 그래도 열까요?'))return;
  if(!S.ro||!S.ro.enabled||!TOKEN){edNote('이 탭에서는 실행할 수 없습니다.',true);return}
  closeDialog();openDialog('form');if($('rdFile')){$('rdFile').value=f.file;findClasses()}};

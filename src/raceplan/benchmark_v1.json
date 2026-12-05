@@ -1,0 +1,210 @@
+{
+  "name": "raceplan-benchmark-v1",
+  "purpose": "Functional fixed input for running planners under the same conditions. Not a research held-out; not pre-registered or independently reviewed; numbers from it are not research evidence.",
+  "generator": "raceplan.seed_maps",
+  "revision": 1,
+  "resolution_m": 0.1,
+  "reserved_map_seeds": [
+    500,
+    515
+  ],
+  "seed_rule": "Per kind, seeds from 500 upward in order; a rejected seed is recorded, never redrawn; extend consecutively only until 4 seeds are accepted, never past 515. Fixed before any planner result was seen. Changing kinds, parameters or seeds means a new version (v2) with new seeds.",
+  "kinds": [
+    {
+      "kind": "offset_islands",
+      "params": {
+        "width": 104,
+        "height": 72,
+        "islands": 2,
+        "block_w": 8,
+        "block_h": 12
+      },
+      "seeds": [
+        500,
+        503
+      ],
+      "rejected_seeds": [],
+      "family_json_sha256": "f7e5bc9a0d78711cf6953d4851012d712954353c1991dfab6bc67d0f99c92e98",
+      "members": [
+        {
+          "seed": 500,
+          "name": "offset_islands-r1-pab64d23729cc5aeb-s0000000500",
+          "files": {
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000500/geometry.json": "17784cac310ee89341101c0be743f5a477193ebd62d5443e007905254034664b",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000500/map.pgm": "e8e245691ccc2eb8e278285eb5c5c53c29259a0baa57db7902e164d84e25d071",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000500/map.yaml": "025df9a0c23e7b7a0101d1b018b1d5d73360e28bb146b1b7d8bf53a140e7771c",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000500/q0.yaml": "90127d467346c58c4a18c420b94bcf60a06233899ef18f95bae5a884a4cb4d4f"
+          }
+        },
+        {
+          "seed": 501,
+          "name": "offset_islands-r1-pab64d23729cc5aeb-s0000000501",
+          "files": {
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000501/geometry.json": "797b6d636dcf89c421896d0d5ab69fec4af0fbc309cd99abef1106acf2948297",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000501/map.pgm": "0963990b1fc96635c14b16e2fe3b52445f9193d4ca24ea828ceaf9d34d0ab246",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000501/map.yaml": "0913586e6fda7b9da871227e8eabd518172622fa2becd6f0d6956d82baddc403",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000501/q0.yaml": "80360e21e831024c61591403b10d24610b16380feba1f67d7215ebe82a3caa67"
+          }
+        },
+        {
+          "seed": 502,
+          "name": "offset_islands-r1-pab64d23729cc5aeb-s0000000502",
+          "files": {
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000502/geometry.json": "f1da218c58db23da16de8e271077bce5ddb4fd78868908cbc7096acf35ed0e99",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000502/map.pgm": "58cc53409e00f6376020415bcd0a34c9766cc941bb3251686bf3567f1be2c285",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000502/map.yaml": "7427d24913fe27b41a816f4f2e11602503745142f9fbd8a659941c633e318ea3",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000502/q0.yaml": "e83aa06d49e1948459558bd5c7d8d391caa2ad2e2a586ea6b24fb4e69cba0707"
+          }
+        },
+        {
+          "seed": 503,
+          "name": "offset_islands-r1-pab64d23729cc5aeb-s0000000503",
+          "files": {
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000503/geometry.json": "995dac9dfcee047a0d44aa461ef6b999ac584803579cafa79c7003711d11ca4e",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000503/map.pgm": "5edc992c4dcdf498f3ba941b5fcf5fd0b4022eeaf993e5037e00886c2798fbe9",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000503/map.yaml": "1b5632a5aa8f372592d3aa79a5aae700d82202d85294a05c7c3ab53d6fcb5319",
+            "members/offset_islands-r1-pab64d23729cc5aeb-s0000000503/q0.yaml": "ee1919d38ac5efa32121afef2dc4f31e4a3202a348eecda72bf960746bc9ec0b"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "staggered_windows",
+      "params": {
+        "width": 104,
+        "height": 72,
+        "wall_w": 6,
+        "window_h": 20,
+        "offset": 8,
+        "jitter": 3
+      },
+      "seeds": [
+        500,
+        503
+      ],
+      "rejected_seeds": [],
+      "family_json_sha256": "20bdd7d158ce073406c2b1d0fe4c7462a14940612661b89a261f52b3be93e2b5",
+      "members": [
+        {
+          "seed": 500,
+          "name": "staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000500",
+          "files": {
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000500/geometry.json": "f5120d70cdea1eaee97684b812523567379aaac0a63eef90bf4334b5d15f48a9",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000500/map.pgm": "a14d82a90dbf944a5194a5444f3dd161f0e939e5c4bb3aa9d3e5d87d06f14b50",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000500/map.yaml": "15f79258bffae158856d9b2cdd6735904e2bc031670e7582cdf07d521802ad77",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000500/q0.yaml": "77d93762a7b9c259c7b0cb3649629d64b10eb68a1592248f46586e78275b7d2d"
+          }
+        },
+        {
+          "seed": 501,
+          "name": "staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000501",
+          "files": {
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000501/geometry.json": "a348f759cdb49a8e979eb6adfcf8bb88cd98778f046c727b9dd4189f7efc6ae5",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000501/map.pgm": "3e9b20f5baf9920d496c6b3956c02f0b48dc6e97b4fa17511d64a1dfc0a892a5",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000501/map.yaml": "d4acdb0be22db79308ec2b5c4f1fe7c33fb0710237eb876a9344b6898cfd62af",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000501/q0.yaml": "3324e9d14c3f36f28b34eec6d52211e84385e94181956fc794da1dd7089db924"
+          }
+        },
+        {
+          "seed": 502,
+          "name": "staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000502",
+          "files": {
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000502/geometry.json": "18fb0d9b62ec1d1c94de1f5d0e1c2f798f291d407ca3fa02c0abf7f2dbc7fe82",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000502/map.pgm": "c5eacf18eada86b11683d3fbf31d66af04566ae5acced59491e137ff7e9aafd6",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000502/map.yaml": "b03591417868baa091f28aae60c86d1eb6b33d432173af63fd9d238540493363",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000502/q0.yaml": "cab692c80c0f5d9e7b2091ace6853f1fad4c6fb78f095fc5fd4d456db8b71305"
+          }
+        },
+        {
+          "seed": 503,
+          "name": "staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000503",
+          "files": {
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000503/geometry.json": "7d2f763d8efbc55424cc9481e0dd028b83d6b0ab0ff8ba448183aace0d253b48",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000503/map.pgm": "98aa8435b6fa1d5a143350a0dad579ff1f87e7c2e38a3e3e2c79b85f47bf2e4e",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000503/map.yaml": "9bc114961128cb01894935dba945553a2a47732c5d40cdbf466b5bc68f3eb7f8",
+            "members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000503/q0.yaml": "bf62d0017b43791c257f29717b65c655add8cc2d339ce1ea4eb1ad116e8996fd"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "gate",
+      "params": {
+        "width": 80,
+        "height": 41,
+        "wall_w": 20,
+        "gap_min": 5,
+        "gap_max": 13
+      },
+      "seeds": [
+        500,
+        503
+      ],
+      "rejected_seeds": [],
+      "family_json_sha256": "739a9107b1493d1c0bf032e5608a0a1cf455ece63d9ce3cb5b3291eb570ab5ff",
+      "members": [
+        {
+          "seed": 500,
+          "name": "gate-r1-pdacb88175a5ab46a-s0000000500",
+          "files": {
+            "members/gate-r1-pdacb88175a5ab46a-s0000000500/geometry.json": "99ec2da156d4f7393e446468ae44dcbe8ff74f3d4802196311af218f1dfc32dc",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000500/map.pgm": "6a8ac8487625f6b22024e2c69cc43b13a12691506354a4577c1eea9af2b5df90",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000500/map.yaml": "02bdd069d4fb0b83936de49d71c30f105993b286bd3d85b3e1ee5782c01399d2",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000500/q0.yaml": "865e496a34235e59c2f7d7d65f0e524847a0e9fe5b2f824fa33b6da41beedd4c"
+          }
+        },
+        {
+          "seed": 501,
+          "name": "gate-r1-pdacb88175a5ab46a-s0000000501",
+          "files": {
+            "members/gate-r1-pdacb88175a5ab46a-s0000000501/geometry.json": "9c4b4321a83b761edb9e6c154749571d1ce432d5623ea25b466ee0cf011d1138",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000501/map.pgm": "d4912e8c14e7654edef1e923f1f6125b1609d7d4b4604beafcdc04edbff94554",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000501/map.yaml": "5ce3c6ec975209d63b4a87ac60f5327a011027e2768de45035610f2a1ac6dd62",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000501/q0.yaml": "f2a702a28995b479efecd6fb0fd8a3bb369287bfea10f51a1762839027fbcdf9"
+          }
+        },
+        {
+          "seed": 502,
+          "name": "gate-r1-pdacb88175a5ab46a-s0000000502",
+          "files": {
+            "members/gate-r1-pdacb88175a5ab46a-s0000000502/geometry.json": "6b512c4c20548504ac4f08c1b5144b540bb6a39bbd5615b2d2b0a8c0aa43352c",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000502/map.pgm": "0e5d92b9f153223de25f0aea4ef12b42027bc75c29d487125e5a889eeed56889",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000502/map.yaml": "c072a113771a11b57e8468cc74dcda8b684db8d8693c817da8f4251d0db72457",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000502/q0.yaml": "bb8043e611462f955c76f67c2641f990a69a679706ba623966fc5e4ea35e9e2d"
+          }
+        },
+        {
+          "seed": 503,
+          "name": "gate-r1-pdacb88175a5ab46a-s0000000503",
+          "files": {
+            "members/gate-r1-pdacb88175a5ab46a-s0000000503/geometry.json": "5f822f0f8fd62bdfb6a34ad1306469a890eecceedfd3bf982ffbd26121dbe29a",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000503/map.pgm": "6a8ac8487625f6b22024e2c69cc43b13a12691506354a4577c1eea9af2b5df90",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000503/map.yaml": "5dbf4a1d08167a399f426281bab17b78a5e34d99ab369efcd22b1fba437f6ab0",
+            "members/gate-r1-pdacb88175a5ab46a-s0000000503/q0.yaml": "5765a7e016b84f9c38077ef33fd34900cde3cf435b23bb23fd505bd4aa201f31"
+          }
+        }
+      ]
+    }
+  ],
+  "suite": {
+    "planners": [
+      "dijkstra",
+      "astar",
+      "hybrid_astar"
+    ],
+    "simulation_seeds": [
+      0,
+      1,
+      2
+    ],
+    "baseline": "astar",
+    "report_seed": 1,
+    "inflation_radius_m": 0.0,
+    "spacing_m": 0.1,
+    "noise": {
+      "initial_position_std_m": 0.01,
+      "steering_std_rad": 0.01
+    }
+  },
+  "suite_yaml_sha256": "061e9a26f887dc0bedfbb721770fbe780d543950964a3b9e50c2470cf83e0ac4"
+}

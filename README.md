@@ -27,6 +27,16 @@ Dijkstra, A*, Hybrid A*와 직접 만든 플래너를 같은 지도·차량·제
 
 ## 설치와 실행
 
+PyPI 패키지(첫 PyPI 업로드 이후 사용 가능, 그 전에는 아래처럼 저장소에서 설치합니다):
+
+```powershell
+python -m pip install raceplan
+raceplan-gui --help
+```
+
+PyPI 패키지에는 실행 명령과 GUI만 들어 있습니다. 예제 지도·시나리오·suite는 저장소에 있으므로
+아래 예제를 따라 하려면 저장소를 clone합니다. 배포 절차는 [docs/RELEASING.md](https://github.com/wobeen/raceplan/blob/main/docs/RELEASING.md)를 봅니다.
+
 Windows PowerShell에서 Python 3.11 이상을 사용합니다. 저장소 루트에서 새 가상환경을
 만들고, 데모 한 건과 예제 suite를 실행한 뒤 저장된 suite로 HTML 리포트를 만듭니다.
 
@@ -98,6 +108,9 @@ suite로 실행하고, 결과는 모든 case 합계 보기로 열립니다. 사�
 한 번만 실행하고 완료 여부를 종료 코드로 돌려줍니다. 노이즈 옵션은 `--help`에 있습니다. 플래너 파일의
 코드는 이 컴퓨터에서 그대로 실행되니 신뢰하는 파일만 쓰세요.
 
+열린 실행(단일 실행 또는 suite)은 위쪽 coverage 옆 `리포트 ↓`로 `raceplan-report`와 같은 보고서를 이미지까지 넣은 HTML 파일
+하나로 내려받아 공유할 수 있습니다(저장 결과 폴더에는 아무것도 쓰지 않음).
+
 목록의 각 실행에는 사용자 플래너 파일 버전(sha256 앞 8자리)과 watch 회차가 붙습니다. "실행 비교" 탭은 지금 연 실행을
 고른 실행(기본: 같은 조건의 직전 실행)과 저장 결과로 비교합니다. 같은 시나리오·지도 파일이고 조건이 같은 case의 공통
 seed만 짝짓고, planner별 도달 수 변화와 둘 다 도달한 쌍의 지표 차이(B − A)를 보여 줍니다.
@@ -109,6 +122,12 @@ seed만 짝짓고, planner별 도달 수 변화와 둘 다 도달한 쌍의 지�
 실행합니다. `이 파일로 새 실행`은 그 파일을 고른 새 실행 창을 열고, 실행이 문법 오류 등으로 실패하면 `오류 N행으로 이동`이
 나타납니다. 토큰 주소로 연 탭에서만 쓸 수 있고(`--no-run`이면 꺼짐), 이 PC의 UTF-8 `.py` 파일(1 MiB 이하)만 엽니다.
 UNC 경로(네트워크 공유), 그 자체가 링크인 파일, RacePlan 자체 파일은 열지 않습니다.
+
+사용자 플래너의 `plan()`이 예외를 내면 Inspector에 오류 종류·메시지와 함께 사용자 코드의 위치(파일·행)가 보이고, `편집기에서
+열기`로 그 행으로 바로 갑니다(결과 CSV의 `planning_error_location` 열). case를 열면 Inspector 아래 "지도 난이도 · 차량 기준"에
+병목 폭과 차폭 대비, 최소 측면 여유, 필요 곡률과 최대 곡률 대비, 우회 비율, 점유율이 보입니다(저장된 지도·차량으로 계산,
+쉬움·보통·어려움은 화면 표시용 경험 기준이며 연구 결과가 아님). case가 12개를 넘는 suite의 행렬은 쪽으로 나눠 보입니다.
+`--window`를 주면 Edge·Chrome의 앱 창(탭·주소창 없음)으로 엽니다(없으면 기본 브라우저).
 
 Python 없이 쓰려면 Windows용 `RacePlan.exe` 배포판(zip)을 씁니다. 설치·실행·빌드는
 [Windows exe 안내](docs/WINDOWS_EXE.md)를 참고하세요.
@@ -132,6 +151,10 @@ YAML의 공통 설정으로 case별 workflow를 순차 실행하고 episodes/pla
 .\.venv\Scripts\raceplan-generate.exe verify generated/windows
 .\.venv\Scripts\raceplan-suite.exe generated/windows/suite.yaml --output-dir results/raw/windows
 ```
+
+**표준 벤치마크 세트 v1**: 3종 기본값·지도 seed 500–503(12 지도)·주행 seed 0–2를 `raceplan-benchmark`로 만들고 고정
+sha256과 대조합니다. 같은 조건에서 planner를 돌려 보기 위한 기능용 고정 입력입니다. 연구 held-out이 아니며 사전 등록·독립
+검토를 거치지 않았고, 수치는 연구 주장의 근거가 아닙니다. 명령과 한계는 [표준 벤치마크 세트](docs/BENCHMARK.md)를 참고하세요.
 
 ## 사용자 플래너
 

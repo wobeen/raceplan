@@ -1,0 +1,73 @@
+name: Release (PyPI)
+
+# Manual only. Builds the sdist and wheel from a ref, checks them, smoke-installs the wheel and publishes with
+# PyPI Trusted Publishing (OIDC, no token). Setup and order (TestPyPI first) are in docs/RELEASING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Tag or ref to release (empty = latest tag)'
+        required: false
+        default: ''
+      testpypi:
+        description: 'Publish to TestPyPI (https://test.pypi.org) instead of PyPI'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check out the release ref
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          ref="$INPUT_REF"
+          if [ -z "$ref" ]; then ref="$(git describe --tags --abbrev=0)"; fi
+          echo "Releasing $ref"
+          git checkout --detach "$ref"
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Build sdist and wheel
+        run: uv build --out-dir dist
+      - name: twine check
+        run: uvx twine check --strict dist/*
+      - name: Smoke-install the wheel
+        run: |
+          uv venv --python 3.13 /tmp/smoke
+          uv pip install --python /tmp/smoke/bin/python dist/*.whl
+          /tmp/smoke/bin/raceplan-gui --help
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish (${{ inputs.testpypi && 'TestPyPI' || 'PyPI' }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.testpypi && 'testpypi' || 'pypi' }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: python-dist
+          path: dist/
+      - name: Publish to TestPyPI
+        if: ${{ inputs.testpypi }}
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+      - name: Publish to PyPI
+        if: ${{ !inputs.testpypi }}
+        uses: pypa/gh-action-pypi-publish@release/v1

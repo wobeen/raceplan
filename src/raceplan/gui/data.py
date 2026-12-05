@@ -24,7 +24,7 @@ EPISODE_NUMBERS = ('tracking_rmse_m', 'completion_time_s', 'goal_distance_m', 'm
                    'planning_time_ms', 'runner_planning_time_ms', 'path_length_m',
                    'driving_min_sampled_clearance_m', 'driving_min_clearance_time_s')
 EPISODE_TEXTS = ('episode_id', 'plan_id', 'planner', 'failure_class', 'planning_status', 'simulation_status',
-                 'planning_error_type', 'planning_error_message')
+                 'planning_error_type', 'planning_error_message', 'planning_error_location')
 PAIR_NUMBERS = ('delta_tracking_rmse_m', 'delta_completion_time_s', 'delta_driving_min_sampled_clearance_m')
 TRACE_FIELDS = {'t': 'time_s', 'x': 'x_m', 'y': 'y_m', 'speed': 'speed_mps',
                 'steering': 'steering_angle_rad', 'error': 'tracking_error_m'}

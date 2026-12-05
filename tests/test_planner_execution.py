@@ -201,6 +201,9 @@ class Good(AStarPlanner):
     rows = {r['planner']: r for r in read_csv(output / 'comparison.csv')}
     assert rows['multiline']['planning_error_message'] == 'line one\nline two\tcontrol\x00end'
     assert rows['multiline']['planning_error_truncated'] == 'False'
+    # Where the user's code raised it, as Python prints it (the editor panel jumps there); blank for contract errors.
+    assert rows['multiline']['planning_error_location'] == f'File "{plugin.resolve()}", line 6, in plan'
+    assert rows['huge_time']['planning_error_location'] == '' and rows['good']['planning_error_location'] == ''
     assert len(rows['long']['planning_error_type']) <= 128
     assert len(rows['long']['planning_error_message']) <= 4096
     assert rows['long']['planning_error_message'].endswith('... [truncated]')
@@ -230,14 +233,14 @@ def test_legacy_batches_without_runner_timing_or_error_columns_are_supported(tmp
     summary = tmp_path / 'legacy.csv'
     assert experiment.main([str(SCENARIO), '--output', str(summary), '--planners', 'astar']) == 0
     rows = read_csv(summary)
-    columns = [name for name in rows[0] if name not in {'runner_planning_time_ms', 'planning_error_type', 'planning_error_message', 'planning_error_truncated'}]
+    columns = [name for name in rows[0] if name not in {'runner_planning_time_ms', 'planning_error_type', 'planning_error_message', 'planning_error_truncated', 'planning_error_location'}]
     with summary.open('w', newline='', encoding='utf-8') as stream:
         writer = csv.DictWriter(stream, fieldnames=columns, extrasaction='ignore')
         writer.writeheader()
         writer.writerows(rows)
     manifest_path = tmp_path / 'legacy_manifest.json'
     manifest = json.loads(manifest_path.read_text())
-    for key in ('experiment_revision', 'runner_planning_time_note', 'custom_planning_error_policy', 'planning_error_diagnostic_limits'):
+    for key in ('experiment_revision', 'runner_planning_time_note', 'custom_planning_error_policy', 'planning_error_diagnostic_limits', 'planning_error_location_note'):
         manifest.pop(key)
     manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
     destination = tmp_path / 'legacy_analysis'

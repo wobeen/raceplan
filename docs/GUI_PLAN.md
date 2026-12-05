@@ -286,3 +286,47 @@ POSIX 그룹·경로 기반 copymode) → 반영. 3차 FAIL(결과 모르는 저
 커밋 `f8414f5`, push 뒤 CI run 47327427052 초록(Windows 3.13·Ubuntu 3.11·3.13 pytest, exe 빌드). Ubuntu에서 POSIX 테스트도 통과
 (건너뜀은 Windows job object 4건뿐). 산출물 zip에 `static/vendor/codemirror.js`·고지·manifest, `planner_template.txt`,
 `licenses/CodeMirror/LICENSES.txt`가 들어 있다. exe에서의 편집기 조작은 0.2.0 릴리스 검증표 6으로 확인했다(`docs/WINDOWS_EXE.md`).
+
+## 보완 4: 지도 난이도 지표
+
+`GET /api/difficulty?run=<id>&case=<id>`는 저장된 case 하나의 지도 난이도를 차량 기준으로 정규화해 돌려준다
+(`src/raceplan/gui/difficulty.py`, 연구 차별점 3). 입력은 저장된 것만 쓴다: manifest의 지도 경로(yaml·이미지 바이트를 기록된
+sha256과 매번 다시 대조, 다르면 422), 시나리오 start·goal, 차량 폭·길이·축거, `simulation.max_steering_angle`. 플래너를 다시
+계획하거나 주행하지 않는다. 결과는 (지도 sha256, start, goal, 차량) 기준으로 프로세스 안에 캐시(32개)한다.
+- 지표(`metrics[]`, 각 `{key, label_ko, value, unit, note, level}`): 병목 폭(가장 넓은 8방향 격자 경로의 최소 2×여유 거리),
+  병목 폭/차폭, 최소 측면 여유(차폭이 들어가는 최단 격자 경로의 최소 여유 거리 − 차폭/2), 필요 곡률(시선 단축한 경로의 각
+  모서리에 접하는 가장 완만한 원호) 및 차량 최대 곡률 tan(최대 조향)/축거 대비 비, 우회 비율(기준 경로 길이/직선 거리), 점유율.
+- `level`(easy·normal·hard) 기준은 모듈 docstring에 있다. 화면 읽기용 휴리스틱 기준이며 연구 결과나 검증된 실패 예측이 아니다.
+- 응답에 `reference`(`kind`: `vehicle_width`·`free_cells`(차폭이 들어가는 경로가 없을 때)·`none`, `length_m`, `points`)가 있어
+  기준 경로를 지도 위에 그릴 수 있다. 모르는 실행·case는 404, `run`·`case`가 없거나 두 번이면 400, 손상·지도 변경은 422.
+- 한계: 셀 중심 해상도라 병목 폭은 실제 연속 틈보다 최대 약 한 셀 작게 나올 수 있다. 차량 길이·시작/목표 방향은 경로·곡률에
+  넣지 않는다. 시선 단축은 1/4 셀 간격 표본으로만 검사한다. 실측: 데모 지도(12×8) 약 0.01 s, corridor_width gate 지도(80×41,
+  0.1 m) 약 0.05 s. 여유 거리 계산이 점유 셀 수 × 전체 셀 수에 비례하므로 아주 큰 지도는 느려질 수 있다.
+  테스트: `tests/test_gui_difficulty.py`.
+
+## 보완 5: 실행 HTML 내보내기
+
+`GET /api/export/report.html?run=<id>`는 저장된 단일 실행 또는 suite를 `raceplan-report`(`report.generate`)로 임시 폴더에서
+같은 프로세스 안에서 만들고, 대표 PNG와 `provenance.json`을 data: URI로 넣은 HTML 파일 하나로 돌려준다
+(`src/raceplan/gui/export.py`). 응답은 `text/html; charset=utf-8`, `Content-Disposition: attachment; filename="<실행 이름>-report.html"`
+(ASCII 대체 이름과 RFC 5987 `filename*`). 모르는 실행은 404, 아직 `running`인 실행은 409, 손상된 저장 결과는 422(JSON `error`).
+저장 결과 폴더에는 쓰지 않는다. 데모 실행(기본 planner 전체, seed 1개)의 파일은 약 83 KB. 테스트: `tests/test_gui_export.py`.
+한계: 보고서는 요청마다 새로 만든다(캐시 없음). 실패하거나 일부만 끝난 실행도 보고서가 보여 주는 범위(완료된 case만)로 내보낸다.
+
+## 보완 6: 계획 오류 위치·행렬 쪽 나눔·앱 창 (main, 2026-12-05, 0.3.0 애자일 단계)
+
+사용자 지시(2026-12-05): "1이랑 3 묶어서 진행해줘, 나머지 항목들도 끝까지 구현해주고 내일 제출이라서 슬슬 프로젝트를 에자일로
+완성하고 추후에 보완하는걸로". 최소 동작판을 먼저 내고 보완은 뒤로 미룬다.
+- 계획 오류 위치: 사용자 플래너 `plan()` 예외의 traceback에서 RacePlan·표준 라이브러리·설치 패키지 밖의 가장 깊은 프레임을 Python
+  형식(`File "<경로>", line N, in <함수>`)으로 `planning_error_location` 열에 적는다(`planners/execution.py`, `experiment.py`,
+  suite 계획 표, 탐색기 에피소드). 결과 계약 오류처럼 RacePlan이 낸 오류는 빈칸. 메시지 열은 그대로다. Inspector의 계획 오류
+  상자에 파일 이름·행과 `편집기에서 열기`(편집기 켜진 토큰 탭)가 있고, 누르면 그 파일을 열어 그 행으로 간다. 옛 결과(열 없음)는
+  위치 없이 그대로 열린다.
+- suite 행렬: case 열이 12개를 넘으면 12개씩 쪽으로 나누고 `‹ case a–b / n ›`로 넘긴다(새 overview면 첫 쪽).
+- `--window`: Edge·Chrome을 `--app=<주소>`로 띄워 탭·주소창 없는 창으로 연다(`--no-browser`와 함께 쓸 수 없음). 없으면 기본 브라우저.
+  Linux·macOS는 토큰이 명령줄에 보이지 않게 기존처럼 0600 전달 파일 주소를 넘긴다. macOS·Linux 배포는 PyPI(`docs/RELEASING.md`).
+- 화면 연결: 보완 4의 지도 난이도는 Inspector의 접는 "지도 난이도 · 차량 기준"(case마다 한 번 읽음), 보완 5의 내보내기는 coverage
+  옆 `리포트 ↓`.
+실측(1600×900 headless Chromium, 공백·한글 경로): 일부러 오류를 내는 플래너 → Inspector에 `boom 플래너.py 9행`, 편집기에서 열기 →
+그 행으로 이동, 지도 난이도 7개 지표 표시, 리포트 200(62 KB), 행렬 30 case → 1–12, 13–24, 25–30 쪽.
+한계: 위치는 마지막 사용자 프레임 하나뿐(전체 traceback 아님). 행렬 쪽은 열(case)만 나누고 planner 행은 그대로.

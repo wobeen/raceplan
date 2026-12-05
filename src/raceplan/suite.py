@@ -190,7 +190,7 @@ def _collect(case, folder):
             plans.append(dimensions | {key: row.get(key, '') for key in (
                 'plan_key', 'plan_id', 'planner', 'planning_status', 'path_cost_m', 'expanded_nodes',
                 'planning_time_ms', 'runner_planning_time_ms', 'planning_error_type', 'planning_error_message',
-                'planning_error_truncated', 'path_length_m', 'total_absolute_turn_rad')})
+                'planning_error_truncated', 'planning_error_location', 'path_length_m', 'total_absolute_turn_rad')})
     pair_path = folder / 'analysis/paired.csv'
     pairs = _read(pair_path) if pair_path.exists() else []
     if len(pairs) != (len(manifest['planners']) - 1) * len(case['simulation_seeds']):

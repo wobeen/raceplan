@@ -2014,3 +2014,25 @@ def test_repeated_seeds_and_repeated_cases_are_not_counted_twice():
     result = compare({'cases': [one]}, {'cases': [other]})
     assert next(p for p in result['planners'] if p['planner'] == 'astar')['pairs']['missing'] == 1
     assert result['scope'] == 'overlap'  # A slot only one run recorded keeps it from being a full comparison.
+
+
+def test_window_opens_an_app_window_and_falls_back_to_the_browser(monkeypatch, capsys):
+    from raceplan.gui import server as explorer_server
+    url = 'http://127.0.0.1:1/#token=secret'
+    started, opened = [], []
+    monkeypatch.setattr(explorer_server.subprocess, 'Popen', lambda command, **_: started.append(command))
+    monkeypatch.setattr(explorer_server.webbrowser, 'open', opened.append)
+    monkeypatch.setattr(explorer_server, 'app_browser', lambda: 'edge')
+    launcher = explorer_server.open_browser(url, window=True)
+    try:
+        assert started[0][0] == 'edge' and started[0][1].startswith('--app=') and not opened
+        # Windows hides other accounts' command lines; elsewhere the token stays in a private forwarding file.
+        assert started[0][1] == f'--app={url}' if os.name == 'nt' else 'secret' not in started[0][1]
+    finally:
+        if launcher:
+            Path(launcher).unlink(missing_ok=True)
+    monkeypatch.setattr(explorer_server, 'app_browser', lambda: None)
+    launcher = explorer_server.open_browser(url, window=True)
+    if launcher:
+        Path(launcher).unlink(missing_ok=True)
+    assert len(started) == 1 and len(opened) == 1 and 'no Edge or Chrome' in capsys.readouterr().out

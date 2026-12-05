@@ -59,3 +59,22 @@ jobs:
             dist/RacePlan/BUILD-INFO.txt
           if-no-files-found: error
           retention-days: 14
+
+  package:
+    name: Python package (sdist + wheel)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Build sdist and wheel
+        run: uv build --out-dir dist
+      - name: twine check
+        run: uvx twine check --strict dist/*
+      - name: Smoke-install the wheel into a fresh venv
+        run: |
+          uv venv --python 3.13 /tmp/smoke
+          uv pip install --python /tmp/smoke/bin/python dist/*.whl
+          /tmp/smoke/bin/raceplan-gui --help
+          cd /tmp && /tmp/smoke/bin/python -c "import pathlib, raceplan.gui as g; s = pathlib.Path(g.__file__).parent / 'static'; missing = [n for n in ('index.html', 'planner_template.txt', 'vendor/codemirror.js', 'vendor/codemirror.LICENSES.txt', 'vendor/codemirror.manifest.json') if not (s / n).is_file()]; assert not missing, missing"
+          /tmp/smoke/bin/raceplan-benchmark --output-dir /tmp/bench-inputs

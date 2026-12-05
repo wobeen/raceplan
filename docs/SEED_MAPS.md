@@ -68,6 +68,8 @@ exe 배포판은 `RacePlan.exe generate create …` / `RacePlan.exe generate ver
 verify 불일치. `verify`는 family.json의 값으로 모든 지도를 다시 만들어 파일을 바이트 단위로 비교하고, 바뀐·빠진·더 있는
 파일을 알려 줍니다.
 
+3종 기본값·seed 500–503으로 고정한 기능용 입력 세트는 [표준 벤치마크 세트 v1](BENCHMARK.md)에 있습니다.
+
 ## 탐색기에서
 
 `+ 새 실행` → 지도 "seed로 지도 생성" → 종류·지도 seed 범위(최대 16개)·값을 고르고 실행합니다. 서버가 결과 폴더의

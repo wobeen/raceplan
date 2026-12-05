@@ -5,13 +5,19 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from math import isfinite
 from numbers import Integral, Real
+import os
+import site
+import sys
+import sysconfig
 from time import perf_counter
+import traceback
 
 from raceplan.common import Path, PlannerResult, PlannerStatus, Pose2D
 
 ERROR_TYPE_LIMIT = 128
 ERROR_MESSAGE_LIMIT = 4096
 TRUNCATION_MARKER = '... [truncated]'
+ERROR_LOCATION_LIMIT = 1024
 
 
 def _number(value, location, *, non_negative=False):
@@ -64,6 +70,7 @@ class PlanningOutcome:
     error_message: str = ''
     reported_time_available: bool = True
     error_truncated: bool = False
+    error_location: str = ''
 
 
 def _diagnostic(text, limit):
@@ -71,6 +78,35 @@ def _diagnostic(text, limit):
     if truncated:
         text = text[:limit - len(TRUNCATION_MARKER)] + TRUNCATION_MARKER
     return text.encode('utf-8', errors='replace').decode('utf-8'), truncated
+
+
+def _outside(filename, roots):
+    try:
+        resolved = os.path.realpath(filename)
+    except (OSError, ValueError):
+        return False
+    return not any(resolved == root or resolved.startswith(root + os.sep) for root in roots)
+
+
+def error_location(exc):
+    """Where in the user's code the exception came from, as Python prints it: 'File "<path>", line N, in <name>'.
+
+    The deepest traceback frame outside RacePlan itself, the standard library and installed packages; '' when the
+    error was raised by RacePlan (for example a result contract check) or no such frame exists."""
+    paths = sysconfig.get_paths()
+    candidates = [os.path.dirname(os.path.dirname(__file__)), getattr(sys, '_MEIPASS', ''),
+                  *(paths.get(name, '') for name in ('stdlib', 'platstdlib', 'purelib', 'platlib'))]
+    try:
+        candidates.append(site.getusersitepackages())
+    except AttributeError:  # Some embedded interpreters ship a reduced site module.
+        pass
+    roots = {os.path.realpath(path) for path in candidates if path}
+    frames = [frame for frame in traceback.extract_tb(exc.__traceback__)
+              if frame.filename and os.path.isabs(frame.filename) and _outside(frame.filename, roots)]
+    if not frames:
+        return ''
+    frame = frames[-1]
+    return _diagnostic(f'File "{frame.filename}", line {frame.lineno}, in {frame.name}', ERROR_LOCATION_LIMIT)[0]
 
 
 def _failure(exc, elapsed_ms):
@@ -83,7 +119,7 @@ def _failure(exc, elapsed_ms):
     error_type, type_truncated = _diagnostic(type(exc).__name__, ERROR_TYPE_LIMIT)
     return PlanningOutcome(PlannerResult(PlannerStatus.ERROR), elapsed_ms, error_type, message,
                            reported_time_available=False,
-                           error_truncated=message_truncated or type_truncated)
+                           error_truncated=message_truncated or type_truncated, error_location=error_location(exc))
 
 
 def plan_once(planner, grid, start, goal, *, timeout_s, is_custom):

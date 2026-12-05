@@ -22,8 +22,11 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import signal
 import socket
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -33,6 +36,8 @@ import webbrowser
 from raceplan.gui.analysis import BadQuery
 from raceplan.gui.console import CLOSE_DEADLINE_S, on_console_close
 from raceplan.gui.data import Explorer, UnknownItem, _formula_risk, find_runs
+from raceplan.gui.difficulty import case_difficulty
+from raceplan.gui.export import RunNotFinished, report_html
 from raceplan.gui.frozen import default_results, default_scenarios, is_frozen
 from raceplan.gui import planner_files
 from raceplan.gui.jobs import Busy, GenerateRejected, JobError, Jobs
@@ -159,6 +164,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(HTTPStatus.OK, explorer.run(query.get('id', '')))
             elif url.path == '/api/case':
                 self._json(HTTPStatus.OK, explorer.case(query.get('run', ''), query.get('id', '')))
+            elif url.path == '/api/difficulty':
+                # Vehicle-normalized difficulty of one saved case, from its saved map, start/goal and vehicle only.
+                self._json(HTTPStatus.OK, case_difficulty(explorer, self._single(multi, 'run'), self._single(multi, 'case')))
             elif url.path in ('/api/compare/delta', '/api/compare/scatter'):
                 kind, options = url.path.rsplit('/', 1)[1], self._options(url.path, query, multi)
                 if 'scope' in multi:
@@ -197,6 +205,16 @@ class Handler(BaseHTTPRequestHandler):
                 if 'case' in multi or 'filter' in multi:
                     raise BadQuery('coverage export covers the whole run; case and filter are not accepted')
                 self._csv(*explorer.export_coverage(self._single(multi, 'run')), 'coverage.csv')
+            elif url.path == '/api/export/report.html':
+                try:
+                    body, stem = report_html(explorer._folder(self._single(multi, 'run')))
+                except RunNotFinished as exc:
+                    self._json(HTTPStatus.CONFLICT, {'error': str(exc)})
+                    return
+                name = re.sub(r'[\\/:*?"<>|\x00-\x1f\x7f]+', '-', stem)[:120] + '-report.html'
+                fallback = re.sub(r'[^A-Za-z0-9._-]+', '_', name)
+                self._send(HTTPStatus.OK, body, 'text/html; charset=utf-8', [
+                    ('Content-Disposition', f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(name, safe='')}")])
             elif url.path == '/api/run-options':
                 self._json(HTTPStatus.OK, self._run_options())
             elif url.path == '/api/runs-version':
@@ -364,21 +382,52 @@ def explorer_url(server, run_name=None, all_cases=False):
     return url + f'#{TOKEN_FRAGMENT}=' + server.token
 
 
-def open_browser(url):
-    """Open the explorer; returns a launcher file to remove at exit, if one was made. On Linux and macOS the browser
-    launcher (xdg-open, open) gets the address as a command-line argument other accounts can read, so it gets a private
+def app_browser():
+    """A Chromium browser that can open a page as its own app window (--app): Edge or Chrome, else None."""
+    if os.name == 'nt':
+        roots = [os.environ.get(name) for name in ('ProgramFiles(x86)', 'ProgramFiles', 'LOCALAPPDATA')]
+        found = [Path(root) / relative for root in roots if root
+                 for relative in ('Microsoft/Edge/Application/msedge.exe', 'Google/Chrome/Application/chrome.exe')]
+        names = ()  # Not shutil.which: on Windows it may look in the current folder first (a planted chrome.exe).
+    elif sys.platform == 'darwin':
+        found = [Path(f'/Applications/{app}.app/Contents/MacOS/{app}')
+                 for app in ('Microsoft Edge', 'Google Chrome', 'Chromium')]
+        names = ()
+    else:
+        found = []
+        names = ('microsoft-edge', 'google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser')
+    for path in found:
+        if path.is_file():
+            return str(path)
+    for name in names:
+        if located := shutil.which(name):
+            return located
+    return None
+
+
+def open_browser(url, window=False):
+    """Open the explorer, in its own app window (no tabs or address bar) when window is set and Edge or Chrome is
+    installed, else in the default browser. Returns a launcher file to remove at exit, if one was made. On Linux and
+    macOS a browser started with the address on its command line exposes it to other accounts, so it gets a private
     (0600) local file that forwards to the address instead, removed after a minute or at exit. Windows does not show
     other accounts' command lines, so it opens the address. A failure only means opening the printed address by hand."""
-    if os.name == 'nt':
-        webbrowser.open(url)
-        return None
     name = None
     try:
-        descriptor, name = tempfile.mkstemp(prefix='raceplan-open-', suffix='.html')
-        with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
-            stream.write(f'<!doctype html><meta charset="utf-8"><title>RacePlan Explorer</title>'
-                         f'<script>location.replace({json.dumps(url)})</script><a href="{html.escape(url)}">RacePlan Explorer</a>')
-        webbrowser.open(Path(name).as_uri())
+        target = url
+        if os.name != 'nt':
+            descriptor, name = tempfile.mkstemp(prefix='raceplan-open-', suffix='.html')
+            with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
+                stream.write(f'<!doctype html><meta charset="utf-8"><title>RacePlan Explorer</title>'
+                             f'<script>location.replace({json.dumps(url)})</script><a href="{html.escape(url)}">RacePlan Explorer</a>')
+            target = Path(name).as_uri()
+        browser = app_browser() if window else None
+        if window and not browser:
+            print('no Edge or Chrome found for --window; opening the default browser', flush=True)
+        if browser:
+            subprocess.Popen([browser, f'--app={target}'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        else:
+            webbrowser.open(target)
     except OSError as exc:
         print(f'could not open a browser ({exc}); open the explorer= address above', flush=True)
     if name:
@@ -398,7 +447,10 @@ def main(argv=None):
                         help=f'folder holding saved runs, or one saved workflow/suite folder '
                              f'(default: {default_results()}, created if missing)')
     parser.add_argument('--port', type=int, default=0, help='local port; defaults to any free port')
-    parser.add_argument('--no-browser', action='store_true', help='print the address without opening a browser')
+    shown = parser.add_mutually_exclusive_group()
+    shown.add_argument('--no-browser', action='store_true', help='print the address without opening a browser')
+    shown.add_argument('--window', action='store_true',
+                       help='open the explorer in its own app window (Edge or Chrome) instead of a browser tab')
     parser.add_argument('--scenarios', type=Path, default=default_scenarios(),
                         help='scenario folder offered for new comparisons; running is off when it does not exist '
                              '(default: %(default)s)')
@@ -435,7 +487,7 @@ def main(argv=None):
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), _stop_on_signal)
     remove_close_handler = on_console_close(lambda: server.jobs.shutdown(deadline_s=CLOSE_DEADLINE_S)) if server.jobs else None
-    launcher = None if args.no_browser else open_browser(url)
+    launcher = None if args.no_browser else open_browser(url, window=args.window)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

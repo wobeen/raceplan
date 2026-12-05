@@ -1,0 +1,36 @@
+# RacePlan benchmark v1 (functional fixed input, not a research held-out). Written by raceplan-benchmark.
+version: 1
+cases:
+  - id: offset_islands-s500
+    scenario: offset_islands/members/offset_islands-r1-pab64d23729cc5aeb-s0000000500/q0.yaml
+  - id: offset_islands-s501
+    scenario: offset_islands/members/offset_islands-r1-pab64d23729cc5aeb-s0000000501/q0.yaml
+  - id: offset_islands-s502
+    scenario: offset_islands/members/offset_islands-r1-pab64d23729cc5aeb-s0000000502/q0.yaml
+  - id: offset_islands-s503
+    scenario: offset_islands/members/offset_islands-r1-pab64d23729cc5aeb-s0000000503/q0.yaml
+  - id: staggered_windows-s500
+    scenario: staggered_windows/members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000500/q0.yaml
+  - id: staggered_windows-s501
+    scenario: staggered_windows/members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000501/q0.yaml
+  - id: staggered_windows-s502
+    scenario: staggered_windows/members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000502/q0.yaml
+  - id: staggered_windows-s503
+    scenario: staggered_windows/members/staggered_windows-r1-p693e1c3fbb1d0d4a-s0000000503/q0.yaml
+  - id: gate-s500
+    scenario: gate/members/gate-r1-pdacb88175a5ab46a-s0000000500/q0.yaml
+  - id: gate-s501
+    scenario: gate/members/gate-r1-pdacb88175a5ab46a-s0000000501/q0.yaml
+  - id: gate-s502
+    scenario: gate/members/gate-r1-pdacb88175a5ab46a-s0000000502/q0.yaml
+  - id: gate-s503
+    scenario: gate/members/gate-r1-pdacb88175a5ab46a-s0000000503/q0.yaml
+planners: [dijkstra, astar, hybrid_astar]
+simulation_seeds: [0, 1, 2]
+baseline: astar
+report_seed: 1
+inflation_radius_m: 0.0
+spacing_m: 0.1
+noise:
+  initial_position_std_m: 0.01
+  steering_std_rad: 0.01
