@@ -125,8 +125,8 @@ the token address (it is off with `--no-run`) and opens only local UTF-8 `.py` f
 paths, files that are themselves links, or RacePlan's own files.
 
 When a planner's `plan()` raises, the Inspector shows the type, the message and where in your code it happened (file
-and line), with a button that opens the editor at that line (the result CSV's `planning_error_location` column). An
-opened case also shows vehicle-based map difficulty: bottleneck width and its ratio to the vehicle width, the smallest
+and line), with a button that opens the editor at that line (the result CSV's `planning_error_location` column).
+Expanding "지도 난이도" in an opened case's Inspector shows vehicle-based map difficulty: bottleneck width and its ratio to the vehicle width, the smallest
 side margin, required vs. maximum curvature, detour ratio and occupancy (computed from the saved map and vehicle; the
 easy/normal/hard levels are heuristic display thresholds, not research results). Suite matrices with more than 12
 cases are paged. `--window` opens the explorer in an Edge or Chrome app window (no tabs or address bar), else the

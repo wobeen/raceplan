@@ -63,7 +63,7 @@ Copy-Item benchmarks/v1/suite.yaml bench/suite.yaml
 .\.venv\Scripts\raceplan-suite.exe bench/suite.yaml --output-dir results/raw/benchmark-v1/run
 ```
 
-이 경로에서는 각 `family.json`의 sha256을 `spec.json`의 `family_json_sha256`과 직접 비교합니다(`family.json`이 모든 파일의
+이 경로에서는 각 `family.json`의 sha256을 `src/raceplan/benchmark_v1.json`의 `family_json_sha256`과 직접 비교합니다(`family.json`이 모든 파일의
 sha256을 담고 있고 `verify`가 파일을 그것과 바이트 단위로 대조함).
 
 ## 결과표 템플릿

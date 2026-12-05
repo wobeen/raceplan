@@ -97,3 +97,16 @@ def test_running_run_is_409_and_damaged_run_is_422(client, tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_a_case_folder_redirected_outside_the_run_is_refused(tmp_path):
+    from raceplan.gui.export import report_html
+    run, other = tmp_path / 'run', tmp_path / 'other'
+    (run / 'cases').mkdir(parents=True)
+    other.mkdir()
+    try:
+        (run / 'cases' / 'demo').symlink_to(other, target_is_directory=True)
+    except OSError:
+        pytest.skip('creating symlinks needs a privilege here')
+    with pytest.raises(ValueError, match='redirected outside the run'):  # Would report another run's results.
+        report_html(run)

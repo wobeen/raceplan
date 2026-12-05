@@ -502,7 +502,7 @@ function diffHtml(){if(!S.run||!S.case)return '';const key=S.run.id+'|'+S.case.i
  if(d===undefined){S.diff[key]=null;api('/api/difficulty?'+new URLSearchParams({run:S.run.id,case:S.case.id})).then(r=>{S.diff[key]=r},err=>{S.diff[key]={error:err.message}}).then(()=>{if(S.run&&S.case&&S.run.id+'|'+S.case.id===key)renderInspector()})}
  if(!d)return box('계산 중…','');if(d.error)return box(`<span title="${esc(d.error)}">계산하지 못함</span>`,'');
  const hard=d.metrics.filter(m=>m.level==='hard').length,LV={easy:'쉬움',normal:'보통',hard:'어려움'};
- return box(hard?`어려움 ${hard}개`:'어려움 없음',`<div class="diff" title="${esc(d.method)}">${d.metrics.map(m=>`<span title="${esc(m.note)}">${esc(m.label_ko)}</span><span>${m.value===null?'—':esc(String(m.value))} ${esc(m.unit)}</span><span class="lv ${esc(m.level)}">${LV[m.level]||esc(m.level)}</span>`).join('')}</div>`)}
+ return box(hard?`어려움 ${hard}개`:'어려움 없음',`<div class="diff" title="${esc(d.method)}">${d.metrics.map(m=>`<span title="${esc(m.note)}">${esc(m.label_ko)}</span><span>${m.value===null?'—':esc(String(m.value))} ${esc(m.unit)}</span><span class="lv ${esc(m.level)}">${LV[m.level]||esc(m.level)}</span>`).join('')}</div><small class="ichk">등급은 화면 표시용 경험 기준이며 연구 결과가 아닙니다</small>`)}
 
 function renderAll(){if(S.cmp&&(S.case||S.all))drawCompare();else renderCompare();document.querySelector('.scrubz').classList.toggle('off',!S.detail);renderGrid();renderLeaderboard();renderTable();renderInspector();renderLanes();renderMatrix();if(!S.detail){$('trStatic').innerHTML='';drawDyn();if(!S.all)$('trk').textContent=''}
  if(S.view==='runs'&&S.run&&(!S.rc||S.rc.b.id!==S.run.id))renderRunCompare('');  // 다른 실행을 열면 그 실행이 B, A는 다시 자동으로

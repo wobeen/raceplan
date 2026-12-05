@@ -290,7 +290,7 @@ POSIX 그룹·경로 기반 copymode) → 반영. 3차 FAIL(결과 모르는 저
 ## 보완 4: 지도 난이도 지표
 
 `GET /api/difficulty?run=<id>&case=<id>`는 저장된 case 하나의 지도 난이도를 차량 기준으로 정규화해 돌려준다
-(`src/raceplan/gui/difficulty.py`, 연구 차별점 3). 입력은 저장된 것만 쓴다: manifest의 지도 경로(yaml·이미지 바이트를 기록된
+(`src/raceplan/gui/difficulty.py`, 표시 기능이며 연구 차별점 3의 근거·진척이 아님). 입력은 저장된 것만 쓴다: manifest의 지도 경로(yaml·이미지 바이트를 기록된
 sha256과 매번 다시 대조, 다르면 422), 시나리오 start·goal, 차량 폭·길이·축거, `simulation.max_steering_angle`. 플래너를 다시
 계획하거나 주행하지 않는다. 결과는 (지도 sha256, start, goal, 차량) 기준으로 프로세스 안에 캐시(32개)한다.
 - 지표(`metrics[]`, 각 `{key, label_ko, value, unit, note, level}`): 병목 폭(가장 넓은 8방향 격자 경로의 최소 2×여유 거리),

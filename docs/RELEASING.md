@@ -24,7 +24,7 @@ PyPI 업로드는 `.github/workflows/release.yml`을 손으로 실행할 때만 
 ## 2. 워크플로 실행 (TestPyPI 먼저)
 
 1. GitHub → Actions → "Release (PyPI)" → "Run workflow".
-2. `ref`: 배포할 태그(예: `v0.2.0`). 비우면 가장 최근 태그를 씁니다.
+2. `ref`: 배포할 태그(예: `v0.3.0`, PyPI 준비가 들어간 첫 태그). 비우면 가장 최근 태그를 씁니다.
 3. `testpypi`: 기본값 체크(TestPyPI). 먼저 TestPyPI로 올리고 확인합니다.
 
    ```powershell

@@ -99,6 +99,8 @@ CSV에 그대로 남기고 PNG에서만 개행/제어문자를 한 줄로 정규
 `planning_error_truncated=True`를 기록한다. 전체 길이/자세한 원문은 자동 보관하지 않는다.
 새 진단 필드가 CSV 기본 field limit을 넘지 않도록 하며, PNG 폭 맞춤은 문자별 재측정
 대신 이진 탐색을 사용한다. 표시가 잘린 PNG와 저장 길이 제한은 별도 동작이다.
+`planning_error_location`(0.3.0부터)은 예외가 난 사용자 코드의 마지막 프레임을 Python 형식(`File "<경로>", line N, in <함수>`)으로
+기록한다. RacePlan·표준 라이브러리·설치 패키지 안의 프레임은 건너뛰고, 결과 계약 오류처럼 RacePlan이 낸 오류는 빈칸이다.
 
 2026-11-04 스텝2는 현재 실행 소스의 후속 버전이다. 기존 sealed runner/raw/protocol과
 source hash 기록은 바꾸지 않는다. 당시 src hash가 현재 src와 다른 것은 정상이며,
