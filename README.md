@@ -25,29 +25,78 @@ Dijkstra, A*, Hybrid A*와 직접 만든 플래너를 같은 지도·차량·제
 - **일괄 실행과 지도 생성**: 여러 시나리오 suite, seed로 만드는 지도, 기능용 벤치마크 세트, HTML 리포트
 - **배포**: Python 없이 쓰는 Windows `RacePlan.exe`, CI(Windows·Ubuntu)
 
-## 화면
+## 사용 방법 (화면 순서)
 
-저장된 비교를 연 탐색기. 체크한 planner가 같은 시각으로 지도 위를 달리고, Inspector는 고른 에피소드의 지표와 시계열을 보여 줍니다.
+설치하지 않아도 사용 흐름을 볼 수 있게 실제 화면을 순서대로 담았습니다. Windows `RacePlan.exe`와 Python 설치판의
+`raceplan-gui`는 같은 화면입니다.
 
-![탐색기: 리더보드, 동시 주행, Inspector](docs/images/explorer.png)
+**1. 탐색기 열기.** `RacePlan.exe`를 더블클릭하거나 `raceplan-gui`를 실행하면 브라우저에 탐색기가 열립니다. 처음에는
+저장된 실행이 없습니다. 왼쪽 위 `+ 새 실행`을 누릅니다.
 
-짝비교: 같은 case·seed 쌍에서 기준(A*) 대비 지표 차이를 planner별로 봅니다.
+![1. 처음 연 탐색기](docs/images/guide/01-start.webp)
 
-![비교 분석: Paired Δ](docs/images/compare.png)
+**2. 비교 조건 고르기.** 시나리오(지도), 내장 planner, 주행 seed, 노이즈를 고릅니다. 내 플래너 파일 경로를 넣고
+`클래스 찾기`로 클래스를 체크합니다. 플래너 코드가 이 컴퓨터에서 실행된다는 안내를 읽고 `이 파일들을 신뢰합니다`를
+체크한 뒤 `실행`을 누릅니다.
 
-여러 시나리오를 한 번에 돌린 suite의 전체 보기(planner × case 도달 행렬).
+![2. 새 비교 실행 대화상자](docs/images/guide/02-new-run.webp)
 
-![suite 전체 보기](docs/images/suite.png)
+**3. 실행 진행.** 별도 프로세스에서 계획·주행 → 분석 → 그림 순서로 돌고, 단계와 로그가 보입니다. `실행 취소`로 멈출 수 있습니다.
 
-사용자 플래너가 예외를 내면 Inspector에 파일·행이 보이고, 편집기에서 그 행으로 바로 갑니다. 아래에는 차량 기준 지도 난이도가 보입니다.
+![3. 실행 중](docs/images/guide/03-running.webp)
 
-![계획 오류 위치와 지도 난이도](docs/images/inspector.png)
+**4. 결과 보기.** 끝나면 새 결과가 자동으로 열립니다. 리더보드(도달률·RMSE·계획 시간), 에피소드 표, 지도 위 동시 주행,
+Inspector(고른 에피소드의 지표, 시계열, 기준 planner 대비 차이)가 한 화면에 있습니다. 아래 타임라인의 `재생`이나
+드래그로 시각을 옮기고, 에피소드 표의 행이나 왼쪽 planner를 눌러 Inspector에 띄웁니다.
 
-![편집기에서 오류 행으로 이동](docs/images/editor.png)
+![4. 결과 탐색](docs/images/guide/04-results.webp)
 
-`raceplan-workflow`가 만드는 요약 그림(`comparison.png`).
+**5. 짝비교.** 위쪽 `비교` 탭의 Paired Δ는 같은 seed 쌍에서 기준(A*) 대비 지표 차이를 planner별 점으로 보여 줍니다.
+산점도 보기도 있습니다.
 
-![비교 요약 PNG](docs/images/comparison.png)
+![5. 비교 분석: Paired Δ](docs/images/guide/05-compare.webp)
+
+**6. 나란히 재생.** 두 planner를 같은 시간축·같은 축척으로 나란히 재생합니다.
+
+![6. 나란히 재생](docs/images/guide/06-side-by-side.webp)
+
+**7. 편집기로 고치고 watch로 다시 실행.** 위쪽 `편집기`에서 플래너 파일을 열어 고치고 `Ctrl+S`로 저장합니다.
+`이 파일로 새 실행`에서 watch를 켜 두면 저장할 때마다 같은 조건으로 다시 실행합니다. 이 예에서는 예제 플래너가
+Hybrid A*를 부르도록 바꿔 저장했습니다.
+
+![7. 편집기와 watch](docs/images/guide/07-editor-watch.webp)
+
+**8. 고치기 전·후 비교.** `실행 비교` 탭은 지금 연 실행(B)과 같은 조건의 직전 실행(A)을 짝지어 planner별 도달 변화와 지표
+차이를 보여 줍니다. 이 예에서는 바꾼 `my_planner`의 도달이 3/3에서 0/3으로 떨어진 것이 바로 보입니다.
+
+![8. 실행 비교](docs/images/guide/08-run-compare.webp)
+
+**9. 오류 위치.** 플래너가 예외를 내면 Inspector에 오류 종류·메시지와 내 코드의 파일·행이 보입니다. 아래 "지도 난이도 ·
+차량 기준"을 펼치면 병목 폭·여유·곡률 같은 지표가 나옵니다(표시용 기준이며 연구 결과가 아님).
+
+![9. 계획 오류와 지도 난이도](docs/images/guide/09-error.webp)
+
+**10. 오류 행으로 이동.** `편집기에서 열기`를 누르면 그 파일이 열리고 오류가 난 행으로 갑니다.
+
+![10. 편집기에서 오류 행](docs/images/guide/10-error-editor.webp)
+
+**11. 여러 시나리오(suite).** 새 실행에서 시나리오를 2개 이상 고르면 suite로 실행되고, planner × case 도달 행렬과 전체
+합계로 열립니다. 행렬 칸을 누르면 그 case로 들어갑니다.
+
+![11. suite 전체 보기](docs/images/guide/11-suite.webp)
+
+**12. seed로 지도 생성.** 새 실행의 지도를 "seed로 지도 생성"으로 바꾸면 지도 종류와 seed 범위로 지도를 만들어 바로 suite로 실행합니다.
+
+![12. seed로 지도 생성](docs/images/guide/12-seed-maps.webp)
+
+**13. 리포트 내보내기.** 위쪽 coverage 옆 `리포트 ↓`로 그림까지 들어간 HTML 파일 하나를 내려받아 공유합니다. 아래는
+내려받은 리포트를 연 화면입니다.
+
+![13. 내려받은 HTML 리포트](docs/images/guide/13-report.webp)
+
+명령줄의 `raceplan-workflow`는 같은 비교를 요약 그림(`comparison.png`)으로도 남깁니다.
+
+![명령줄 요약 그림](docs/images/comparison.webp)
 
 ## 빠른 시작
 

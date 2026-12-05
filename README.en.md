@@ -26,29 +26,80 @@ clearance, planning time) are saved.
 - **Batches and maps**: multi-scenario suites, seeded maps, a functional benchmark set, HTML reports
 - **Distribution**: Windows `RacePlan.exe` without Python, CI on Windows and Ubuntu
 
-## Screenshots
+## How to use it (screens in order)
 
-The explorer on a saved comparison: checked planners drive on the map at the same time; the Inspector shows the chosen episode.
+Real screens in order, so the workflow is clear without installing anything. The Windows `RacePlan.exe` and the
+Python install's `raceplan-gui` show the same explorer (its labels are Korean).
 
-![Explorer: leaderboard, synchronized driving, Inspector](docs/images/explorer.png)
+**1. Open the explorer.** Double-click `RacePlan.exe` or run `raceplan-gui`; the explorer opens in your browser. At first
+there are no saved runs. Press `+ 새 실행` (new run) at the top left.
 
-Paired comparison against the baseline (A*) on the same case and seed.
+![1. The explorer on first start](docs/images/guide/01-start.webp)
 
-![Comparison: paired deltas](docs/images/compare.png)
+**2. Choose what to compare.** Pick scenarios (maps), built-in planners, driving seeds and noise. Enter your planner
+file, press `클래스 찾기` (find classes) and tick the class. Read the notice that the planner code runs on this computer,
+tick `이 파일들을 신뢰합니다` (I trust these files) and press `실행` (run).
 
-All cases of a suite at once (planner × case reach matrix).
+![2. The new comparison dialog](docs/images/guide/02-new-run.webp)
 
-![Suite overview](docs/images/suite.png)
+**3. The run.** It runs in a separate process: plan and drive → analysis → figures, with the log; `실행 취소` cancels it.
 
-When a planner raises, the Inspector shows the file and line and the editor jumps there; vehicle-based map difficulty is listed below.
+![3. Running](docs/images/guide/03-running.webp)
 
-![Planning error location and map difficulty](docs/images/inspector.png)
+**4. Results.** The new result opens by itself: leaderboard (reach rate, RMSE, planning time), episode table,
+synchronized driving on the map and the Inspector (metrics, time series and differences to the baseline planner for
+the chosen episode). Play or drag the timeline; pick an episode row or a planner to show it in the Inspector.
 
-![Editor at the failing line](docs/images/editor.png)
+![4. Exploring results](docs/images/guide/04-results.webp)
 
-The summary figure written by `raceplan-workflow` (`comparison.png`).
+**5. Paired comparison.** The `비교` (compare) tab's Paired Δ shows each planner's difference to the baseline (A*) on
+the same seeds; a scatter view is there too.
 
-![Comparison summary PNG](docs/images/comparison.png)
+![5. Paired deltas](docs/images/guide/05-compare.webp)
+
+**6. Side-by-side replay.** Two planners replay side by side on the same time axis and scale.
+
+![6. Side-by-side replay](docs/images/guide/06-side-by-side.webp)
+
+**7. Edit and rerun with watch.** Open your planner file with `편집기` (editor), change it and save with `Ctrl+S`. With
+watch turned on from `이 파일로 새 실행` (new run with this file), every save reruns the same comparison. Here the example
+planner was changed to call Hybrid A*.
+
+![7. Editor and watch](docs/images/guide/07-editor-watch.webp)
+
+**8. Before and after.** The `실행 비교` (run comparison) tab pairs the open run (B) with the previous run under the same
+conditions (A): reach changes and metric differences per planner. Here the changed `my_planner` drops from 3/3 to 0/3.
+
+![8. Run comparison](docs/images/guide/08-run-compare.webp)
+
+**9. Error location.** When a planner raises, the Inspector shows the error type and message and the file and line in
+your code. Expanding the map difficulty panel lists bottleneck width, margins and curvature (display heuristics, not
+research results).
+
+![9. Planning error and map difficulty](docs/images/guide/09-error.webp)
+
+**10. Jump to the line.** `편집기에서 열기` (open in editor) opens the file at the failing line.
+
+![10. Editor at the failing line](docs/images/guide/10-error-editor.webp)
+
+**11. Several scenarios (suite).** Picking two or more scenarios runs a suite, which opens with a planner × case reach
+matrix and totals; a cell opens that case.
+
+![11. Suite overview](docs/images/guide/11-suite.webp)
+
+**12. Seeded maps.** Switching the map to "seed로 지도 생성" (generate by seed) makes maps of a kind over a seed range and
+runs them as a suite.
+
+![12. Seeded map generation](docs/images/guide/12-seed-maps.webp)
+
+**13. Export a report.** `리포트 ↓` next to the coverage badge downloads one HTML file with the figures; below is the
+downloaded report.
+
+![13. The downloaded HTML report](docs/images/guide/13-report.webp)
+
+On the command line, `raceplan-workflow` also writes a summary figure (`comparison.png`).
+
+![Command-line summary figure](docs/images/comparison.webp)
 
 ## Quick start
 
