@@ -8,12 +8,13 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 
 ## [0.3.0] - 2026-12-05
 
-제출용 애자일 완성판: 플래너 개발 루프·지도 난이도·공유·배포 준비. Agile completion for submission; refinements follow.
+편집기 다음 단계: 플래너 오류 추적, 지도 난이도, 결과 공유, 기능용 벤치마크, 배포 준비. Error locations, map difficulty, sharing, a functional benchmark and packaging.
 
 ### Added
 - 계획 오류 위치: 사용자 플래너 `plan()` 예외가 난 사용자 코드의 파일·행을 결과 CSV(`planning_error_location`)와 Inspector에
   보이고, 편집기에서 그 행으로 바로 이동.
-- 지도 난이도 지표: 열린 case의 차량 기준 병목 폭·차폭 대비·측면 여유·필요 곡률 대비·우회 비율·점유율(`/api/difficulty`, 표시용 기준).
+- 지도 난이도 지표: 열린 case의 차량 기준 병목 폭·차폭 대비·측면 여유·필요 곡률 대비·우회 비율·점유율(`/api/difficulty`).
+  쉬움·보통·어려움은 화면 표시용 경험 기준이며 연구 결과가 아닙니다.
 - 실행 HTML 내보내기: 열린 실행을 이미지까지 넣은 HTML 한 파일로 내려받기(`리포트 ↓`, `/api/export/report.html`).
 - 표준 벤치마크 세트 v1(기능용, 연구 근거 아님): seed 지도 3종 × 4, `python -m raceplan.benchmark`, `docs/BENCHMARK.md`.
 - `--window`: 탐색기를 Edge·Chrome 앱 창으로 열기.

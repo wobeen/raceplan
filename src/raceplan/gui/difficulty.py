@@ -39,6 +39,7 @@ from pathlib import Path
 from threading import Lock
 
 import numpy as np
+import yaml
 
 from raceplan.common.map_io import load_occupancy_map
 from raceplan.common.planning_space import center_clearance
@@ -182,12 +183,19 @@ def _required_curvature(points):
 
 
 def _verified_map(manifest):
-    """The case's map, refused unless its yaml and image bytes still match the sha256 the run recorded."""
-    metadata = load_occupancy_map(Path(manifest['scenario']['map_path']))
-    for path, key in ((metadata.yaml_path, 'map_yaml_sha256'), (metadata.image_path, 'map_image_sha256')):
-        if sha256(Path(path).read_bytes()).hexdigest() != manifest[key]:
-            raise ValueError(f'map input hash changed: {Path(path).name}')
-    return metadata
+    """The case's map, refused unless its yaml and image bytes still match the sha256 the run recorded. The bytes are
+    checked before parsing, so a changed file reads as changed rather than as a parse error."""
+    config_path = Path(manifest['scenario']['map_path'])
+    if sha256(config_path.read_bytes()).hexdigest() != manifest['map_yaml_sha256']:
+        raise ValueError(f'map input hash changed: {config_path.name}')
+    config = yaml.safe_load(config_path.read_text(encoding='utf-8'))
+    image = config.get('image') if isinstance(config, dict) else None
+    if not isinstance(image, str):
+        raise ValueError(f'saved map has no image: {config_path.name}')
+    image_path = (config_path.parent / str(image)).resolve()  # As raceplan.common.map_io resolves it.
+    if sha256(image_path.read_bytes()).hexdigest() != manifest['map_image_sha256']:
+        raise ValueError(f'map input hash changed: {image_path.name}')
+    return load_occupancy_map(config_path)
 
 
 def _vehicle(manifest):
