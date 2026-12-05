@@ -36,6 +36,7 @@ FIELDS = (
     "goal_distance_m", "tracking_rmse_m", "max_tracking_error_m",
     "steering_total_variation_rad", "steering_saturation_fraction",
     "runner_planning_time_ms", "planning_error_type", "planning_error_message", "planning_error_truncated",
+    "planning_error_location",
 )
 TRAJECTORY_FIELDS = (
     "episode_id", "step", "time_s", "x_m", "y_m", "yaw_rad", "speed_mps",
@@ -168,6 +169,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "custom_planning_error_policy": "continue after custom plan Exception or invalid result data contract; record planning_error and type/message for every seed; imports/config, builtin bugs, KeyboardInterrupt and SystemExit still abort",
         "planning_error_diagnostic_limits": {"type_characters": ERROR_TYPE_LIMIT, "message_characters": ERROR_MESSAGE_LIMIT,
                                              "truncation": f"planning_error_truncated=True and {TRUNCATION_MARKER} suffix"},
+        "planning_error_location_note": "planning_error_location is the deepest traceback frame in the user's code (outside RacePlan, the standard library and installed packages), formatted as Python prints it; blank when RacePlan raised the error",
         "path_cost_note": "path_cost_m is a legacy column name; cost units are planner-defined, not necessarily metres",
         "python": platform.python_version(),
         "numpy": np.__version__,
@@ -217,7 +219,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     planning_time_ms=planned.planning_time_s * 1000.0 if outcome.reported_time_available else "",
                     runner_planning_time_ms=outcome.runner_planning_time_ms,
                     planning_error_type=outcome.error_type, planning_error_message=outcome.error_message,
-                    planning_error_truncated=outcome.error_truncated,
+                    planning_error_truncated=outcome.error_truncated, planning_error_location=outcome.error_location,
                     simulation_status="not_run", reached=False, collision=False,
                 )
                 if planned.path is not None:

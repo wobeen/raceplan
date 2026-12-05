@@ -34,7 +34,7 @@ def test_saved_legacy_batch_report_is_portable_and_does_not_plan_or_simulate(tmp
     assert experiment.main([str(SCENARIO), '--output', str(summary), '--planners', 'astar',
                             '--simulation-seeds', '0', '1']) == 0
     rows = read_csv(summary)
-    columns = [key for key in rows[0] if key not in {'runner_planning_time_ms', 'planning_error_type', 'planning_error_message', 'planning_error_truncated'}]
+    columns = [key for key in rows[0] if key not in {'runner_planning_time_ms', 'planning_error_type', 'planning_error_message', 'planning_error_truncated', 'planning_error_location'}]
     with summary.open('w', newline='', encoding='utf-8') as stream:
         writer = csv.DictWriter(stream, fieldnames=columns, extrasaction='ignore')
         writer.writeheader()

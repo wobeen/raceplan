@@ -26,13 +26,15 @@ origin에 올렸다.
 
 | 용도 | 범위 | 상태 |
 |---|---|---|
-| 개발 입력(여유 상향) | 생성기 seed 1000–1011 | 노출 |
-| smoke 테스트 | seed 1997, 1998, 1999 / 실패 규칙 held-out 테스트용 1995, 1996 | 소진 |
-| 첫 held-out | seed 2000–2107 | 소진(미선택 query 라벨도 노출) |
-| 실패 규칙 held-out(스텝 ②) | seed 2108–2185 | 소진(predict·drive 완료) |
-| 통로 폭 held-out(스텝 ③′) | seed 2186–2209(벽-틈 family), 개발 3000–3005(계획만), smoke 1993·1994 | 소진 |
-| 해상도 분리 held-out(S2) | seed 2210–2386(스텝 ② 생성기, 0.1 m), 점검 3006–3011(계획만), 테스트 1990–1992 | 소진(predict·drive 완료) |
-| 다음 held-out | **seed 2387 이후** | 미사용. 연구 트랙 보류 중 보존(재개 조건은 ROADMAP C절) |
+| 개발 입력(여유 상향) | 연구 생성기 seed 1000–1011 | 노출 |
+| smoke 테스트 | 연구 생성기 seed 1997, 1998, 1999 / 실패 규칙 held-out 테스트용 1995, 1996 | 소진 |
+| 첫 held-out | 연구 생성기 seed 2000–2107 | 소진(미선택 query 라벨도 노출) |
+| 실패 규칙 held-out(스텝 ②) | 연구 생성기 seed 2108–2185 | 소진(predict·drive 완료) |
+| 통로 폭 held-out(스텝 ③′) | 연구 생성기 seed 2186–2209(벽-틈 family), 개발 3000–3005(계획만), smoke 1993·1994 | 소진 |
+| 해상도 분리 held-out(S2) | 연구 생성기 seed 2210–2386(스텝 ② 생성기, 0.1 m), 점검 3006–3011(계획만), 테스트 1990–1992 | 소진(predict·drive 완료) |
+| 다음 held-out | **연구 생성기 seed 2387 이후** | 미사용. 연구 트랙 보류 중 보존(재개 조건은 ROADMAP C절) |
+| seed_maps 문서·테스트 예시 | `raceplan.seed_maps` r1 seed 0–18(`docs/SEED_MAPS.md`, `tests/test_seed_maps.py`) | seed_maps 기능 노출 |
+| 기능 벤치마크 v1(연구 아님) | `raceplan.seed_maps` r1, 3종 기본값, 지도 seed 500–515(사용 500–503과 거부분: 거부 0개), 주행 0–2 | 노출(기능용), 연구 생성기와 다른 namespace |
 | 주행 seed | 11–13, 21–23, 31–33, 41–43, 51–53(스텝 ②), 61–63(스텝 ③′), 71–73(S2) | 사용함. 다음 평가는 81 이후(보존) |
 | 노출 query | turn_aware validation·evaluation 8개, smoothing held-out 12개 | 개발용으로만 사용 가능 |
 

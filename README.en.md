@@ -17,6 +17,17 @@ simulation. Save planned paths, driven trajectories, outcomes, and metrics.
 
 ## Core workflow
 
+From PyPI (available once the first PyPI upload is done; until then install from the repository as below):
+
+```powershell
+python -m pip install raceplan
+raceplan-gui --help
+```
+
+The PyPI package contains the commands and the GUI only. The example maps, scenarios and suites live in the
+repository, so clone it to follow the examples below. Releasing is described in
+[docs/RELEASING.md](https://github.com/wobeen/raceplan/blob/main/docs/RELEASING.md) (Korean).
+
 Use Python 3.11 or newer in Windows PowerShell. From the repository root, create a fresh
 virtual environment, run the demo and example suite, then generate HTML from the saved suite.
 
@@ -95,6 +106,9 @@ planner (for a suite: totals of its completed cases and the failed cases); an op
 `--once` runs once and reports completion in the exit code. Planner files run as code on this computer: only use
 files you trust.
 
+An opened run (single run or suite) can be downloaded with `리포트 ↓` next to the coverage badge as one self-contained
+HTML file with the `raceplan-report` content and embedded images, for sharing (nothing is written to the saved results).
+
 A suite opens on all of its cases together: totals per planner (checked against the suite's own saved totals), a
 planner × case reach matrix and comparisons pooled over cases; a cell, row or point opens that case. Each run in
 the list shows its planner file version (first 8 characters of the sha256) and its watch run number. The
@@ -109,6 +123,14 @@ after it was opened, saving reports a conflict instead of overwriting it. Saving
 watch on that file reruns it. A failed run (a syntax error, say) offers a jump to the error line. The editor needs
 the token address (it is off with `--no-run`) and opens only local UTF-8 `.py` files up to 1 MiB, not UNC network
 paths, files that are themselves links, or RacePlan's own files.
+
+When a planner's `plan()` raises, the Inspector shows the type, the message and where in your code it happened (file
+and line), with a button that opens the editor at that line (the result CSV's `planning_error_location` column). An
+opened case also shows vehicle-based map difficulty: bottleneck width and its ratio to the vehicle width, the smallest
+side margin, required vs. maximum curvature, detour ratio and occupancy (computed from the saved map and vehicle; the
+easy/normal/hard levels are heuristic display thresholds, not research results). Suite matrices with more than 12
+cases are paged. `--window` opens the explorer in an Edge or Chrome app window (no tabs or address bar), else the
+default browser.
 
 Without Python, use the Windows `RacePlan.exe` package (zip); installing, running and building are in the
 [Windows exe guide](docs/WINDOWS_EXE.md) (Korean).
@@ -133,6 +155,11 @@ Rules, values and exit codes are in [seeded maps](docs/SEED_MAPS.md) (Korean).
 .\.venv\Scripts\raceplan-generate.exe verify generated/windows
 .\.venv\Scripts\raceplan-suite.exe generated/windows/suite.yaml --output-dir results/raw/windows
 ```
+
+**Standard benchmark set v1**: `raceplan-benchmark` generates the three kinds with default values, map seeds 500–503
+(12 maps) and driving seeds 0–2, and checks them against pinned sha256 values. It is a functional fixed input for running
+planners under the same conditions; it is not a research held-out, was not pre-registered or independently reviewed,
+and its numbers are not evidence for research claims. Commands and limits: [benchmark set](docs/BENCHMARK.md) (Korean).
 
 ## Your planner
 
