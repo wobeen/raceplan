@@ -7,13 +7,66 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Dijkstra, A*, Hybrid A*와 직접 만든 플래너를 같은 지도·차량·제어 조건에서
-비교하는 2D 주행 시뮬레이터입니다. 계획 경로와 실제 주행 결과를 함께 저장합니다.
+비교하는 2D 주행 시뮬레이터입니다. 계획 경로와 실제 주행 결과를 함께 저장하고, 브라우저 탐색기로 비교합니다.
 
-- **Windows에서 바로 쓰기**: [최신 릴리스](https://github.com/wobeen/raceplan/releases/latest)에서
-  `RacePlan-<버전>-windows-x64.zip`을 받아 해시를 확인하고 압축을 푼 뒤 `RacePlan.exe`를 실행합니다
-  ([설치·사용 안내](docs/WINDOWS_EXE.md)). Python이 필요 없습니다.
-- **Python으로 설치**: 아래 "설치와 실행". 변경 내역은 [CHANGELOG](CHANGELOG.md), 기여 방법은
-  [CONTRIBUTING](CONTRIBUTING.md), 보안 제보는 [SECURITY](SECURITY.md)를 봅니다.
+> 학교 수업 텀프로젝트 결과물입니다. 라이선스는 [MIT](LICENSE)이고, 사용한 오픈소스와 참고자료는
+> 아래 [참고자료와 사용한 오픈소스](#참고자료와-사용한-오픈소스)에 있습니다.
+
+## 프로젝트 소개
+
+경로계획 알고리즘을 비교한 결과는 보통 planner마다 추종기·충돌 모델·종료 조건이 달라서, 차이가 경로 때문인지
+제어 때문인지 가르기 어렵습니다. RacePlan은 **planner만 바꾸고 나머지는 모두 고정**합니다. 같은 지도, 같은
+차량(자전거 모델, 직사각형 차체 충돌), 같은 추종기(Pure Pursuit 조향 + PID 속도), 같은 잡음 seed로 폐루프 주행을
+시키고, 계획 경로·실제 궤적·지표(도달, 충돌, 시간 초과, 추종 오차, clearance, 계획 시간)를 저장합니다.
+
+- **비교 실행**: 기본 3종(Dijkstra, A*, Hybrid A*)과 사용자 플래너(`plan()` 하나만 구현)를 같은 seed로 비교
+- **저장 결과 탐색기**: 리더보드, 에피소드 표, 지도 위 동시 재생, 시계열, 짝비교(Paired Δ·산점도), 실행 간 비교
+- **플래너 개발 루프**: 탐색기 안 편집기, 저장할 때마다 다시 실행하는 watch, 오류가 난 행으로 바로 이동
+- **일괄 실행과 지도 생성**: 여러 시나리오 suite, seed로 만드는 지도, 기능용 벤치마크 세트, HTML 리포트
+- **배포**: Python 없이 쓰는 Windows `RacePlan.exe`, CI(Windows·Ubuntu)
+
+## 화면
+
+저장된 비교를 연 탐색기. 체크한 planner가 같은 시각으로 지도 위를 달리고, Inspector는 고른 에피소드의 지표와 시계열을 보여 줍니다.
+
+![탐색기: 리더보드, 동시 주행, Inspector](docs/images/explorer.png)
+
+짝비교: 같은 case·seed 쌍에서 기준(A*) 대비 지표 차이를 planner별로 봅니다.
+
+![비교 분석: Paired Δ](docs/images/compare.png)
+
+여러 시나리오를 한 번에 돌린 suite의 전체 보기(planner × case 도달 행렬).
+
+![suite 전체 보기](docs/images/suite.png)
+
+사용자 플래너가 예외를 내면 Inspector에 파일·행이 보이고, 편집기에서 그 행으로 바로 갑니다. 아래에는 차량 기준 지도 난이도가 보입니다.
+
+![계획 오류 위치와 지도 난이도](docs/images/inspector.png)
+
+![편집기에서 오류 행으로 이동](docs/images/editor.png)
+
+`raceplan-workflow`가 만드는 요약 그림(`comparison.png`).
+
+![비교 요약 PNG](docs/images/comparison.png)
+
+## 빠른 시작
+
+- **Windows, Python 없이**: [최신 릴리스](https://github.com/wobeen/raceplan/releases/latest)에서
+  `RacePlan-<버전>-windows-x64.zip`을 받아 `.sha256`으로 해시를 확인하고 압축을 푼 뒤 `RacePlan.exe`를 더블클릭합니다.
+  브라우저에 탐색기가 열리고 `+ 새 실행`으로 첫 비교를 돌립니다([설치·사용 안내](docs/WINDOWS_EXE.md)).
+- **Python 3.11 이상**: 저장소를 clone해 설치하고 데모를 돌린 뒤 탐색기를 엽니다(아래 "설치와 실행"에 자세히).
+
+```powershell
+git clone https://github.com/wobeen/raceplan.git
+cd raceplan
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install ".[dev]"
+.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
+.\.venv\Scripts\raceplan-gui.exe
+```
+
+macOS·Linux에서는 `.\.venv\Scripts\X.exe` 대신 `.venv/bin/X`를 씁니다. 변경 내역은 [CHANGELOG](CHANGELOG.md),
+기여 방법은 [CONTRIBUTING](CONTRIBUTING.md), 보안 제보는 [SECURITY](SECURITY.md)를 봅니다.
 
 ## 기본 기능
 
@@ -26,16 +79,6 @@ Dijkstra, A*, Hybrid A*와 직접 만든 플래너를 같은 지도·차량·제
 최종 방향은 참고값입니다. 기본 실행의 장애물 감속·회복 옵션은 비활성입니다.
 
 ## 설치와 실행
-
-PyPI 패키지(첫 PyPI 업로드 이후 사용 가능, 그 전에는 아래처럼 저장소에서 설치합니다):
-
-```powershell
-python -m pip install raceplan
-raceplan-gui --help
-```
-
-PyPI 패키지에는 실행 명령과 GUI만 들어 있습니다. 예제 지도·시나리오·suite는 저장소에 있으므로
-아래 예제를 따라 하려면 저장소를 clone합니다. 배포 절차는 [docs/RELEASING.md](https://github.com/wobeen/raceplan/blob/main/docs/RELEASING.md)를 봅니다.
 
 Windows PowerShell에서 Python 3.11 이상을 사용합니다. 저장소 루트에서 새 가상환경을
 만들고, 데모 한 건과 예제 suite를 실행한 뒤 저장된 suite로 HTML 리포트를 만듭니다.
@@ -53,6 +96,9 @@ python -m venv .venv
 `uv`로 잠긴 의존성을 설치하려면 위 두 설치 명령 대신
 `uv sync --locked --python 3.13 --extra dev --no-editable`을 실행합니다.
 예제의 지도·시나리오·설정·사용자 플래너 파일은 저장소에서 읽습니다.
+
+PyPI 패키지는 준비만 되어 있고 아직 올리지 않았습니다. 올린 뒤에는 `python -m pip install raceplan`으로 실행 명령과
+GUI를 설치할 수 있습니다(예제 지도·시나리오는 저장소에 있음). 배포 절차는 [docs/RELEASING.md](docs/RELEASING.md)를 봅니다.
 
 `raceplan-workflow`는 비교 실행, 저장 결과 분석, PNG 생성을 한 명령으로 처리합니다.
 새 실행에는 새 `--output-dir`을 지정합니다. 폴더에 `comparison.csv`, 경로·궤적 CSV와
@@ -209,6 +255,36 @@ held-out 평가에서 승격 기준을 넘지 못해 기본 플래너가 아닙�
 연구 기능의 상태·보존 이유·이전 문서 위치는 [기능 범위](docs/FEATURE_SCOPE.md),
 저장된 실험 결과는 [결과 폴더](results/README.md),
 최신 작업 상태와 다음 작업 후보는 [HANDOFF](docs/dev/HANDOFF.md)(내부 작업 기록)를 참고하세요.
+
+## 참고자료와 사용한 오픈소스
+
+**함께 쓰는 오픈소스** (저장소에 코드를 복사하지 않고 의존성으로 설치. 편집기 번들만 빌드 결과를 포함)
+
+| 이름 | 용도 | 라이선스 |
+|---|---|---|
+| [NumPy](https://numpy.org/) | 격자·궤적 계산 | BSD-3-Clause |
+| [Pillow](https://python-pillow.org/) | 지도 이미지 읽기, PNG 그림 | MIT-CMU(HPND) |
+| [PyYAML](https://pyyaml.org/) | 시나리오·지도 설정 | MIT |
+| [CodeMirror 6](https://codemirror.net/) | 탐색기 편집기 패널. `src/raceplan/gui/static/vendor/`에 빌드 번들과 패키지별 고지(`codemirror.LICENSES.txt`) 포함 | MIT |
+| [esbuild](https://esbuild.github.io/) | CodeMirror 번들 빌드(개발용) | MIT |
+| [pytest](https://pytest.org/) | 테스트(개발용) | MIT |
+| [PyInstaller](https://pyinstaller.org/) | Windows exe 빌드. exe의 `licenses/`에 고지 포함 | GPL-2.0(부트로더 예외) |
+| [uv](https://github.com/astral-sh/uv) | 잠긴 의존성 설치·패키지 빌드(개발용) | MIT·Apache-2.0 |
+
+**알고리즘과 모델 참고문헌** (설명을 참고해 이 저장소에서 구현)
+
+- E. W. Dijkstra, "A note on two problems in connexion with graphs," *Numerische Mathematik* 1, 1959.
+- P. E. Hart, N. J. Nilsson, B. Raphael, "A Formal Basis for the Heuristic Determination of Minimum Cost Paths,"
+  *IEEE Trans. Systems Science and Cybernetics* 4(2), 1968. (A*)
+- D. Dolgov, S. Thrun, M. Montemerlo, J. Diebel, "Path Planning for Autonomous Vehicles in Unknown Semi-structured
+  Environments," *IJRR* 29(5), 2010. (Hybrid A*)
+- R. C. Coulter, "Implementation of the Pure Pursuit Path Tracking Algorithm," CMU-RI-TR-92-01, 1992.
+- R. Rajamani, *Vehicle Dynamics and Control*, Springer. (운동학 자전거 모델)
+- ROS `map_server` 지도 형식(yaml + 흑백 이미지, 점유 임계값 규칙)을 따라 지도를 읽습니다.
+- 관련 벤치마크·선행연구 목록과 비교는 [선행연구와 연구 공백](docs/LITERATURE_GAP.md)에 있습니다.
+
+**개발 도구**: 개발에 Anthropic의 AI 코딩 보조 도구 Claude(Claude Code)를 사용했습니다. 함께 작성한 커밋에는
+`Co-Authored-By: Claude`가 표시되어 있습니다.
 
 ## 라이선스
 
