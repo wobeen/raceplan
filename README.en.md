@@ -6,30 +6,90 @@
 [![Release](https://img.shields.io/github/v/release/wobeen/raceplan)](https://github.com/wobeen/raceplan/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Compare Dijkstra, A*, Hybrid A*, and your own planner in a shared 2D vehicle
-simulation. Save planned paths, driven trajectories, outcomes, and metrics, and compare them in a browser explorer.
+**A 2D driving simulator that changes only the path planner — same vehicle, same tracker, same noise — and compares
+how each one actually drives.** Run Dijkstra, A*, Hybrid A* and your own planner together, save planned paths and
+driven trajectories, and compare them in a browser explorer.
+
+![The RacePlan explorer: leaderboard, synchronized driving, Inspector](docs/images/guide/04-results.webp)
 
 > Licensed under [MIT](LICENSE). All referenced papers and open-source components are listed in
-> [References and open-source components](#references-and-open-source-components).
+> [11. References and open-source components](#11-references-and-open-source-components).
 
-## About
+## Contents
+
+| New users | Regular use | Contributors |
+|---|---|---|
+| [1. About](#1-about)<br>[2. Quick start](#2-quick-start)<br>[3. How to use it (screens in order)](#3-how-to-use-it-screens-in-order) | [4. Concepts and terms](#4-concepts-and-terms)<br>[5. Writing your planner](#5-writing-your-planner)<br>[6. Command line](#6-command-line)<br>[7. Reading results carefully](#7-reading-results-carefully) | [8. Project structure](#8-project-structure)<br>[9. Development and contributing](#9-development-and-contributing)<br>[10. Research material](#10-research-material)<br>[11. References and open-source components](#11-references-and-open-source-components) |
+
+## 1. About
+
+### The problem
 
 Planner comparisons usually differ in tracker, collision model and termination rules, so it is hard to tell whether a
-difference comes from the path or from control. RacePlan **changes only the planner**: the same map, vehicle (bicycle
-model, rectangular body collision), tracker (Pure Pursuit steering + PID speed) and noise seeds drive every planner in
-closed loop, and the planned paths, driven trajectories and metrics (reached, collision, timeout, tracking error,
-clearance, planning time) are saved.
+difference comes from **the path or the control**. Planning metrics alone (path length, planning time) do not show
+whether a car can actually follow the path.
 
-- **Comparisons**: the three built-ins (Dijkstra, A*, Hybrid A*) and your planner (implement one `plan()`) on the same seeds
-- **Saved-results explorer**: leaderboard, episode table, synchronized replay on the map, time series, paired deltas and scatter, run-to-run comparison
-- **Planner development loop**: an editor in the explorer, watch that reruns on every save, jump to the failing line
-- **Batches and maps**: multi-scenario suites, seeded maps, a functional benchmark set, HTML reports
-- **Distribution**: Windows `RacePlan.exe` without Python, CI on Windows and Ubuntu
+### The approach
 
-## How to use it (screens in order)
+RacePlan **changes only the planner** and keeps everything else fixed: the same map, vehicle (kinematic bicycle model,
+rectangular body collision), tracker (Pure Pursuit steering + PID speed) and noise seeds drive every planner in closed
+loop, and every result is saved to files.
 
-Real screens in order, so the workflow is clear without installing anything. The Windows `RacePlan.exe` and the
-Python install's `raceplan-gui` show the same explorer (its labels are Korean).
+```mermaid
+flowchart LR
+    S["Scenario<br/>map, start, goal"] --> P["planner.plan()<br/>Dijkstra, A*, Hybrid A*, yours"]
+    P --> T["Tracker<br/>Pure Pursuit + PID"]
+    T --> V["Simulator<br/>bicycle model + noise seed"]
+    V --> J["Outcome<br/>reached, collision, timeout"]
+    J --> F["Saved<br/>CSV, trajectories, manifest"]
+    F --> A["Analysis, figures, reports"]
+    F --> E["Browser explorer"]
+```
+
+### Features
+
+- **Same-condition comparisons**: the three built-ins and your planners on the same map and seeds, recording reach,
+  collisions, tracking error, clearance and planning time.
+- **Saved-results explorer**: leaderboard, episode table, synchronized replay on the map, time series, paired deltas and
+  scatter, run-to-run comparison, HTML report export.
+- **Planner development loop**: an editor in the explorer, watch that reruns on every save, jump to the failing line.
+- **Wider experiments**: multi-scenario suites, seeded maps, a functional fixed benchmark set, vehicle-based map difficulty.
+- **Distribution and reproducibility**: Windows `RacePlan.exe` without Python, manifests with settings and source
+  hashes, CI on Windows and Ubuntu.
+
+## 2. Quick start
+
+### A. On Windows, no Python needed
+
+1. Download `RacePlan-<version>-windows-x64.zip` and its `.sha256` from the [latest release](https://github.com/wobeen/raceplan/releases/latest).
+2. Check the hash and unzip it (right-click → **Extract All**).
+3. Double-click `RacePlan.exe`. It is not code-signed; if SmartScreen blocks it, choose "More info → Run anyway".
+4. The explorer opens in your browser; `+ 새 실행` (new run) starts a first comparison. Details are in the
+   [Windows exe guide](docs/WINDOWS_EXE.md) (Korean).
+
+### B. With Python (3.11 or newer)
+
+```powershell
+git clone https://github.com/wobeen/raceplan.git
+cd raceplan
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install ".[dev]"
+.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
+.\.venv\Scripts\raceplan-gui.exe
+```
+
+- The last command opens the explorer on `results/raw`; stop it with `Ctrl+C`.
+- On macOS and Linux use `.venv/bin/X` instead of `.\.venv\Scripts\X.exe`.
+- For locked dependencies use `uv sync --locked --python 3.13 --extra dev --no-editable` instead of the install command.
+- A PyPI package is prepared but not uploaded yet; once it is, `python -m pip install raceplan` installs the commands and
+  the GUI (example maps and scenarios stay in the repository; see [docs/RELEASING.md](docs/RELEASING.md), Korean).
+
+## 3. How to use it (screens in order)
+
+Real screens in order, so the workflow is clear without installing anything. The Windows `RacePlan.exe` and
+`raceplan-gui` show the same explorer (its labels are Korean).
+
+### 3.1 A first comparison
 
 **1. Open the explorer.** Double-click `RacePlan.exe` or run `raceplan-gui`; the explorer opens in your browser. At first
 there are no saved runs. Press `+ 새 실행` (new run) at the top left.
@@ -53,6 +113,8 @@ Play or drag the timeline; pick an episode row or a planner to show it in the In
 
 ![4. Exploring results](docs/images/guide/04-results.webp)
 
+### 3.2 Comparing planners within a run
+
 **5. Paired comparison.** The `비교` (compare) tab's Paired Δ shows each planner's difference to the baseline (A*) on
 the same seeds; a scatter view is there too.
 
@@ -61,6 +123,8 @@ the same seeds; a scatter view is there too.
 **6. Side-by-side replay.** Two planners replay side by side on the same time axis and scale.
 
 ![6. Side-by-side replay](docs/images/guide/06-side-by-side.webp)
+
+### 3.3 Editing your planner and comparing again
 
 **7. Edit and rerun with watch.** Open your planner file with `편집기` (editor), change it and save with `Ctrl+S`. With
 watch turned on from `이 파일로 새 실행` (new run with this file), every save reruns the same comparison. Here the example
@@ -86,8 +150,10 @@ research results).
 
 ![10. Editor at the failing line](docs/images/guide/10-error-editor.webp)
 
+### 3.4 Wider experiments and sharing
+
 **11. Several scenarios (suite).** Picking two or more scenarios runs a suite, which opens with a planner × case reach
-matrix and totals; a cell opens that case.
+matrix and totals; a cell opens that case. Matrices with more than 12 cases are paged.
 
 ![11. Suite overview](docs/images/guide/11-suite.webp)
 
@@ -96,8 +162,8 @@ runs them as a suite.
 
 ![12. Seeded map generation](docs/images/guide/12-seed-maps.webp)
 
-**13. Export a report.** `리포트 ↓` next to the coverage badge downloads one HTML file with the figures; below is the
-downloaded report.
+**13. Export a report.** `리포트 ↓` next to the coverage badge downloads one HTML file with the figures (nothing is written
+to the saved results); below is the downloaded report.
 
 ![13. The downloaded HTML report](docs/images/guide/13-report.webp)
 
@@ -105,220 +171,242 @@ On the command line, `raceplan-workflow` also writes a summary figure (`comparis
 
 ![Command-line summary figure](docs/images/comparison.webp)
 
-## Quick start
+## 4. Concepts and terms
 
-- **Windows without Python**: download `RacePlan-<version>-windows-x64.zip` from the
-  [latest release](https://github.com/wobeen/raceplan/releases/latest), check it against the `.sha256` file, unzip it
-  and double-click `RacePlan.exe`. The explorer opens in your browser; `+ 새 실행` (new run) starts a comparison
-  ([install and usage guide](docs/WINDOWS_EXE.md), Korean).
-- **Python 3.11 or newer**: clone, install, run the demo and open the explorer (details in "Core workflow").
+| Term | Meaning |
+|---|---|
+| planner | An algorithm that takes a map, start and goal and returns a path: built-in `dijkstra`, `astar`, `hybrid_astar`, or yours |
+| scenario | A YAML with the map file, start and goal poses, and vehicle, tracker and simulation settings (`scenarios/`) |
+| driving seed | The random seed of driving noise (initial pose, steering, speed measurement); every planner gets the same noise for the same seed |
+| episode | One drive: one planner × one seed |
+| outcome | reached (rear-axle centre within 0.5 m of the goal without collision), collision, timeout, planning failure (no path, …), planning error (your code raised) |
+| tracking error (RMSE) | RMSE of how far the driven trajectory strays from the planned path (m); lower is better |
+| completion time | Time to reach the goal (s) |
+| smallest clearance | Closest distance between the vehicle body and obstacles while driving (m); higher is safer |
+| planning time | Reported (by the planner) and measured (the runner timing only `plan()`), ms |
+| baseline | The reference planner for paired comparisons; `astar` by default |
+| Paired Δ | Metric difference between two episodes with the same seed (planner − baseline) |
+| suite / case | A run over several scenarios / one scenario in it |
+| watch | A mode that reruns the same comparison every time you save your planner file |
+| run comparison A / B | Two different runs (e.g. before and after an edit) paired by case and seed; B − A |
 
-```powershell
-git clone https://github.com/wobeen/raceplan.git
-cd raceplan
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[dev]"
-.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
-.\.venv\Scripts\raceplan-gui.exe
+## 5. Writing your planner
+
+Copy [examples/my_planner.py](examples/my_planner.py) and implement `name` and `plan()`. The example delegates to A* as a
+connection check.
+
+```python
+from raceplan.planners import AStarPlanner
+from raceplan.planners.base import Planner
+
+
+class MyPlanner(Planner):
+    @property
+    def name(self):
+        return 'my_planner'          # the name used in results (must not clash with other planners)
+
+    def plan(self, grid, start, goal, *, timeout_s=None):
+        # grid: occupancy grid; start, goal: Pose2D(x, y, yaw) in m and rad
+        # returns PlannerResult(status, path=Path(poses, cost), expanded_nodes, planning_time_s)
+        return AStarPlanner().plan(grid, start, goal, timeout_s=timeout_s)
 ```
 
-On macOS and Linux use `.venv/bin/X` instead of `.\.venv\Scripts\X.exe`. Changes are in the [CHANGELOG](CHANGELOG.md),
-contributing notes in [CONTRIBUTING](CONTRIBUTING.md), and security reports in [SECURITY](SECURITY.md).
-
-## Core workflow
-
-A PyPI package is prepared but not uploaded yet; once it is, `python -m pip install raceplan` installs the commands
-and the GUI (the example maps and scenarios stay in the repository). Releasing is described in
-[docs/RELEASING.md](docs/RELEASING.md) (Korean).
-
-Use Python 3.11 or newer in Windows PowerShell. From the repository root, create a fresh
-virtual environment, run the demo and example suite, then generate HTML from the saved suite.
+In the explorer, enter the file in `+ 새 실행`; on the command line, pass `--custom-planner`:
 
 ```powershell
-git clone https://github.com/wobeen/raceplan.git
-cd raceplan
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[dev]"
-.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
-.\.venv\Scripts\raceplan-suite.exe examples/suite.yaml --output-dir results/raw/my_suite
-.\.venv\Scripts\raceplan-report.exe results/raw/my_suite --output-dir results/reports/my_suite
+.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --custom-planner examples/my_planner.py:MyPlanner --simulation-seeds 0 1 2 --output-dir results/raw/custom
 ```
 
-To install locked dependencies with `uv`, replace the first two commands with
-`uv sync --locked --python 3.13 --extra dev --no-editable`. The examples read their maps,
-scenarios, configuration, and custom planner from the repository.
+- Choose built-ins with `--planners astar hybrid_astar`; repeat `--custom-planner` to add several planners.
+- Planner files run as Python code on this computer: only use files you trust.
+- An exception or invalid result from `plan()` is recorded as `planning_error` for that planner on every seed, with the
+  cause (type, message and the location in your code, `planning_error_location`), and the comparison continues. Import or
+  configuration errors and bugs in built-in planners stop the run.
+- A planner's time limit (`timeout_s`) only applies if your implementation honours it.
+- Interface, settings and failure handling are detailed in the [custom planner guide](docs/CUSTOM_PLANNER_COMPARISON.md) (Korean).
 
-`raceplan-workflow` runs the comparison, analyzes saved results, and renders a PNG.
-Choose a new `--output-dir` for each run. Outputs are `comparison.csv`, path and trajectory
-CSVs, a manifest, `analysis/`, `comparison.png`, and per-phase status in `workflow.json`.
+## 6. Command line
 
-PNG counts cover every seed; `--report-seed N` selects the displayed trajectory.
-`--baseline astar` selects the analysis reference. The default is A* when selected,
-otherwise the first selected baseline. `--spacing 0.1` controls analysis path sampling
-in metres. The runner's noise and `--inflation-radius` options are supported.
+| Command | What it does | Guide |
+|---|---|---|
+| `raceplan-workflow` | Run a comparison → analyze the saved results → draw a PNG | 6.1 below |
+| `raceplan-suite` | Run several scenarios from a YAML in turn and total them | [docs/SUITE.md](docs/SUITE.md) |
+| `raceplan-report` | Build an HTML report from a saved run or suite | [docs/SAVED_REPORT.md](docs/SAVED_REPORT.md) |
+| `raceplan-gui` | Saved-results explorer (with new runs and the editor) | 6.3 below |
+| `raceplan-watch` | Rerun a comparison every time your planner file changes | 6.3 below |
+| `raceplan-generate` | Make and verify seeded maps and scenarios | [docs/SEED_MAPS.md](docs/SEED_MAPS.md) |
+| `raceplan-benchmark` | Make and verify the functional fixed benchmark inputs | [docs/BENCHMARK.md](docs/BENCHMARK.md) |
+| `raceplan-analyze` | Re-analyze saved results only | 6.1 below |
 
-Input and seed errors are rejected before execution where possible. Custom baseline
-names are checked against the completed manifest so custom code is imported only once.
-On failure, later phases stop; `workflow.json` records `failed_phase` and partial outputs
-remain available. There is no automatic retry in the same folder. Lower-level output
-arguments such as `--output` are not accepted by the workflow command.
+The Windows exe offers the same as `RacePlan.exe [gui]`, `RacePlan.exe watch …` and `RacePlan.exe generate …`.
 
-To analyze or render existing results independently:
+### 6.1 One comparison: `raceplan-workflow`
+
+```powershell
+.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
+```
+
+- Use a new `--output-dir` for each run. The folder gets `comparison.csv`, path and trajectory CSVs, a manifest,
+  `analysis/`, `comparison.png` and `workflow.json` with the phase status.
+- PNG totals pool all seeds; the first seed's trajectory is drawn by default. `--report-seed 1` picks the drawn
+  trajectory and `--baseline astar` the analysis baseline (default A*, else the first built-in). `--spacing 0.1` is the
+  path sampling interval (m) for analysis.
+- Input and seed errors are rejected before running. A failed phase stops later phases and keeps `failed_phase` and
+  partial outputs in `workflow.json`; the same folder is never retried automatically. A complete `workflow.json` means
+  processing finished, not that every planner reached the goal.
+- Noise (`--steering-std-rad` …) and `--inflation-radius` can be set too (`--help`); per-module output options such as
+  `--output` are not accepted.
+
+To re-analyze saved results or draw a figure only:
 
 ```powershell
 .\.venv\Scripts\raceplan-analyze.exe results/raw/comparison/comparison.csv --baseline astar --output-dir results/analysis/reanalysis
 .\.venv\Scripts\python.exe -m raceplan.custom_report results/raw/comparison/comparison.csv --seed 1 --output results/figures/selected_seed.png
 ```
 
-The shared simulator uses Pure Pursuit, speed PID, a bicycle model, and rectangular
-vehicle collision checks. Success means reaching within 0.5 m of the goal with no
-collision; final heading is descriptive. Obstacle guard and recovery are disabled
-in the default runner.
-
-`raceplan-report` also accepts a saved single-workflow folder. Open the generated
-`index.html` and copy the whole report folder to share the HTML and its local PNGs.
-Coverage, denominators, and deterministic selection are documented in the
-[saved report guide](docs/SAVED_REPORT.md) (Korean).
-
-## Saved results explorer
-
-Browse saved results in your browser. With no argument it finds runs under
-`results/raw` (creating it, empty, if missing); you can also open one folder directly. Viewing saved results never re-runs
-planning or driving, and it only accepts connections from this computer (127.0.0.1).
-Stop it with `Ctrl+C`.
+### 6.2 Several scenarios, seeded maps, benchmark
 
 ```powershell
-.\.venv\Scripts\raceplan-gui.exe results/raw/my_suite
-```
+# Example suite and HTML report
+.\.venv\Scripts\raceplan-suite.exe examples/suite.yaml --output-dir results/raw/my_suite
+.\.venv\Scripts\raceplan-report.exe results/raw/my_suite --output-dir results/reports/my_suite
 
-Opened from the address the command opens or prints (it carries `#token=…`), the
-`+ 새 실행` button runs a new comparison in a separate process (time limit, cancel; results go
-to a new folder under `gui-runs/`). Choosing several scenarios or any noise runs it as a suite (the same
-format as `raceplan-suite`, opened on all of its cases together); "클래스 찾기" lists the Planner classes of a
-planner file (it is parsed, not run) as checkboxes. With a planner file selected, watch re-runs it with the same
-conditions on every save. Switching the map choice to "seed로 지도 생성" generates maps from a seed range and runs them
-as a suite right away (see "Seeded maps" below). `--no-run` turns running off. The same from a terminal:
-
-```powershell
-.\.venv\Scripts\raceplan-watch.exe examples/my_planner.py:MyPlanner --scenario scenarios/demo.yaml
-.\.venv\Scripts\raceplan-watch.exe examples/my_planner.py:MyPlanner --scenario a.yaml --scenario b.yaml --seeds 11 12 13 --steering-std-rad 0.01
-```
-
-Every save writes a new result under `results/raw/gui-runs/` and prints reached counts per
-planner (for a suite: totals of its completed cases and the failed cases); an open explorer lists it within 3 s.
-`--once` runs once and reports completion in the exit code. Planner files run as code on this computer: only use
-files you trust.
-
-An opened run (single run or suite) can be downloaded with `리포트 ↓` next to the coverage badge as one self-contained
-HTML file with the `raceplan-report` content and embedded images, for sharing (nothing is written to the saved results).
-
-A suite opens on all of its cases together: totals per planner (checked against the suite's own saved totals), a
-planner × case reach matrix and comparisons pooled over cases; a cell, row or point opens that case. Each run in
-the list shows its planner file version (first 8 characters of the sha256) and its watch run number. The
-"실행 비교" tab compares the open run with another one (by default the previous run with the same conditions)
-from saved results only: cases are paired by their saved scenario and map file hashes and identical conditions,
-episodes by planner and common seed, with whole-run totals, paired changes and B − A deltas kept apart.
-
-The `편집기` (editor) button opens a planner file inside the explorer to edit and save it (CodeMirror 6, Python
-highlighting). Type the full path and open it, or create a new file there from the example (an existing file is
-never replaced). `Ctrl+S` saves and keeps the file's own line endings and BOM. If another editor changed the file
-after it was opened, saving reports a conflict instead of overwriting it. Saving does not run anything; an active
-watch on that file reruns it. A failed run (a syntax error, say) offers a jump to the error line. The editor needs
-the token address (it is off with `--no-run`) and opens only local UTF-8 `.py` files up to 1 MiB, not UNC network
-paths, files that are themselves links, or RacePlan's own files.
-
-When a planner's `plan()` raises, the Inspector shows the type, the message and where in your code it happened (file
-and line), with a button that opens the editor at that line (the result CSV's `planning_error_location` column).
-Expanding "지도 난이도" in an opened case's Inspector shows vehicle-based map difficulty: bottleneck width and its ratio to the vehicle width, the smallest
-side margin, required vs. maximum curvature, detour ratio and occupancy (computed from the saved map and vehicle; the
-easy/normal/hard levels are heuristic display thresholds, not research results). Suite matrices with more than 12
-cases are paged. `--window` opens the explorer in an Edge or Chrome app window (no tabs or address bar), else the
-default browser.
-
-Without Python, use the Windows `RacePlan.exe` package (zip); installing, running and building are in the
-[Windows exe guide](docs/WINDOWS_EXE.md) (Korean).
-
-## Multiple scenarios
-
-The YAML applies common settings to sequential case workflows and writes combined
-episodes, deduplicated planning, paired data, and case/overall summaries. Relative paths
-are resolved from the config file. Failed cases preserve partial outputs and explicit
-missing coverage; ordinary case errors allow later cases to run and produce a nonzero
-final exit. See the [schema and interruption policy](docs/SUITE.md) (Korean).
-
-## Seeded maps
-
-`raceplan-generate` makes scattered-island, staggered-window and gate maps with their scenarios from a seed range.
-The same kind, values and seed always give byte-identical files; a seed whose map has no drivable path for the default
-vehicle is recorded as rejected, never redrawn. When every seed passes it also writes a `suite.yaml` to run them all.
-Rules, values and exit codes are in [seeded maps](docs/SEED_MAPS.md) (Korean).
-
-```powershell
+# Make eight seeded maps, verify them and run them as a suite
 .\.venv\Scripts\raceplan-generate.exe create staggered_windows --seeds 0:7 --output-dir generated/windows
 .\.venv\Scripts\raceplan-generate.exe verify generated/windows
 .\.venv\Scripts\raceplan-suite.exe generated/windows/suite.yaml --output-dir results/raw/windows
 ```
 
-**Standard benchmark set v1**: `raceplan-benchmark` generates the three kinds with default values, map seeds 500–503
-(12 maps) and driving seeds 0–2, and checks them against pinned sha256 values. It is a functional fixed input for running
-planners under the same conditions; it is not a research held-out, was not pre-registered or independently reviewed,
-and its numbers are not evidence for research claims. Commands and limits: [benchmark set](docs/BENCHMARK.md) (Korean).
+- **Suite**: relative paths are relative to the config file. A failed case keeps partial results and missing coverage,
+  the next case runs, and the final exit code is nonzero.
+- **Report**: `raceplan-report` takes a suite or a single workflow folder; open the generated `index.html` and share the
+  whole report folder.
+- **Seeded maps**: scattered islands, staggered walls with windows and narrow gates over a seed range. The same kind,
+  values and seed always give byte-identical maps; a seed the default vehicle cannot pass is recorded as rejected, not redrawn.
+- **Benchmark set v1**: three kinds at defaults, map seeds 500–503 (12 maps) and driving seeds 0–2, made by
+  `raceplan-benchmark` and checked against pinned sha256 values. It is a **functional fixed input** for running planners
+  under the same conditions, not a research held-out: no preregistration or independent review, and its numbers are not
+  evidence for research claims.
 
-## Your planner
-
-Copy [examples/my_planner.py](examples/my_planner.py), implement `Planner.name`
-and `plan(grid, start, goal, *, timeout_s=None)`, and return a `PlannerResult`.
-Successful paths contain world-coordinate poses in metres and radians.
-The template delegates to A* to demonstrate integration.
+### 6.3 The explorer and watch
 
 ```powershell
-.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --custom-planner examples/my_planner.py:MyPlanner --simulation-seeds 0 1 2 --output-dir results/raw/custom
+.\.venv\Scripts\raceplan-gui.exe                       # runs under results/raw (an empty folder is created if missing)
+.\.venv\Scripts\raceplan-gui.exe results/raw/my_suite  # open one folder directly
+.\.venv\Scripts\raceplan-gui.exe --window              # open in an Edge or Chrome app window (no tabs or address bar)
+.\.venv\Scripts\raceplan-watch.exe examples/my_planner.py:MyPlanner --scenario scenarios/demo.yaml
 ```
 
-Select baselines using `--planners astar hybrid_astar`; repeat `--custom-planner`
-for multiple implementations with distinct names. Loading a Python file executes
-it, so use trusted code. See the [interface guide](docs/CUSTOM_PLANNER_COMPARISON.md)
-(in Korean) for configuration and failure handling.
-Ordinary custom `plan` exceptions and invalid results are recorded as `planning_error`
-with an error type/message for every seed; the remaining comparison continues. Long diagnostics
-are bounded and marked as truncated. Import/config
-errors and builtin bugs still stop execution. `KeyboardInterrupt` and `SystemExit` are not
-converted into planning failures. Workflow `complete` means processing finished, not that
-every planner reached the goal.
+- The explorer listens on this computer only (127.0.0.1) and never replans or redrives when showing saved results.
+- `+ 새 실행` (new run), the editor and watch work only in the tab opened from the printed address (with `#token=…`);
+  `--no-run` turns them off.
+- New runs run in a separate process with a time limit and cancel, each in a new folder under `gui-runs/`. Several
+  scenarios or nonzero noise make it a suite. `클래스 찾기` (find classes) only reads the file, never runs it.
+- The editor opens local UTF-8 `.py` files up to 1 MiB, keeps their line endings (CRLF/LF) and BOM, and reports a
+  conflict instead of overwriting a file another editor changed. It does not open UNC paths, files that are themselves
+  links, or RacePlan's own files.
+- `raceplan-watch` writes a new result under `results/raw/gui-runs/` on every save and prints reached counts per planner;
+  an open explorer lists it within 3 s. `--once` runs once and reports completion in the exit code. Several scenarios
+  and noise work too (e.g. `--scenario a.yaml --scenario b.yaml --seeds 11 12 13 --steering-std-rad 0.01`; see `--help`).
+- Each run in the list shows its planner file version (first 8 characters of the sha256) and its watch run number.
 
-## Interpretation
+## 7. Reading results carefully
 
-Every planner and simulation uses the same inflated grid; inflation defaults to
-zero. Grid planners check point connectivity, while Hybrid A* checks an oriented
-vehicle footprint. Planning representations therefore differ.
+- **Collisions**: every planner and drive uses the same `--inflation-radius` map, 0 m by default. Dijkstra and A* search
+  point grid connectivity while Hybrid A* checks the rotated vehicle footprint, so their search constraints differ;
+  driving collisions are judged by the shared simulator.
+- **Planning time**: each planner plans once and the plan is reused across driving seeds. `planning_time_ms` is the
+  planner's report, `runner_planning_time_ms` the runner's measurement of the `plan()` call only (no loading, grid copy,
+  result validation or driving). Neither is an independent per-seed measurement.
+- **Cost column**: `path_cost_m` is a legacy name and cost definitions may differ by planner; actual path length is
+  computed separately in analysis.
+- **Seeds**: a scenario's `map_seed` records map provenance; `simulation_seed` drives the noise. Map format: [maps/README.md](maps/README.md).
+- **Map difficulty**: the explorer's easy/normal/hard levels are heuristic display thresholds, not research results.
+- Obstacle slow-down and recovery options are off by default. The final heading is informational and not part of reaching the goal.
 
-Each planner plans once and reuses its path across seeds. `planning_time_ms` remains
-planner-reported. `runner_planning_time_ms` measures wall time around the plan call only,
-excluding loading, grid copies, result validation, and driving. Both values are reused
-across seeds, not independent timing samples. Legacy batches show runner timing as n/a.
-The legacy `path_cost_m` column
-contains planner-defined cost; analysis computes geometric length separately.
-Custom planner timeouts require cooperation from the implementation.
+## 8. Project structure
 
-The manifest records settings, source hashes, map provenance, and environment.
-Summary, path, and trajectory CSVs preserve planning failures and driving outcomes.
-See [map conventions](maps/README.md) for map inputs.
+### Folders
 
-Run `.\.venv\Scripts\python.exe -m pytest -q` after installation. GitHub Actions (`.github/workflows/ci.yml`) runs the
-full suite on every push and pull request on Windows (Python 3.13) and Ubuntu (3.11, 3.13), then builds the Windows
-`RacePlan.exe` zip as an artifact (the build checks that the bundled RacePlan sources match the checkout byte for byte).
+```text
+raceplan/
+├─ src/raceplan/          # the package
+│  ├─ common/             # map reading (ROS map format), occupancy grid, vehicle, scenario and result types
+│  ├─ planners/           # Planner base class, Dijkstra, A*, Hybrid A*, custom planner loading and execution (execution.py)
+│  ├─ controllers/        # Pure Pursuit steering, PID speed
+│  ├─ simulator/          # kinematic bicycle model, driving noise
+│  ├─ experiment.py       # planner × seed comparison → comparison.csv, trajectories, paths, manifest
+│  ├─ analyze.py          # analysis of saved results (analysis/: episodes, pairs, totals)
+│  ├─ workflow.py         # run → analyze → draw in one command (raceplan-workflow)
+│  ├─ suite.py            # multi-scenario runs (raceplan-suite)
+│  ├─ report.py           # HTML report from saved results (raceplan-report); custom_report.py draws PNGs
+│  ├─ seed_maps.py, generate.py, benchmark.py   # seeded maps and benchmark v1
+│  ├─ gui/                # explorer: server.py (HTTP API), static/index.html (UI), jobs.py (new runs, watch),
+│  │                      #   data.py (saved results), planner_files.py (editor), difficulty.py, export.py, run_compare.py
+│  └─ research_*.py       # modules used by research runners (kept unchanged to reproduce sealed results)
+├─ scenarios/  maps/      # example scenarios and maps
+├─ examples/              # example planner (my_planner.py), research candidates, an example suite
+├─ benchmarks/v1/         # functional benchmark suite settings
+├─ tests/                 # pytest (CI on Windows and Ubuntu)
+├─ docs/                  # feature and research docs; docs/dev/ holds internal work records
+├─ packaging/             # Windows exe build (windows/), editor bundle build (editor/)
+└─ results/               # research records; results/analysis/ is sealed by hashes (do not edit)
+```
 
-Research candidates such as A* path post-processing and start lead-in rescue live in `examples/`
-as user planners. They did not meet the promotion criteria in held-out evaluation and are not
-default planners. Candidate development and evaluation follow pre-registration, independent
-review, a single run, then a separate results commit ([research procedure](docs/COMMIT_PLAN.md),
-[promotion criteria](docs/FEATURE_SCOPE.md), both Korean).
-Experimental candidates and historical runners are indexed separately in
-[feature scope](docs/FEATURE_SCOPE.md) (Korean), [results](results/README.md), and
-[handoff](docs/dev/HANDOFF.md) (internal work log, Korean), which also lists the current state and next steps. Earlier README
-content is retained under [docs/archive](docs/archive/README.en.before_cleanup_20261104.md).
+### Where to start reading
 
-## References and open-source components
+1. [`planners/base.py`](src/raceplan/planners/base.py): the contract every planner keeps (`name`, `plan()` → `PlannerResult`).
+2. [`experiment.py`](src/raceplan/experiment.py): the core loop that reads a scenario, plans once per planner, drives each seed and writes CSVs.
+3. [`analyze.py`](src/raceplan/analyze.py) → [`workflow.py`](src/raceplan/workflow.py): metrics from saved results only, and the one-command wrapper.
+4. [`gui/server.py`](src/raceplan/gui/server.py) → [`gui/static/index.html`](src/raceplan/gui/static/index.html): the server that
+   serves saved results as an API, and the UI (one HTML/JS file, no build step).
+
+### A run's output folder
+
+| File | Contents |
+|---|---|
+| `comparison.csv` | One row per episode: outcome, tracking error, completion time, planning time, planning error details |
+| `comparison_paths.csv`, `comparison_trajectory.csv` | Planned paths and driven trajectories (position, speed, steering over time) |
+| `comparison_manifest.json` | Settings, input file and source sha256, Python and NumPy versions for reproduction |
+| `analysis/` | Episode, paired and per-planner CSVs and `analysis.json` |
+| `comparison.png`, `workflow.json` | Summary figure, phase status |
+
+## 9. Development and contributing
+
+```powershell
+uv sync --locked --extra dev
+uv run --locked --extra dev python -m pytest -q
+```
+
+- **Tests and CI**: GitHub Actions (`.github/workflows/ci.yml`) runs the full test suite and a package check on every
+  push and PR on Windows (Python 3.13) and Ubuntu (3.11, 3.13), then builds the Windows `RacePlan.exe` zip (checking
+  that the bundled sources are byte-identical to the checkout). Run tests from a clone with full git history.
+- **Files not to edit**: saved results under `results/analysis/`, dated research runners (`results/*_development.py`, …)
+  and the plugins they reference by hash stay unchanged for research reproduction.
+- **Editor bundle**: the built CodeMirror bundle is committed; rebuild with `cd packaging/editor; npm ci; node build.mjs`.
+- **Releases**: version bump, CI, exe check and tag order are in [docs/RELEASING.md](docs/RELEASING.md) and
+  [docs/WINDOWS_EXE.md](docs/WINDOWS_EXE.md) (Korean).
+
+| Document | Contents |
+|---|---|
+| [CONTRIBUTING](CONTRIBUTING.md) | Development setup, PR rules, research contribution process (Korean) |
+| [CHANGELOG](CHANGELOG.md) | Changes per version |
+| [SECURITY](SECURITY.md) | Security model (local server, token, running user code), reporting vulnerabilities |
+| [docs/GUI_PLAN.md](docs/GUI_PLAN.md) | Explorer design and stage records (Korean) |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Overall plan and progress (Korean) |
+| [docs/FEATURE_SCOPE.md](docs/FEATURE_SCOPE.md) | Feature scope and promotion rules for research candidates (Korean) |
+
+## 10. Research material
+
+Candidates without confirmed benefit and versioned experiments are kept out of the basic guide. Research candidates such
+as A* path post-processing and start lead-in rescue live in `examples/`; they did not pass the promotion rules in
+held-out evaluations and are not built-in planners. Candidate development and evaluation follow preregistration →
+independent review → one run → committed results ([research process](docs/COMMIT_PLAN.md),
+[promotion rules](docs/FEATURE_SCOPE.md)). Prior work and RacePlan's position are in
+[docs/LITERATURE_GAP.md](docs/LITERATURE_GAP.md), saved experiment results in [results/](results/README.md), and the
+latest work status in [HANDOFF](docs/dev/HANDOFF.md) (internal record), all Korean.
+
+## 11. References and open-source components
 
 **Open-source components** (installed as dependencies, no code copied into the repository; only the editor bundle
 is included as a build output)
@@ -370,6 +458,6 @@ analysis methods and the prior-work review in [docs/LITERATURE_GAP.md](docs/LITE
 **Development tools**: Anthropic's AI coding assistant Claude (Claude Code) was used in development; commits written
 with it carry `Co-Authored-By: Claude`.
 
-## License
+## 12. License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Third-party notices are listed in section 11 and shipped in the exe's `licenses/` folder.
