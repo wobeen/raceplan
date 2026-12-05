@@ -9,8 +9,8 @@
 Compare Dijkstra, A*, Hybrid A*, and your own planner in a shared 2D vehicle
 simulation. Save planned paths, driven trajectories, outcomes, and metrics, and compare them in a browser explorer.
 
-> A university course term project. Licensed under [MIT](LICENSE); open-source components and references are listed
-> in [References and open-source components](#references-and-open-source-components).
+> Licensed under [MIT](LICENSE). All referenced papers and open-source components are listed in
+> [References and open-source components](#references-and-open-source-components).
 
 ## About
 
@@ -289,7 +289,28 @@ is included as a build output)
 - R. C. Coulter, "Implementation of the Pure Pursuit Path Tracking Algorithm," CMU-RI-TR-92-01, 1992.
 - R. Rajamani, *Vehicle Dynamics and Control*, Springer. (kinematic bicycle model)
 - Maps are read in the ROS `map_server` format (yaml + grayscale image, occupancy thresholds).
-- Related benchmarks and prior work are compared in [docs/LITERATURE_GAP.md](docs/LITERATURE_GAP.md) (Korean).
+
+**Papers and material consulted for the comparison design and research** (no code taken; used for comparison and
+analysis methods and the prior-work review in [docs/LITERATURE_GAP.md](docs/LITERATURE_GAP.md), Korean)
+
+- PathBench: unified benchmark for classical and learned planners, https://arxiv.org/abs/2203.03092
+- Benchmarking Metric Ground Navigation (BARN): environment difficulty metrics, https://arxiv.org/abs/2008.13315
+- F1TENTH survey and benchmarks, https://arxiv.org/abs/2402.18558
+- Improved Analytic Expansions in Hybrid A*, https://doi.org/10.3390/app12125999
+- Path-Tracking Hybrid A* (+ MPC), https://arxiv.org/abs/2411.14086
+- Directional Guidance and Segment Weighting for Hybrid A*, https://doi.org/10.3390/app152212298
+- Hybrid A* with Lemming Optimization, https://doi.org/10.3390/app15147734
+- Integrated Planning and Tracking Evaluation, https://doi.org/10.1109/ISCAIT69154.2026.11477394
+- Continuous-Curvature Planning and Control (path geometry under the same NMPC), https://arxiv.org/abs/2405.06290
+- Adaptive Voronoi Corridor Hybrid A*, https://doi.org/10.1109/ISCER70245.2026.11681029
+- Planner × controller comparison on an Ackermann vehicle, https://arxiv.org/abs/2611.24800
+- ROSNavBench: ranking planner–controller pairs, https://www.mdpi.com/2218-6581/15/10/186
+- Per-agent failure boundaries along measured axes, https://arxiv.org/abs/2611.06453
+- Tracking-error-aware planning in narrow waterways, https://arxiv.org/abs/2611.37054
+- Predicting path execution probability for vehicle–controller pairs, https://arxiv.org/abs/2611.09270
+- Nav2 costmap resolution and navigation success, https://arxiv.org/abs/2609.12971
+- Nav2 inflation layer documentation (inflation radius practice), https://docs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/costmap_2d/costmap_plugins/inflation ,
+  navigation2 issue #4314, https://github.com/ros-navigation/navigation2/issues/4314
 
 **Development tools**: Anthropic's AI coding assistant Claude (Claude Code) was used in development; commits written
 with it carry `Co-Authored-By: Claude`.
