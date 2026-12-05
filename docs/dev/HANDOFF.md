@@ -95,7 +95,10 @@ origin에 올렸다.
      브라우저, 연결된 case 내보내기; P1 5) → 모두 반영. 로컬 전체 pytest 375 passed, 1 skipped, 1 failed(`test_leadin_rescue`
      run audit 간헐, 단독 통과). 첫 CI(run 47515400158)는 Ubuntu에서 지도 난이도 해시 검사 순서(변경 파일을 해시 전에 파싱) 1건 실패
      → 해시 먼저 확인으로 수정. 벤치마크 실측 108 episode 118 s. PyPI는 업로드하지 않음(사용자가 Trusted Publisher 등록 뒤
-     `release.yml` 수동 실행). 릴리스 태그·Release·exe 확인은 이 항목 아래와 `docs/WINDOWS_EXE.md` "기록: 0.3.0"에 적는다.
+     `release.yml` 수동 실행). 제출 전 점검 반영 `96f3e43`, 테스트 수정 `d9751e8`(CI run 47516113335 전부 초록). 태그 `v0.3.0` =
+     `d9751e8`, https://github.com/wobeen/raceplan/releases/tag/v0.3.0 (Latest), 첨부는 그 run의 zip(sha256 `3c97d70c…c085`, 다시 받아
+     일치). exe 확인 범위는 `docs/WINDOWS_EXE.md` "기록: 0.3.0"(줄인 확인). 남은 사용자 일: 깨끗한 PC 검증, PyPI Trusted Publisher
+     등록과 첫 업로드. 다음 조향 점검: 릴리스 기록 직후 짧은 점검, 그다음 늦어도 2026-12-18.
 
 이하 1–3은 끝난 연구·정책 항목의 이력이다.
 

@@ -44,7 +44,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 편집기 패널 | 탐색기 안 플래너 편집 → watch | 완료(12-04, 사용자 결정: CodeMirror 6 번들, 예제로 새 파일). `docs/GUI_PLAN.md` 보완 3 |
 | 릴리스 0.2.0 | 편집기 패널 포함 | `v0.2.0` 공개(12-04, `2e4816e`, CI 산출물 zip, 검증표 1·2·5·6과 3·4 일부). 깨끗한 PC(Sandbox·새 VM) 검증은 남음 |
 | 표준 벤치마크 세트 v1(기능용) | 같은 조건 비교용 고정 입력: `seed_maps` r1 3종 기본값·지도 seed 500–503·주행 0–2, `raceplan-benchmark` 생성·검증·suite 파일. 연구 근거 아님 | 완료(12-05, `docs/BENCHMARK.md`) |
-| 0.3.0 애자일 단계 | 계획 오류 위치·편집기 이동, 지도 난이도 표시(연구 결과 아님), 실행 HTML 내보내기, suite 행렬 쪽 나눔, `--window` 앱 창, PyPI 배포 준비(업로드는 사용자 등록 뒤) | 완료(12-05, `96bd758`, `docs/GUI_PLAN.md` 보완 4–6). 릴리스는 `docs/dev/HANDOFF.md` 항목 0 |
+| 0.3.0 애자일 단계 | 계획 오류 위치·편집기 이동, 지도 난이도 표시(연구 결과 아님), 실행 HTML 내보내기, suite 행렬 쪽 나눔, `--window` 앱 창, PyPI 배포 준비(업로드는 사용자 등록 뒤) | `v0.3.0` 공개(12-05, `d9751e8`, CI 산출물 zip, 줄인 exe 확인). `docs/GUI_PLAN.md` 보완 4–6 |
 | 터미널 패널 | 탐색기 안 셸 | 보류 권장 |
 | 다른 OS 배포 | Linux·macOS는 PyPI(pip)로, exe는 Windows만 | PyPI 준비 완료, 첫 업로드 대기 |
 
