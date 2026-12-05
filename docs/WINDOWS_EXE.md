@@ -163,3 +163,13 @@ main `44ae339`(배포 기반·seed 지도·job 수정·LICENSE 병합 뒤)를 �
 - 로컬 전체 pytest(`2e4816e`): 첫 실행 1 failed. 출력 끝의 `invalid_audit` 단언만 남았고 테스트 이름은 기록하지 못했다(`-rf` 없이
   실행). 그 단언이 있는 `test_leadin_rescue.py`·`test_leadin_holdout.py`·`test_margin_rescue.py` 단독 30 passed, 전체 재실행 363 passed,
   1 skipped라 기존 run audit 간헐 실패로 판단한다. 태그 push CI(run 47348030100)와 기록 커밋 CI(run 47348241658)도 초록.
+
+### 기록: 0.3.0 공개 릴리스 (2026-12-05, GitHub Release `v0.3.0`, Windows 11 x64, 개발 PC, 애자일 단계)
+
+- 태그 `v0.3.0` = `d9751e8`. 첨부 zip은 그 커밋의 CI 산출물(run 47516113335, `BUILD-INFO.txt`: RacePlan 0.3.0, 커밋 `d9751e8`, 미커밋
+  변경 없음, Python 3.13.17). sha256 `3c97d70c1d86ac21efde5305d86c0f2dde1d0490e383571593cb10f6b261c085`(Release에서 다시 받아 일치), 28.0 MiB.
+- 제출 일정 때문에 줄인 확인(애자일): 깨끗한 환경 흉내(PATH=System32, PYTHON* 제거, 공백·한글 폴더) `watch --once` 예제 0과 일부러
+  오류를 내는 플래너 0(완료, boom 0/1, CSV `planning_error_location`에 `line 8, in plan`), exe 탐색기(`--no-browser`, headless Chromium)
+  에서 그 실행의 Inspector 오류 위치 `boom 플래너.py 8행` → 편집기에서 열기 → 8행 이동, 지도 난이도 7개 지표, 리포트 200.
+- 이번에 다시 하지 않은 것: 검증표 2(새 실행 화면)·3(watch)·4·5(소스 동일성 대조)·6의 나머지. 미확인은 0.2.0 기록의 미확인과 같고,
+  깨끗한 PC(Sandbox·새 VM)도 여전히 미확인.
