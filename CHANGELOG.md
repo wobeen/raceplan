@@ -6,6 +6,10 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-06
+
+탐색기 가독성 개선. Explorer readability.
+
 ### Changed
 - 탐색기 가독성: 실행 비교 표를 ① 도달 ② 짝 ③ 지표 변화로 묶은 2단 머리글, 열마다 설명(마우스), 좋아짐·나빠짐 색, 범례 정리.
   리더보드·에피소드 표·Inspector의 지표 이름을 "추종 오차 RMSE", "완료 시간", "최소 여유(clearance)", "계획 시간"처럼 풀어 쓰고
@@ -62,7 +66,8 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 - Windows에서 탐색기·watch가 시작한 실행이 끝난 뒤 플래너가 띄운 자식 프로세스가 남을 수 있던 문제. venv의 `python.exe`(launcher)가
   job object 할당 전에 실제 인터프리터를 띄우는 경쟁이었고, 워커를 일시 정지 상태로 만든 뒤 할당하고 재개하도록 고쳤습니다.
 
-[Unreleased]: https://github.com/wobeen/raceplan/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/wobeen/raceplan/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/wobeen/raceplan/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/wobeen/raceplan/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/wobeen/raceplan/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wobeen/raceplan/releases/tag/v0.1.0
