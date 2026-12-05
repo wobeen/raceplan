@@ -290,7 +290,7 @@ Windows exe에서는 같은 기능을 `RacePlan.exe [gui]`, `RacePlan.exe watch 
 
 ## 7. 결과를 읽을 때 주의할 점
 
-- **충돌 판정**: 모든 planner와 주행은 같은 `--inflation-radius` 지도를 쓰며 기본값은 0 m입니다. Dijkstra·A*는 점의 격자 연결성,
+- **충돌 판정**: 모든 planner와 주행은 같은 `--inflation-radius` 지도를 쓰며 기본값은 0 m입니다. Dijkstra·A\*는 점의 격자 연결성,
   Hybrid A*는 회전한 차량 footprint로 탐색하므로 탐색 단계의 충돌 제약은 서로 다릅니다. 실제 주행 충돌은 공통 시뮬레이터가 판정합니다.
 - **계획 시간**: 계획은 planner마다 한 번 실행해 여러 주행 seed에 재사용합니다. `planning_time_ms`는 planner 보고값,
   `runner_planning_time_ms`는 `plan()` 호출만 잰 실측값입니다(로딩·지도 복사·결과 검증·주행 제외). 둘 다 seed별 독립 측정이 아닙니다.
