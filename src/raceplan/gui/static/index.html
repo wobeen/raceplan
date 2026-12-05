@@ -5,7 +5,7 @@
 html,body{height:100%}
 body{margin:0;background:#f5f6fa;display:grid;place-items:center;min-height:100%;overflow:hidden}
 .wrap{container-type:inline-size;width:min(100vw,calc(100vh*16/9))}
-.app{--ink:#1c1c1e;--mut:#6e6e73;--line:rgba(60,60,67,.13);--acc:#007aff;--red:#ff3b30;--teal:#1fa34a;--amb:#e8830c;--vio:#a94fd8;
+.app{--ink:#1c1c1e;--mut:#5c5c63;--line:rgba(60,60,67,.13);--acc:#007aff;--red:#ff3b30;--teal:#1fa34a;--amb:#e8830c;--vio:#a94fd8;
  --glass:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.46));
  --rim:inset 0 1px 0 rgba(255,255,255,.95),inset 1px 0 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.35);
  --lift:0 .55em 1.9em rgba(40,52,90,.11),0 .08em .3em rgba(40,52,90,.06);
@@ -44,9 +44,9 @@ select.pill{appearance:none;-webkit-appearance:none;font:inherit;color:var(--ink
 .tag{display:inline-block;padding:.15em .8em;border-radius:2em;font-weight:600;font-size:.9em;white-space:nowrap}
 .t-ok{background:rgba(52,199,89,.16);color:var(--teal)}.t-col{background:rgba(255,59,48,.13);color:var(--red)}.t-to{background:rgba(232,131,12,.15);color:var(--amb)}.t-pe{background:rgba(175,82,222,.14);color:var(--vio)}
 .cmd{font-family:"SF Mono",Consolas,monospace;font-size:.82em;background:rgba(255,255,255,.6);color:#3a3a3c;border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 .05em .3em rgba(40,52,90,.1);border-radius:.8em;padding:.5em .7em;line-height:1.4;word-break:break-all;max-height:5.2em;overflow-y:auto;flex:none;user-select:all}
-.lb{display:grid;grid-template-columns:2.2em 2.4em minmax(0,1fr) 5em 5em;gap:.3em .6em;align-items:center;font-size:.95em}
+.lb{display:grid;grid-template-columns:2.2em 2.4em minmax(0,1fr) 6.6em 6.6em;gap:.3em .6em;align-items:center;font-size:.95em}
 .lbwrap{overflow-y:auto;flex:1;min-height:0}
-.lb .hd{color:var(--mut);font-size:.85em;white-space:nowrap}.lb .r{text-align:right;font-variant-numeric:tabular-nums}
+.lb .hd{color:#3a3a3c;font-size:.86em;font-weight:600;white-space:nowrap}.lb .r{text-align:right;font-variant-numeric:tabular-nums}
 .lb .row{display:contents;cursor:pointer}.lb .row:hover b{color:var(--acc)}.lb b{font-weight:600}.lb small{color:var(--mut)}
 .bar{display:flex;height:.72em;border-radius:1em;overflow:hidden;background:rgba(118,118,128,.14);margin-top:.12em}
 .leg{color:var(--mut);font-size:.85em;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -93,8 +93,13 @@ select.fl{appearance:none;-webkit-appearance:none;font:inherit;font-size:.92em;c
 .rcbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:.5em;overflow:hidden}.rcbody.busy{opacity:.55;pointer-events:none}
 .rcruns{display:grid;grid-template-columns:1fr 1fr;gap:.8em;flex:none}.rcrun{display:flex;flex-direction:column;gap:.15em;background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:.8em;padding:.45em .7em;min-width:0}
 .rcrun>span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rcrun small{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rcrun code{font-size:.95em}.bad{color:var(--red)}
-.rcsum{font-size:.9em;flex:none}.rcwarn{font-size:.85em;color:#a95d06;flex:none;max-height:4.6em;overflow:auto}.rcnote{font-size:.8em;color:var(--mut);flex:none}
-.rctab{flex:none;max-height:13em;overflow:auto}.rctab tbody tr{cursor:pointer}.rctab tr.sel td{background:rgba(0,122,255,.1)}
+.rcsum{font-size:.92em;flex:none}.rcwarn{font-size:.88em;color:#a95d06;flex:none;max-height:4.6em;overflow:auto}
+.rcnote{font-size:.86em;color:#48484a;flex:none;display:flex;flex-direction:column;gap:.15em;line-height:1.4}.rcnote b{color:var(--ink)}
+.rctab{flex:none;max-height:17em;overflow:auto}.rctab tbody tr{cursor:pointer}.rctab tr.sel td{background:rgba(0,122,255,.1)}
+.rctab th{color:#3a3a3c;font-weight:600}.rctab tr.grp th{text-align:center;color:var(--ink);background:rgba(240,243,248,.98);border-bottom:1px solid var(--line);height:1.9em;box-sizing:border-box}
+.rctab thead tr:nth-child(2) th{top:1.9em}.rctab tr.grp th.pl{text-align:left;vertical-align:bottom}.rctab .gs{border-left:1px solid rgba(60,60,67,.18)}
+.good{color:var(--teal);font-weight:600}.worse{color:var(--red);font-weight:600}
+#table th{vertical-align:bottom;line-height:1.2}#table th.n{text-align:right}
 .rcdet{flex:1;min-height:0;display:flex;flex-direction:column;gap:.3em;font-size:.92em}.rcdet .tw{flex:1;min-height:0;overflow:auto}.setrow small.ver{color:var(--acc)}
 .cmpctl{display:flex;flex-wrap:wrap;gap:.4em .8em;align-items:center;flex:none}
 .cmpctl .grp{display:flex;gap:.3em;align-items:center;flex-wrap:wrap}.cmpctl .lbl{color:var(--mut);font-size:.88em}
@@ -360,22 +365,22 @@ $('grid').onclick=e=>{const s=e.target.closest('.slot');if(s){S.sel=s.dataset.p;
 function renderLeaderboard(){if(S.all){renderAllLeaderboard();return}if(!S.case){$('lb').innerHTML='';$('lbNote').textContent='';return}
  const rows=planners().map(p=>{const a=eps().filter(e=>e.planner===p),ok=a.filter(e=>e.failure_class==='reached'),c={ok:0,col:0,to:0,pe:0};a.forEach(e=>c[group(e.failure_class)]++);
   return{p,a,c,rate:a.length?ok.length/a.length:0,rmse:median(ok.map(e=>e.tracking_rmse_m)),ms:median(a.map(e=>e.runner_planning_time_ms??e.planning_time_ms))}}).sort((x,y)=>y.rate-x.rate||(x.rmse??1e9)-(y.rmse??1e9));
- $('lbNote').textContent='도달률 → RMSE 중앙값 · seed '+S.case.seeds.length+'개';
- $('lb').innerHTML='<div class="lb"><span></span><span class="hd">#</span><span class="hd">결과 구성</span><span class="hd r">RMSE m</span><span class="hd r">계획 ms</span>'+rows.map(r=>{const n=r.a.length||1;
+ $('lbNote').textContent='정렬: 도달률 높은 순 → 추종 오차 작은 순 · seed '+S.case.seeds.length+'개';
+ $('lb').innerHTML='<div class="lb"><span></span><span class="hd">#</span><span class="hd">planner · 결과 구성(막대 색)</span><span class="hd r" title="도달한 에피소드의 추종 오차 RMSE 중앙값 (m), 작을수록 좋음">추종 오차 (m)</span><span class="hd r" title="계획 시간 중앙값 (ms), 실측값이 있으면 실측">계획 시간 (ms)</span>'+rows.map(r=>{const n=r.a.length||1;
   return `<div class="row" data-p="${esc(r.p)}"><input type="checkbox" data-p="${esc(r.p)}" ${S.on[r.p]?'checked':''} title="트랙에 표시" aria-label="${esc(r.p)} 트랙에 표시"><div class="num" style="background-color:${color(r.p)}">${badge(r.p)}</div><div style="min-width:0"><b>${esc(r.p)}</b> <small>${r.c.ok}/${r.a.length} 도달</small><div class="bar">${[['ok','teal'],['col','red'],['to','amb'],['pe','vio']].map(([k,v])=>`<i style="width:${r.c[k]/n*100}%;background:var(--${v})"></i>`).join('')}</div></div><span class="r" style="font-weight:700">${r.rmse===null?'n/a':r.rmse.toFixed(3)}</span><span class="r">${fmt(r.ms,2)}</span></div>`}).join('')+'</div>'}
 $('lb').onchange=e=>{if(e.target.type==='checkbox'){S.on[e.target.dataset.p]=e.target.checked;buildStatic();renderAll()}};
 $('lb').onclick=e=>{if(e.target.type==='checkbox')return;const r=e.target.closest('.row');if(r){S.sel=r.dataset.p;renderAll()}};
 /* 전체 보기 리더보드: 서버가 검증된 case 원본 행으로 계산한 합계(suite summary.csv와 같은 정의). 포함 범위를 제목에 밝힌다 */
 function renderAllLeaderboard(){const ov=S.ov,done=ov.coverage.filter(c=>c.status==='complete').length,rec=ov.leaderboard.reduce((a,r)=>a+r.episodes_recorded,0),exp=ov.coverage.every(c=>c.expected!==null&&c.expected!==undefined)?ov.coverage.reduce((a,c)=>a+c.expected,0):null;
  const rows=[...ov.leaderboard].sort((x,y)=>y.reached/(y.episodes_recorded||1)-x.reached/(x.episodes_recorded||1)||(x.success_median_tracking_rmse_m??1e9)-(y.success_median_tracking_rmse_m??1e9));
- $('lbNote').textContent=`${done}/${ov.coverage.length} case 합계 · ${rec}/${exp??'?'} 기록 · 도달률 → RMSE 중앙값`;
- $('lb').innerHTML='<div class="lb"><span></span><span class="hd">#</span><span class="hd">결과 구성 (전체 case)</span><span class="hd r">RMSE m</span><span class="hd r">완료 s</span>'+rows.map(r=>{const n=r.episodes_recorded||1,c={ok:0,col:0,to:0,pe:0};Object.entries(r.outcomes).forEach(([k,v])=>{if(k)c[group(k)]+=v});
+ $('lbNote').textContent=`${done}/${ov.coverage.length} case 합계 · ${rec}/${exp??'?'} 기록 · 정렬: 도달률 → 추종 오차`;
+ $('lb').innerHTML='<div class="lb"><span></span><span class="hd">#</span><span class="hd">planner · 결과 구성 (전체 case)</span><span class="hd r" title="도달한 에피소드의 추종 오차 RMSE 중앙값 (m), 작을수록 좋음">추종 오차 (m)</span><span class="hd r" title="도달한 에피소드의 완료 시간 중앙값 (s), 작을수록 좋음">완료 시간 (s)</span>'+rows.map(r=>{const n=r.episodes_recorded||1,c={ok:0,col:0,to:0,pe:0};Object.entries(r.outcomes).forEach(([k,v])=>{if(k)c[group(k)]+=v});
   /* 줄 안에는 도달 수만(1280×720에서 planner 5개가 한 화면에 들어가게). 실패 구성은 막대 색과 제목(마우스)에 있다 */
   const detail=`충돌 ${r.collisions} · 시간 초과 ${r.timeouts} · 계획 실패 ${r.planning_failures}${r.planning_errors?` (오류 ${r.planning_errors})`:''}`;
   return `<div class="row" data-p="${esc(r.planner)}" title="${esc(r.planner+' — '+r.reached+'/'+r.episodes_recorded+' 도달 · '+detail)}"><span></span><div class="num" style="background-color:${color(r.planner)}">${badge(r.planner)}</div><div style="min-width:0"><b>${esc(r.planner)}</b> <small>${r.reached}/${r.episodes_recorded} 도달</small><div class="bar">${[['ok','teal'],['col','red'],['to','amb'],['pe','vio']].map(([k,v])=>`<i style="width:${c[k]/n*100}%;background:var(--${v})"></i>`).join('')}</div></div><span class="r" style="font-weight:700">${r.success_median_tracking_rmse_m===null?'n/a':r.success_median_tracking_rmse_m.toFixed(3)}</span><span class="r">${fmt(r.success_median_completion_time_s,2)}</span></div>`}).join('')+'</div>'}
 
 /* 에피소드 표 */
-const COLS=[['planner','planner',0],['simulation_seed','seed',0],['failure_class','결과',0],['tracking_rmse_m','RMSE m',1],['completion_time_s','시간 s',1],['driving_min_sampled_clearance_m','clear m',1]];
+const COLS=[['planner','planner',0,'planner 이름'],['simulation_seed','seed',0,'주행 잡음 seed'],['failure_class','결과',0,'도달·충돌·시간 초과·계획 실패'],['tracking_rmse_m','추종 오차<br>(m)',1,'계획 경로에서 벗어난 정도(RMSE), 작을수록 좋음'],['completion_time_s','완료 시간<br>(s)',1,'목표 도달까지 걸린 시간, 작을수록 좋음'],['driving_min_sampled_clearance_m','최소 여유<br>(m)',1,'주행 중 차체와 장애물 사이 가장 가까운 거리(clearance), 클수록 안전']];
 const CASE_COL=['case','case',0];
 function renderTable(){const eb=$('epCsv'),can=!!S.case||S.all&&eps().length>0;eb.disabled=!can;
  eb.title=!can?'완료된 case가 없습니다':S.all?`모든 완료 case의 에피소드 CSV — ${FILTER_LABEL[S.filter]}, 첫 열 case_id (case 순서·저장 값 그대로, 화면 정렬과 무관)`:`에피소드 CSV — ${FILTER_LABEL[S.filter]}, 일치하는 모든 행 (저장 순서·저장 값 그대로, 화면 정렬과 무관)`;eb.setAttribute('aria-label',eb.title);
@@ -388,7 +393,7 @@ function renderTable(){const eb=$('epCsv'),can=!!S.case||S.all&&eps().length>0;e
  const hidden=!S.all&&!!ep(S.sel,S.seed)&&!rows.some(e=>e.planner===S.sel&&e.simulation_seed===S.seed);
  $('tnote').innerHTML=`<span>표시 <b>${rows.length}</b> / 전체 ${eps().length}행${S.all?` · ${S.ov.cases.length} case`:''}</span>`+(hidden?`<span class="hid" title="${esc(`선택 ${S.sel} / seed ${S.seed} — '${FILTER_LABEL[S.filter]}' 필터로 숨김`)}">· 선택 행 숨김('${FILTER_LABEL[S.filter]}')</span><button class="lnk" id="showAll">전체 보기로 전환</button>`:'')+(S.all?'<span class="hid">· 행을 누르면 그 case의 지도로 들어갑니다</span>':'');
  const top=$('table').scrollTop;
- $('table').innerHTML=`<table><thead><tr>${cols.map(([k,l,n])=>`<th class="${n?'n':''}" data-k="${k}">${l}${k===key?(dir>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(e=>{const g=group(e.failure_class);
+ $('table').innerHTML=`<table><thead><tr>${cols.map(([k,l,n,tip])=>`<th class="${n?'n':''}" data-k="${k}" title="${esc((tip||l)+' · 눌러서 정렬')}">${l}${k===key?(dir>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(e=>{const g=group(e.failure_class);
   return `<tr class="${!S.all&&e.planner===S.sel&&e.simulation_seed===S.seed?'sel':''}" data-p="${esc(e.planner)}" data-s="${e.simulation_seed}"${S.all?` data-c="${esc(e.case)}"`:''}>${S.all?`<td class="pl" title="${esc(e.case)}">${esc(e.case)}</td>`:''}<td class="pl" title="${esc(e.planner)}"><span class="dot" style="background:${color(e.planner)}"></span>${esc(e.planner)}</td><td>${e.simulation_seed}</td><td><span class="tag ${OUT[g][0]}">${esc(outLabel(e.failure_class))}</span></td><td class="n">${fmt(e.tracking_rmse_m)}</td><td class="n">${fmt(e.completion_time_s,2)}</td><td class="n">${fmt(e.driving_min_sampled_clearance_m)}</td></tr>`}).join('')}</tbody></table>`;$('table').scrollTop=top;
  /* 선택·필터가 바뀌었을 때만(표가 보일 때) 선택 행을 고정 헤더 아래로 보이게 한다. 일반 재렌더는 스크롤을 건드리지 않는다 */
  const sk=`${S.run.id}|${S.case?S.case.id:'*'}|${S.sel}|${S.seed}|${S.filter}`,tw=$('table'),row=tw.querySelector('tbody tr.sel');
@@ -458,7 +463,7 @@ function togglePlay(){if(S.playing){stop();return}if(S.view==='cmp'&&!replayOn()
 $('play').onclick=togglePlay;
 
 /* Inspector */
-const SERIES=[['추적오차','error','m',2,false],['Clearance','clearance','m',3,false],['속도','speed','m/s',2,false],['조향','steering','rad',2,true]];
+const SERIES=[['추종 오차','error','m',2,false],['여유(clearance)','clearance','m',3,false],['속도','speed','m/s',2,false],['조향각','steering','rad',2,true]];
 function spark(tr,[,key,,,sym],c){const v=tr[key];const vals=v.filter(x=>x!==null);let lo=Math.min(0,...vals),hi=Math.max(...vals,1e-6);if(sym){hi=Math.max(Math.abs(lo),Math.abs(hi));lo=-hi}
  const Y=a=>30-(a-lo)/(hi-lo||1)*28-1,X=t=>t/S.tMax*150,base=Y(Math.max(lo,0));const step=Math.max(1,Math.floor(v.length/300));let pts=[];for(let i=0;i<v.length;i+=step)if(v[i]!==null)pts.push(X(tr.t[i]).toFixed(2)+','+Y(v[i]).toFixed(2));
  const l=v.length-1;if(v[l]!==null)pts.push(X(tr.t[l]).toFixed(2)+','+Y(v[l]).toFixed(2));
@@ -477,7 +482,7 @@ function renderAllInspector(){const ov=S.ov,chk=ov.summary_check,l=ov.leaderboar
  const pv=ov.planner_versions,ver=!pv||!pv.checked?'':pv.mismatches.length?`<div class="ichk bad">✕ 플래너 파일 버전이 다른 case ${new Set(pv.mismatches.map(m=>m.case)).size}개 — 실행 중에 파일이 저장됐습니다. 이 수치는 suite 기록(${esc(pv.mismatches[0].recorded)})이 아닌 버전(${esc(pv.mismatches[0].ran)})의 결과가 섞여 있습니다<br>${pv.mismatches.slice(0,4).map(m=>esc(`${m.case} · ${m.planner}`)).join('<br>')}</div>`:'<div class="ichk ok">✔ 모든 case가 suite가 기록한 플래너 파일 버전으로 실행</div>';
  const cov=`<div class="icov">${ov.coverage.map(c=>`<span title="${esc(c.case_id)}">${esc(c.case_id)}</span><span class="${c.status==='complete'?'':'bad'}" title="${esc(c.error||'')}">${c.status==='complete'?`${c.included}/${c.expected??'?'}`:esc(c.status)}</span>`).join('')}</div>`;
  const mine=l?`<div style="display:flex;align-items:center;gap:.6em;flex:none"><div class="num" style="background-color:${color(l.planner)}">${badge(l.planner)}</div><div style="min-width:0;flex:1"><b style="font-size:1.1em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.planner)}</b><small style="color:var(--mut)">전체 ${ov.coverage.filter(c=>c.status==='complete').length} case 합계</small></div><span class="tag t-ok">${l.reached}/${l.episodes_recorded} 도달</span></div>
-  <div class="mt"><span></span><span class="h">값</span><span class="h"></span>${[['충돌',l.collisions],['시간 초과',l.timeouts],['계획 실패',l.planning_failures+(l.planning_errors?` (오류 ${l.planning_errors})`:'')],['성공 RMSE 중앙값',fmt(l.success_median_tracking_rmse_m)+' m'],['성공 완료시간 중앙값',fmt(l.success_median_completion_time_s,2)+' s']].map(([k,v])=>`<span class="k">${k}</span><span class="v">${v}</span><span class="d"></span>`).join('')}</div>`:'';
+  <div class="mt"><span></span><span class="h">값</span><span class="h"></span>${[['충돌',l.collisions],['시간 초과',l.timeouts],['계획 실패',l.planning_failures+(l.planning_errors?` (오류 ${l.planning_errors})`:'')],['도달 시 추종 오차',fmt(l.success_median_tracking_rmse_m)+' m'],['도달 시 완료 시간',fmt(l.success_median_completion_time_s,2)+' s']].map(([k,v])=>`<span class="k" title="${k==='도달 시 추종 오차'||k==='도달 시 완료 시간'?'도달한 에피소드의 중앙값':''}">${k}</span><span class="v">${v}</span><span class="d"></span>`).join('')}</div>`:'';
  $('insp').innerHTML=`${mine}<div class="il"><span>case 포함 범위</span><span>${ov.coverage.filter(c=>c.status==='complete').length}/${ov.coverage.length}</span></div>${cov}<div class="il"><span>집계 검증</span><span></span></div>${check}${ver}<div class="nodrive">궤적·시계열은 case를 고른 뒤 보입니다</div>`}
 function renderInspector(){if(S.all){renderAllInspector();return}if(!S.case){$('insp').innerHTML='';return}const e=ep(S.sel,S.seed);if(!e){$('insp').innerHTML='<div class="empty">이 조합의 에피소드가 없습니다</div>';return}
  const g=group(e.failure_class),o=OUT[g],tr=trace(e),base=S.case.baseline,pair=S.case.pairs.find(x=>x.planner===S.sel&&x.simulation_seed===S.seed),isBase=S.sel===base;
@@ -491,7 +496,7 @@ function renderInspector(){if(S.all){renderAllInspector();return}if(!S.case){$('
  const cmd=S.case.reproduce?S.case.reproduce.map(a=>/\s/.test(a)?`"${a}"`:a).join(' '):null;
  $('insp').innerHTML=`<div style="display:flex;align-items:center;gap:.6em;flex:none"><div class="num" style="background-color:${color(S.sel)}">${badge(S.sel)}</div><div style="min-width:0;flex:1"><b style="font-size:1.1em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.sel)}</b><small style="color:var(--mut)" title="${esc(S.case.map_label||S.case.map)}">${esc(S.case.id==='batch'?S.case.map_label||S.case.map:S.case.id)} · seed ${e.simulation_seed}</small></div><span class="tag ${o[0]}">${o[1]} ${esc(outLabel(e.failure_class))}</span></div>
  <div class="mt"><span></span><span class="h">값</span><span class="h">${isBase?'기준':esc(base?base+' 대비':'')}</span>
- ${row('RMSE',fmt(e.tracking_rmse_m)+' m',cell('delta_tracking_rmse_m','low',3))}${row('완료시간',fmt(e.completion_time_s,2)+' s',cell('delta_completion_time_s','low',2))}${row('최소 clearance',fmt(e.driving_min_sampled_clearance_m)+' m',cell('delta_driving_min_sampled_clearance_m','high',3))}${row('계획시간',fmt(e.runner_planning_time_ms??e.planning_time_ms,2)+' ms',dash)}</div>
+ ${row('추종 오차 RMSE',fmt(e.tracking_rmse_m)+' m',cell('delta_tracking_rmse_m','low',3))}${row('완료 시간',fmt(e.completion_time_s,2)+' s',cell('delta_completion_time_s','low',2))}${row('최소 여유(clearance)',fmt(e.driving_min_sampled_clearance_m)+' m',cell('delta_driving_min_sampled_clearance_m','high',3))}${row('계획 시간',fmt(e.runner_planning_time_ms??e.planning_time_ms,2)+' ms',dash)}</div>
  ${fail}<div class="il"><span>시계열</span><span>타임라인과 연동</span></div>${body}
  ${diffHtml()}<div class="il"><span>Provenance</span><span style="color:var(--teal)">✔ 저장 입력 검증 통과</span></div>${cmd?`${S.ro&&S.ro.frozen?'<div class="il"><span>다시 실행</span><span>Python 설치판용 명령 · exe에는 없음</span></div>':''}<div class="cmd" title="새 출력 폴더로 다시 실행하는 명령">${esc(cmd)}</div>`:''}`;sparkCursor()}
 /* 지도 난이도(차량 기준): 서버가 저장 입력(지도 해시 확인)으로 계산한다. case마다 한 번 읽고 Inspector에 접어 둔다.
@@ -511,7 +516,7 @@ function renderAll(){if(S.cmp&&(S.case||S.all))drawCompare();else renderCompare(
 /* 비교 분석: 집계(분모·제외 사유)는 서버가 저장 결과에서 계산한다 */
 Object.assign(S,{view:'explore',panel:'delta',metric:'rmse',xsrc:'reported',cOut:'all',cPl:{},cSeed:{},cmp:null,ctoken:0,ra:null,rb:null,rspeed:1});
 const REASON={missing_pair:'짝 없음',filtered_outcome:'결과 필터',condition:'조건 미충족',no_delta:'Δ 없음'};
-const METRIC={rmse:['RMSE Δ','m',3,'양쪽 도달 쌍'],time:['완료시간 Δ','s',2,'양쪽 도달 쌍'],clearance:['최소 clearance Δ','m',3,'양쪽 주행 쌍']};
+const METRIC={rmse:['추종 오차 RMSE Δ','m',3,'양쪽 도달 쌍'],time:['완료 시간 Δ','s',2,'양쪽 도달 쌍'],clearance:['최소 여유(clearance) Δ','m',3,'양쪽 주행 쌍']};
 const enc=encodeURIComponent;
 function viewDom(){$('app').classList.toggle('cmp',S.view==='cmp');$('app').classList.toggle('rc',S.view==='runs');document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view))}
 function setView(v){stop();S.view=v;viewDom();
@@ -521,7 +526,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.
 
 /* 실행 비교: 지금 연 실행(B)과 기준 실행(A, 비우면 같은 조건의 직전 실행)을 저장값으로 짝지어 비교한다.
    응답 하나(두 실행 각각의 한 시점)로 머리말·합계·상세를 모두 그린다. 분모(전체·짝·Δ의 n)는 따로 보인다 */
-const NOISE_TXT={none:'없음',some:'있음',mixed:'혼합',unknown:'미상'},RC_METRIC={rmse:['RMSE','m',3,-1],time:['완료시간','s',2,-1],clearance:['clearance','m',3,1]};
+const NOISE_TXT={none:'없음',some:'있음',mixed:'혼합',unknown:'미상'},RC_METRIC={rmse:['추종 오차 RMSE','m',3,-1],time:['완료 시간','s',2,-1],clearance:['최소 여유(clearance)','m',3,1]};
 function condText(m){if(!m)return'';const s=m.seeds;return `${m.cases_complete}/${m.cases_total} case · seed ${s.length>3?`${s[0]}–${s[s.length-1]} (${s.length}개)`:s.join(' ')} · 노이즈 ${NOISE_TXT[m.noise]||m.noise}`}
 async function renderRunCompare(a){if(S.view!=='runs')return;const box=$('rcBody'),gen=S.rcGen=(S.rcGen||0)+1;S.rcA=a||'';
  if(!S.run||!S.run.cases){S.rc=null;$('rcCtl').innerHTML='';box.innerHTML='<div class="empty">실행을 고르세요</div>';return}
@@ -544,16 +549,21 @@ function drawRunCompare(){const d=S.rc,box=$('rcBody');if(!d)return;const res=d.
  const cc=res.case_counts,cases=res.cases.filter(c=>c.status!=='compared');
  const caseLine=`case 짝 <b>${cc.compared||0}</b>/${res.cases.length}${['a_only','b_only','condition_changed','no_common_seed','ambiguous','no_evidence'].filter(k=>cc[k]).map(k=>` · ${{a_only:'A에만',b_only:'B에만',condition_changed:'조건 다름',no_common_seed:'공통 seed 없음',ambiguous:'모호',no_evidence:'기록 부족'}[k]} ${cc[k]}`).join('')}${d.suggested?' · A는 같은 조건의 직전 실행':''}${res.scope==='none'?' · <span class="bad">짝지은 에피소드 없음</span>':''}`;
  const warn=[...res.issues.map(esc),...cases.slice(0,4).map(c=>esc(`${[...c.case_a,...c.case_b].join(' / ')}: ${c.reason}`))];
- const rows=res.planners.map(p=>{const t=p.totals,ch=p.paired_change===null?'—':fmtD(p.paired_change,0);  // 변화 = 짝 안에서 B만 도달 − A만 도달
+ const dcell=(k,v)=>{const [, ,dig,dir]=RC_METRIC[k],c=v===null||v===undefined||v===0?'':v*dir>0?'good':'worse';return `<span class="${c}">${fmtD(v,dig)}</span>`};  // 좋아진 쪽 초록, 나빠진 쪽 빨강
+ const rows=res.planners.map(p=>{const t=p.totals,pc=p.paired_change,ch=pc===null?'—':`<span class="${pc>0?'good':pc<0?'worse':''}">${fmtD(pc,0)}</span>`;  // 변화 = 짝 안에서 B만 도달 − A만 도달
   return `<tr tabindex="0" data-p="${esc(p.planner)}" class="${S.rcSel===p.planner?'sel':''}"><td class="pl"><span class="dot" style="background:${color(p.planner)}"></span>${esc(p.planner)}${p.in_a&&p.in_b?'':' <small class="bad">'+(p.in_a?'A에만':'B에만')+'</small>'}</td>
-   <td class="n">${t.a.reached}/${t.a.recorded}</td><td class="n">${t.b.reached}/${t.b.recorded}</td><td class="n"><b>${ch}</b></td>
-   <td class="n">${p.paired}</td><td class="n">${p.pairs.both}</td><td class="n">${p.pairs.a_only}</td><td class="n">${p.pairs.b_only}</td><td class="n">${p.pairs.neither}</td>
-   ${Object.entries(RC_METRIC).map(([k,[, ,dig]])=>{const x=p.deltas[k];return `<td class="n" title="${esc(`n=${x.n}${x.excluded?` · 값 없음으로 뺀 쌍 ${x.excluded}`:''}`)}">${fmtD(x.median,dig)} <small>(${x.n})</small></td>`}).join('')}</tr>`}).join('');
+   <td class="n gs">${t.a.reached}/${t.a.recorded}</td><td class="n">${t.b.reached}/${t.b.recorded}</td><td class="n"><b>${ch}</b></td>
+   <td class="n gs">${p.paired}</td><td class="n">${p.pairs.both}</td><td class="n">${p.pairs.a_only}</td><td class="n">${p.pairs.b_only}</td><td class="n">${p.pairs.neither}</td>
+   ${Object.keys(RC_METRIC).map((k,i)=>{const x=p.deltas[k];return `<td class="n${i?'':' gs'}" title="${esc(`둘 다 도달한 짝 ${x.n}개의 B − A 중앙값${x.excluded?` · 값이 없어 뺀 짝 ${x.excluded}개`:''}`)}">${dcell(k,x.median)} <small>(${x.n})</small></td>`}).join('')}</tr>`}).join('');
  const sel=res.planners.find(p=>p.planner===S.rcSel);
- const detail=sel?`<div class="rcdet"><b>${esc(sel.planner)}</b> 짝 ${sel.paired}개${sel.pairs.missing?` · 한쪽 기록 없음 ${sel.pairs.missing}`:''}<div class="tw"><table><thead><tr><th>case</th><th>seed</th><th>A 결과</th><th>B 결과</th>${Object.values(RC_METRIC).map(([n,u])=>`<th class="n">Δ${n} ${u}</th>`).join('')}</tr></thead><tbody>${sel.rows.map(r=>`<tr><td title="${esc(r.case_a+' → '+r.case_b)}">${esc(r.case_b)}</td><td>${esc(r.seed)}</td><td><span class="tag ${OUT[group(r.outcome_a)][0]}">${esc(outLabel(r.outcome_a))}</span></td><td><span class="tag ${OUT[group(r.outcome_b)][0]}">${esc(outLabel(r.outcome_b))}</span></td>${Object.entries(RC_METRIC).map(([k,[, ,dig]])=>`<td class="n">${fmtD(r.deltas[k],dig)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`:'<div class="rcdet mut">planner 행을 누르면 짝지은 case·seed가 보입니다</div>';
+ const detail=sel?`<div class="rcdet"><b>${esc(sel.planner)}</b> 짝 ${sel.paired}개${sel.pairs.missing?` · 한쪽 기록 없음 ${sel.pairs.missing}`:''}<div class="tw"><table><thead><tr><th>case</th><th>seed</th><th>A 결과</th><th>B 결과</th>${Object.values(RC_METRIC).map(([n,u,,dir])=>`<th class="n" title="B − A, ${dir<0?'작을수록':'클수록'} 좋음">${n} 변화 (${u}) ${dir<0?'↓':'↑'}</th>`).join('')}</tr></thead><tbody>${sel.rows.map(r=>`<tr><td title="${esc(r.case_a+' → '+r.case_b)}">${esc(r.case_b)}</td><td>${esc(r.seed)}</td><td><span class="tag ${OUT[group(r.outcome_a)][0]}">${esc(outLabel(r.outcome_a))}</span></td><td><span class="tag ${OUT[group(r.outcome_b)][0]}">${esc(outLabel(r.outcome_b))}</span></td>${Object.keys(RC_METRIC).map(k=>`<td class="n">${dcell(k,r.deltas[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`:'<div class="rcdet mut">planner 행을 누르면 짝지은 case·seed별 결과가 아래에 보입니다</div>';
+ const th=(label,tip,cls='n')=>`<th class="${cls}" title="${esc(tip)}">${label}</th>`;
  box.innerHTML=head+`<div class="rcsum">${caseLine}</div>${warn.length?`<div class="rcwarn">${warn.map(w=>`<div>⚠ ${w}</div>`).join('')}</div>`:''}
-  <div class="tw rctab"><table><thead><tr><th>planner</th><th class="n" title="A 전체: 도달/기록">A 도달</th><th class="n" title="B 전체: 도달/기록">B 도달</th><th class="n" title="짝 안에서 (B만 도달) − (A만 도달). 짝이 없으면 —">변화</th><th class="n" title="같은 case·seed로 짝지은 에피소드 수">짝</th><th class="n">둘 다 도달</th><th class="n">A만</th><th class="n">B만</th><th class="n">둘 다 실패</th>${Object.values(RC_METRIC).map(([n,u])=>`<th class="n" title="둘 다 도달한 쌍의 B − A 중앙값 (n)">Δ${n} ${u}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-  <div class="rcnote">도달 수는 각 실행 전체(도달/기록), 짝·Δ는 두 실행에 모두 있는 case(저장된 시나리오·지도 해시가 같고 조건이 같은 case)의 공통 seed만. Δ는 둘 다 도달한 쌍의 B − A 중앙값(괄호 = 쌍 수, — = 없음). RMSE·완료시간은 작을수록, clearance는 클수록 좋음</div>${detail}`;
+  <div class="tw rctab"><table><thead>
+  <tr class="grp"><th rowspan="2" class="pl" title="planner 이름">planner</th><th colspan="3" class="gs" title="각 실행 전체에서 도달한 에피소드 / 기록된 에피소드">① 도달 (도달 / 기록)</th><th colspan="5" class="gs" title="두 실행에 모두 있는 case(같은 시나리오·지도·조건)의 같은 seed끼리 짝지은 에피소드">② 같은 seed로 짝지은 에피소드</th><th colspan="3" class="gs" title="둘 다 도달한 짝의 B − A 중앙값. 괄호 = 짝 수">③ 지표 변화 B − A (둘 다 도달한 짝의 중앙값)</th></tr>
+  <tr>${th('A 실행','A 실행 전체의 도달/기록','n gs')}${th('B 실행','B 실행 전체의 도달/기록')}${th('도달 변화','짝 안에서 (B만 도달) − (A만 도달). +면 B가 더 많이 도달')}${th('짝 수','같은 case·seed로 짝지은 에피소드 수','n gs')}${th('둘 다 도달','A와 B 모두 도달한 짝')}${th('A만 도달','A만 도달하고 B는 실패한 짝')}${th('B만 도달','B만 도달하고 A는 실패한 짝')}${th('둘 다 실패','A와 B 모두 실패한 짝')}${Object.values(RC_METRIC).map(([n,u,,dir],i)=>th(`${n} (${u}) ${dir<0?'↓':'↑'}`,`${n}: B − A 중앙값, ${dir<0?'작을수록(음수면)':'클수록(양수면)'} B가 좋음`,i?'n':'n gs')).join('')}</tr>
+  </thead><tbody>${rows}</tbody></table></div>
+  <div class="rcnote"><span><b>①</b> 각 실행 전체의 도달 수</span><span><b>②</b> 두 실행에 모두 있는 case(같은 시나리오·지도 해시와 조건)의 공통 seed끼리 짝지음</span><span><b>③</b> 둘 다 도달한 짝의 B − A 중앙값(괄호 = 짝 수, — = 없음). ↓는 작을수록, ↑는 클수록 좋음 · <span class="good">초록 = B가 좋아짐</span> · <span class="worse">빨강 = B가 나빠짐</span></span></div>${detail}`;
  const tb=box.querySelector('.rctab tbody'),pick=tr=>{if(!tr)return;S.rcSel=S.rcSel===tr.dataset.p?null:tr.dataset.p;drawRunCompare();const again=box.querySelector(`.rctab tr[data-p="${CSS.escape(tr.dataset.p)}"]`);if(again)again.focus()};
  tb.onclick=e=>pick(e.target.closest('tr'));tb.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e.target.closest('tr'))}}}
 /* 전체 보기의 기준: case마다 저장된 기준이 모두 같으면 그 이름, 다르면 없음(차선이 기준별로 나뉜다) */
