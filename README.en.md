@@ -17,9 +17,18 @@ driven trajectories, and compare them in a browser explorer.
 
 ## Contents
 
-| New users | Regular use | Contributors |
-|---|---|---|
-| [1. About](#1-about)<br>[2. Quick start](#2-quick-start)<br>[3. How to use it (screens in order)](#3-how-to-use-it-screens-in-order) | [4. Concepts and terms](#4-concepts-and-terms)<br>[5. Writing your planner](#5-writing-your-planner)<br>[6. Command line](#6-command-line)<br>[7. Reading results carefully](#7-reading-results-carefully) | [8. Project structure](#8-project-structure)<br>[9. Development and contributing](#9-development-and-contributing)<br>[10. Research material](#10-research-material)<br>[11. References and open-source components](#11-references-and-open-source-components) |
+- [1. About](#1-about)
+- [2. Quick start](#2-quick-start)
+- [3. How to use it (screens in order)](#3-how-to-use-it-screens-in-order)
+- [4. Concepts and terms](#4-concepts-and-terms)
+- [5. Writing your planner](#5-writing-your-planner)
+- [6. Command line](#6-command-line)
+- [7. Reading results carefully](#7-reading-results-carefully)
+- [8. Project structure](#8-project-structure)
+- [9. Development and contributing](#9-development-and-contributing)
+- [10. Research material](#10-research-material)
+- [11. References and open-source components](#11-references-and-open-source-components)
+- [12. License](#12-license)
 
 ## 1. About
 
