@@ -109,7 +109,8 @@ def error_location(exc):
     return _diagnostic(f'File "{frame.filename}", line {frame.lineno}, in {frame.name}', ERROR_LOCATION_LIMIT)[0]
 
 
-def _failure(exc, elapsed_ms):
+def describe_exception(exc):
+    """``(type, message, truncated, location)`` bounded for CSV diagnostics."""
     try:
         message = str(exc)
     except Exception:
@@ -117,9 +118,13 @@ def _failure(exc, elapsed_ms):
     # Bound new CSV fields below csv's default limit; preserve short message text.
     message, message_truncated = _diagnostic(message, ERROR_MESSAGE_LIMIT)
     error_type, type_truncated = _diagnostic(type(exc).__name__, ERROR_TYPE_LIMIT)
+    return error_type, message, message_truncated or type_truncated, error_location(exc)
+
+
+def _failure(exc, elapsed_ms):
+    error_type, message, truncated, location = describe_exception(exc)
     return PlanningOutcome(PlannerResult(PlannerStatus.ERROR), elapsed_ms, error_type, message,
-                           reported_time_available=False,
-                           error_truncated=message_truncated or type_truncated, error_location=error_location(exc))
+                           reported_time_available=False, error_truncated=truncated, error_location=location)
 
 
 def plan_once(planner, grid, start, goal, *, timeout_s, is_custom):

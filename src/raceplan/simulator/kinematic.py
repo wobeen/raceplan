@@ -17,7 +17,8 @@ from raceplan.common import (
 )
 from raceplan.controllers import (
     PurePursuitConfig,
-    PurePursuitController,
+    TrackerConfig,
+    make_tracker,
     path_tracking_error,
 )
 from raceplan.planners.hybrid_primitives import normalize_angle
@@ -184,7 +185,7 @@ def run_episode(
     path: Path,
     goal: Pose2D,
     vehicle: VehicleGeometry,
-    tracker_config: PurePursuitConfig,
+    tracker_config: PurePursuitConfig | TrackerConfig,
     simulation_config: SimulationConfig,
     *,
     initial_pose: Pose2D | None = None,
@@ -199,7 +200,7 @@ def run_episode(
 
     if recovery is not None and obstacle_guard is None:
         raise ValueError("recovery requires an obstacle guard")
-    tracker = PurePursuitController(path, vehicle, tracker_config)
+    tracker = make_tracker(path, vehicle, tracker_config)
     active_path = path
     events: list[RecoveryEvent] = []
     stopped_time = 0.0
@@ -413,7 +414,7 @@ def run_episode(
                             recovery_reason = None
                     # Never teleport to the planner's discretized start pose.
                     active_path = planned.path
-                    tracker = PurePursuitController(active_path, vehicle, tracker_config)
+                    tracker = make_tracker(active_path, vehicle, tracker_config)
                     pending_replan = False
                     stop_dwell = 0.0
                     progress_distance, progress_time = distance, elapsed
