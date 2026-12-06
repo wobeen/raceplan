@@ -16,7 +16,8 @@ FOR_USER_PLANNERS = ['abc', 'array', 'bisect', 'collections', 'copy', 'csv', 'da
 a = Analysis(
     [str(ROOT / 'packaging' / 'windows' / 'entry.py')],
     pathex=[str(ROOT / 'src')],
-    hiddenimports=collect_submodules('raceplan') + FOR_USER_PLANNERS,
+    # osqp loads its compiled backend with importlib ('osqp.ext_builtin'), which static analysis cannot see.
+    hiddenimports=collect_submodules('raceplan') + FOR_USER_PLANNERS + ['osqp.ext_builtin'],
     datas=[(str(ROOT / 'src' / 'raceplan' / 'gui' / 'static'), 'raceplan/gui/static')],
     excludes=['tkinter', 'pytest', '_pytest'],
     module_collection_mode={'raceplan': 'py'},

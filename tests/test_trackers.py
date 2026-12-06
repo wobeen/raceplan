@@ -269,3 +269,23 @@ def test_mpc_ignores_a_finite_solution_the_solver_did_not_solve():
     assert command.acceleration == tracker.config.speed_pid.output_min
     assert command.steering_angle == pytest.approx(0.0, abs=1e-9)  # straight path: feed-forward is zero
     assert tracker.last_solver_status == 'maximum iterations reached'
+
+
+def test_a_broken_osqp_install_disables_mpc_instead_of_crashing(monkeypatch):
+    """In a frozen build osqp raised RuntimeError('No algebra backend available!') on import; listings must survive."""
+    import builtins
+    import sys
+    from raceplan.controllers import tracker_options
+    real_import = builtins.__import__
+
+    def broken(name, *args, **kwargs):
+        if name == 'osqp':
+            raise RuntimeError('No algebra backend available!')
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.delitem(sys.modules, 'osqp', raising=False)
+    monkeypatch.setattr(builtins, '__import__', broken)
+    reason = mpc_unavailable()
+    assert reason is not None and 'No algebra backend available!' in reason
+    options = {option['kind']: option for option in tracker_options()}
+    assert options['mpc']['unavailable'] == reason and options['stanley']['unavailable'] is None

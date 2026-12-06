@@ -468,11 +468,14 @@ class MPCParams:
 
 
 def mpc_unavailable() -> str | None:
+    """Why MPC cannot run here, or None. A broken install must disable MPC, not crash every tracker listing."""
     try:
         import osqp  # noqa: F401
         import scipy.sparse  # noqa: F401
     except ImportError:
         return "MPC needs the optional QP solver: pip install \"raceplan[mpc]\""
+    except Exception as exc:  # e.g. osqp raises RuntimeError when no compiled backend loads
+        return f"MPC's QP solver (osqp) failed to load: {type(exc).__name__}: {exc}"
     return None
 
 
