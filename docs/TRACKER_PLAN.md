@@ -24,13 +24,15 @@
 ## 3. 지켜야 할 조건
 
 - **기본 동작 동일**: 추종기를 지정하지 않은 실행은 궤적 CSV와 `comparison.csv`의 결정적 열(결과, 추종 오차, 완료 시간,
-  최소 여유, 경로·계획 상태 등)이 지금과 같아야 한다. 계획 시간 두 열(`planning_time_ms`, `runner_planning_time_ms`)은
-  `perf_counter`로 잰 시간이라 실행마다 달라지므로 비교에서 뺀다. 데모 시나리오 seed 0–2로 전후를 비교하는 회귀 테스트를 먼저 만든다.
+  최소 여유, 경로·계획 상태 등)이 지금과 같아야 한다. 계획 시간 두 열은 실행마다 달라지므로 비교에서 뺀다.
+  `planning_time_ms`는 planner가 보고한 값이고 `runner_planning_time_ms`는 실행기가 `perf_counter`로 잰 값이다.
+  manifest도 소스 해시가 코드와 함께 바뀌므로 비교하지 않는다. 데모 시나리오 seed 0–2로 전후를 비교하는 회귀 테스트를 먼저 만든다.
 - **연구 재현성**: `PurePursuitConfig`의 필드와 `run_episode`가 `PurePursuitConfig`를 받는 호출 방식을 바꾸지 않는다.
   `research_engine.py`가 이 둘을 그대로 쓰고, 설정을 `asdict`로 manifest에 남기기 때문이다.
   봉인 파일(`results/analysis/**`, 날짜 붙은 runner, 그 플러그인)과 `research_*.py`는 수정하지 않는다.
-- **속도 제어 공통**: 처음 추가하는 추종기들은 조향만 다르고, 속도 PID·목표 속도·접근 감속은 공유한다.
-  그래야 조향 방식 차이만 비교된다. 속도까지 함께 정하는 추종기(MPC 등)는 화면에 따로 표시한다.
+- **조향만 교체, 속도 제어는 하나**: 추종기는 횡방향 조향 규칙만 바꾼다. 종방향(속도 PID·목표 속도·접근 감속)은
+  모든 추종기가 같은 구현 하나를 쓰고, 값도 `baseline_tracker_config()`의 것을 그대로 쓴다. 추종기마다 PID를 따로 가지면
+  구현·게인 차이가 섞여 비교가 공정하지 않다. 속도까지 함께 정하는 방식(MPC)은 예외로 두고 화면에 따로 표시한다.
 - **지표 정의 공통**: 추종 오차는 지금처럼 `path_tracking_error`(경로 선분까지 거리)로 모든 추종기에 똑같이 잰다.
   추종기 내부의 오차 정의(Stanley의 앞바퀴 기준 오차 등)는 지표로 쓰지 않는다.
 - **비교 조건 판정**: 추종기 종류나 설정이 다르면 다른 조건이다. manifest에 `tracker_kind`를 더한다.
@@ -44,7 +46,7 @@
 | 이름(`--tracker`) | 방식 | 참고 | 추가 의존성 | 단계 |
 |---|---|---|---|---|
 | `pure_pursuit` | 전방 주시점 기하 추종(지금 기본) | Coulter 1992 | 없음 | 기존 |
-| `stanley` | 앞바퀴 기준 방향 오차 + `atan(k·e / v)` | Hoffmann et al., ACC 2007 | 없음 | T-1 |
+| `stanley` | 앞바퀴 기준 방향 오차 + `atan(k·e / (k_soft + v))`. `k_soft`(> 0)가 정지·저속에서의 발산을 막음 | Hoffmann et al., ACC 2007 | 없음 | T-1 |
 | `pure_pursuit_adaptive` | lookahead를 속도에 비례(`L0 + k·v`, 상·하한) | Snider 2009 | 없음 | T-4 |
 | `rear_wheel_feedback` | 후륜 기준 방향·횡오차 곡률 피드백 | Paden et al., IEEE T-IV 2016 | 없음 | T-4 |
 | `lqr` | 운동학 오차 모델의 이산 LQR(Riccati 반복은 NumPy로) | Snider 2009, Paden et al. 2016 | 없음 | T-4 |
@@ -64,18 +66,23 @@
 ```mermaid
 flowchart LR
     C["설정<br/>--tracker, suite tracker:, 새 실행 대화상자"] --> F["make_tracker(path, vehicle, config)"]
-    F --> PP["PurePursuitController<br/>(기존, 그대로)"]
-    F --> ST["StanleyController 등"]
-    F --> U["사용자 추종기"]
+    F --> PP["PurePursuitController<br/>(기존 클래스, 기본값·연구용, 그대로)"]
+    F --> T["PathTracker"]
+    S["조향 규칙<br/>PurePursuitSteering, StanleySteering, 사용자"] --> T
+    L["공통 종방향<br/>PID + 접근 감속"] --> T
     PP --> K["run_episode<br/>command(pose, speed, dt)"]
-    ST --> K
-    U --> K
+    T --> K
 ```
 
-- **인터페이스**: `controllers/base.py`에 `Tracker`를 둔다. 생성자는 `(path, vehicle, config)`,
-  메서드는 `command(pose, speed, dt) -> ControlCommand`다. 지금 `PurePursuitController`가 이미 이 모양이라 코드는 그대로 두고 기반 클래스만 붙인다.
-- **설정**: 추종기마다 설정 dataclass를 둔다(`StanleyConfig` 등). 모두 `target_speed`, `max_steering_angle`, `speed_pid`를 가진다.
-  `run_episode`가 회복 동작에서 `tracker_config.target_speed`를 읽기 때문이다. `PurePursuitConfig`는 바꾸지 않는다.
+- **조향 규칙**: `controllers/steering.py`에 `SteeringLaw`를 둔다. 메서드는 `steer(pose, speed, progress) -> (조향각, 기준점 인덱스)`다.
+  `progress`는 경로 위 가장 가까운 점(뒤로 가지 않음)과 남은 거리를 담은 공통 객체다. 조향 한계 적용은 공통 쪽에서 한다.
+- **공통 종방향**: `PathTracker(path, vehicle, steering_law, longitudinal)`가 진행 위치 계산, 접근 감속, 속도 PID를 맡고
+  `command(pose, speed, dt) -> ControlCommand`를 낸다. 지금 `PurePursuitController`의 해당 부분과 같은 계산이다.
+- **Pure Pursuit 두 경로**: 기본값과 연구 runner는 기존 `PurePursuitController`를 그대로 쓴다(바꾸지 않음).
+  추종기 비교에서는 `PathTracker(PurePursuitSteering)`를 쓰고, 두 구현이 같은 입력에서 같은 명령을 내는지 동치 테스트로 묶는다.
+  그래야 Pure Pursuit 대 Stanley 비교가 같은 종방향 코드 위에서 이뤄진다.
+- **설정**: 조향 규칙별 dataclass(`StanleySteeringConfig(k, k_soft)` 등)만 새로 둔다. 목표 속도·최대 조향·속도 PID·접근 감속은
+  공통 설정 하나다(`run_episode`가 회복 동작에서 `tracker_config.target_speed`를 읽으므로 공통 설정에 둔다). `PurePursuitConfig`는 바꾸지 않는다.
 - **생성**: `controllers/registry.py`의 `TRACKER_FACTORIES`(`experiment.PLANNER_FACTORIES`와 같은 방식)와 `make_tracker()`.
   `run_episode`에서 `PurePursuitController(...)`를 만드는 두 곳을 `make_tracker(...)`로 바꾼다.
   `PurePursuitConfig`가 들어오면 지금과 같은 객체를 만든다.
@@ -93,11 +100,11 @@ flowchart LR
 
 | 단계 | 내용 | 수용 기준 |
 |---|---|---|
-| T-1 | 인터페이스·registry 분리, Stanley 추가, 실행 단위로 하나 선택(CLI·suite·GUI), manifest `tracker_kind` | 기본 동작 동일 테스트(계획 시간 열 제외) 통과. Stanley 단위 테스트(직선 수렴, 일정 곡률 원에서 오차 상한, 조향 한계, 같은 seed 결정성). 데모에서 `--tracker stanley` 실행이 끝까지 돌고 탐색기에 추종기가 표시됨. 기본 게인과 근거 기록 |
+| T-1 | 조향 규칙·공통 종방향 분리, Stanley 추가, 실행 단위로 하나 선택(CLI·suite·GUI), manifest `tracker_kind` | 기본 동작 동일 테스트(계획 시간 열·manifest 제외) 통과. `PathTracker(PurePursuitSteering)`와 기존 `PurePursuitController`의 명령 동치 테스트. Stanley 단위 테스트(정지 상태 `v = 0` 출발에서 유한한 조향, 직선 수렴, 일정 곡률 원에서 오차 상한, 조향 한계, 같은 seed 결정성). 데모에서 `--tracker stanley` 실행이 끝까지 돌고 탐색기에 추종기가 표시됨. 기본 게인과 근거 기록 |
 | T-2 | 실행 비교에서 추종기만 다른 A/B 허용 | 같은 planner·seed 짝의 지표 변화가 B − A로 보이고, 다른 조건이 섞이면 지금처럼 거부 |
 | T-3 | 한 실행 안 planner × 추종기 조합 | CSV `tracker` 열, 분석 그룹 키, 리더보드·행렬에서 조합별 도달, Paired Δ 기준을 "같은 추종기 안 planner" 또는 "같은 planner 안 추종기"로 선택. 기존 실행(열 없음)도 그대로 열림 |
 | T-4 | adaptive Pure Pursuit, rear-wheel feedback, LQR, 게인 설정 파일 | 추종기별 단위 테스트와 기본 게인 근거 |
-| T-5 | 사용자 추종기 파일(사용자 플래너 로더 재사용), 편집기·watch 연동 | 예외는 그 추종기 에피소드만 새 상태(예: `tracking_error`)로 기록하고 나머지 비교는 계속. 오류 위치 표시 |
+| T-5 | 사용자 조향 규칙 파일(`SteeringLaw` 구현, 사용자 플래너 로더 재사용, 종방향은 공통), 편집기·watch 연동 | 예외는 그 추종기 에피소드만 새 상태(예: `tracker_error`, 추종 오차 지표와 다른 이름)로 기록하고 나머지 비교는 계속. 오류 위치 표시 |
 | T-6 | MPC | 의존성 결정 뒤. 실행 시간과 exe 크기 측정 |
 
 각 단계는 지금까지와 같이 한 단계씩 구현 → 전체 테스트 → CI → 탐색기 화면 확인 순서로 끝낸다.
