@@ -6,6 +6,8 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-06
+
 추종기 선택: 같은 경로를 여러 추종기로 비교. Selectable path trackers.
 
 ### Added
@@ -83,7 +85,8 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 - Windows에서 탐색기·watch가 시작한 실행이 끝난 뒤 플래너가 띄운 자식 프로세스가 남을 수 있던 문제. venv의 `python.exe`(launcher)가
   job object 할당 전에 실제 인터프리터를 띄우는 경쟁이었고, 워커를 일시 정지 상태로 만든 뒤 할당하고 재개하도록 고쳤습니다.
 
-[Unreleased]: https://github.com/wobeen/raceplan/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/wobeen/raceplan/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/wobeen/raceplan/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/wobeen/raceplan/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/wobeen/raceplan/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/wobeen/raceplan/compare/v0.1.0...v0.2.0
