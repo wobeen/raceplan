@@ -3,9 +3,12 @@
 Python이 없는 Windows x64 PC에서 RacePlan 결과 탐색기와 watch를 쓰는 배포판이다. 압축 파일 하나를 풀어서 쓴다.
 Python에 설치한 RacePlan(`raceplan-*` 명령)과 결과·CSV 형식이 같다.
 
+> exe는 개발 PC와 CI(빌드한 exe로 `watch --once`와 탐색기 API를 실제로 실행)에서만 확인했다. Python이 없는 다른 PC에서는
+> 아직 확인하지 못했으므로, 실행되지 않거나 오류가 나면 README의 "A. Python으로 설치"를 쓴다.
+
 ## 설치
 
-1. `RacePlan-<버전>-windows-x64.zip`(약 28 MiB, 풀면 약 65 MiB)과 `.sha256` 파일을 받는다. PowerShell에서 해시를 확인한다.
+1. `RacePlan-<버전>-windows-x64.zip`(약 56 MiB, 풀면 약 136 MiB. MPC 추종기용 OSQP·SciPy 포함)과 `.sha256` 파일을 받는다. PowerShell에서 해시를 확인한다.
    `(Get-FileHash .\RacePlan-<버전>-windows-x64.zip -Algorithm SHA256).Hash`가 `.sha256` 파일의 값과 같아야 한다.
    해시는 받은 파일이 게시된 파일과 같은지만 확인한다. 누가 만들었는지는 증명하지 않으니 두 파일 모두 공식 배포처에서 받는다.
 2. zip을 마우스 오른쪽 버튼 → **모두 압축 풀기**로 푼다(zip 안에서 바로 실행하지 않는다). 쓰기 권한이 없는 폴더

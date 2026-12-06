@@ -70,30 +70,38 @@ ROS·Gazebo를 대신하지 않고, 그 앞에서 알고리즘을 빠르고 공�
 
 ## 2. 빠른 시작
 
-### A. Windows에서 바로 쓰기 (Python 필요 없음)
+### A. Python으로 설치 (권장, Windows·macOS·Linux, Python 3.11 이상)
+
+1. 소스를 받습니다. Git이 있으면 `git clone https://github.com/wobeen/raceplan.git`, 없으면
+   [최신 릴리스](https://github.com/wobeen/raceplan/releases/latest)의 **Source code (zip)**을 받아 풉니다.
+2. 받은 폴더(`raceplan` 또는 `raceplan-<버전>`)에서 설치하고 첫 비교를 돌린 뒤 탐색기를 엽니다.
+
+```powershell
+cd raceplan
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install ".[mpc]"
+.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
+.\.venv\Scripts\raceplan-gui.exe
+```
+
+- 마지막 명령이 탐색기를 엽니다(결과 폴더 `results/raw`). `Ctrl+C`로 끕니다. 예제 시나리오(`scenarios/`)를 쓰므로 받은 폴더 안에서 실행합니다.
+- macOS·Linux에서는 `.\.venv\Scripts\X.exe` 대신 `.venv/bin/X`를 씁니다.
+- `[mpc]`는 MPC 추종기용 선택 의존성(OSQP·SciPy)입니다. 빼고 `"."`만 설치하면 MPC만 이유와 함께 고를 수 없게 표시됩니다.
+  개발·테스트까지 하려면 `".[dev,mpc]"`, 잠긴 의존성으로는 `uv sync --locked --python 3.13 --extra dev --extra mpc --no-editable`.
+- 소스를 받지 않고 명령만 설치할 수도 있습니다: `pip install "raceplan[mpc] @ git+https://github.com/wobeen/raceplan@v0.4.0"`(Git 필요).
+  이때는 예제 시나리오가 없으니 자기 시나리오 파일을 쓰거나 `raceplan-generate`로 지도·시나리오를 만들어 씁니다(6.2).
+- PyPI(`pip install raceplan`)에는 아직 올리지 않았습니다(절차는 [docs/RELEASING.md](docs/RELEASING.md)).
+
+### B. Python 없이 바로 써 보기 (Windows exe)
 
 1. [최신 릴리스](https://github.com/wobeen/raceplan/releases/latest)에서 `RacePlan-<버전>-windows-x64.zip`과 `.sha256`을 받습니다.
 2. 해시를 확인하고 압축을 풉니다(마우스 오른쪽 버튼 → **모두 압축 풀기**).
 3. `RacePlan.exe`를 더블클릭합니다. 서명되지 않은 파일이라 SmartScreen이 막으면 "추가 정보 → 실행"을 누릅니다.
 4. 브라우저에 탐색기가 열리면 `+ 새 실행`으로 첫 비교를 돌립니다. 자세한 내용은 [Windows exe 안내](docs/WINDOWS_EXE.md)에 있습니다.
 
-### B. Python으로 설치 (Python 3.11 이상)
-
-```powershell
-git clone https://github.com/wobeen/raceplan.git
-cd raceplan
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[dev]"
-.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
-.\.venv\Scripts\raceplan-gui.exe
-```
-
-- 마지막 명령이 탐색기를 엽니다(결과 폴더 `results/raw`). `Ctrl+C`로 끕니다.
-- macOS·Linux에서는 `.\.venv\Scripts\X.exe` 대신 `.venv/bin/X`를 씁니다.
-- MPC 추종기까지 쓰려면 `".[dev,mpc]"`로 설치합니다(선택 의존성 OSQP·SciPy). 없으면 MPC만 이유와 함께 고를 수 없게 표시됩니다.
-- 잠긴 의존성으로 설치하려면 설치 명령 대신 `uv sync --locked --python 3.13 --extra dev --extra mpc --no-editable`을 씁니다.
-- PyPI 패키지는 준비만 되어 있고 아직 올리지 않았습니다. 올린 뒤에는 `python -m pip install raceplan`으로 명령과 GUI를
-  설치할 수 있습니다(예제 지도·시나리오는 저장소에 있음, 절차는 [docs/RELEASING.md](docs/RELEASING.md)).
+> exe는 개발 PC와 CI(매 push마다 빌드한 exe로 실제 비교 실행)에서만 확인했고, Python이 없는 다른 PC에서는 아직 확인하지
+> 못했습니다. **실행되지 않거나 오류가 나면 A(Python 설치)를 쓰세요.** 증상을 [이슈](https://github.com/wobeen/raceplan/issues)로
+> 알려 주시면 고칩니다.
 
 ## 3. 사용 방법 (화면 순서)
 
@@ -404,6 +412,7 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
 
 - **테스트와 CI**: GitHub Actions(`.github/workflows/ci.yml`)가 push·PR마다 Windows(Python 3.13)와 Ubuntu(3.11·3.13)에서 전체
   테스트, 패키지 검사를 돌리고 Windows용 `RacePlan.exe` zip을 빌드합니다(번들의 소스가 checkout과 바이트 단위로 같은지 검사).
+  빌드한 exe로 `watch --once`(Pure Pursuit·Stanley·MPC·예제 조향 규칙)와 탐색기 API·리포트 내보내기를 실제로 실행해 봅니다.
   테스트는 전체 git 이력이 있는 clone에서 돌려야 합니다.
 - **건드리지 않는 파일**: `results/analysis/` 아래 저장 결과, 날짜가 붙은 연구 runner(`results/*_development.py` 등)와 그 runner가
   해시로 참조하는 플러그인은 연구 재현을 위해 고치지 않습니다.

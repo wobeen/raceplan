@@ -78,7 +78,31 @@ RacePlan does not replace ROS or Gazebo; it screens algorithms quickly and fairl
 
 ## 2. Quick start
 
-### A. On Windows, no Python needed
+### A. With Python (recommended; Windows, macOS, Linux; Python 3.11 or newer)
+
+1. Get the sources: `git clone https://github.com/wobeen/raceplan.git`, or without Git download **Source code (zip)** from
+   the [latest release](https://github.com/wobeen/raceplan/releases/latest) and unzip it.
+2. In that folder (`raceplan` or `raceplan-<version>`), install, run a first comparison and open the explorer:
+
+```powershell
+cd raceplan
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install ".[mpc]"
+.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
+.\.venv\Scripts\raceplan-gui.exe
+```
+
+- The last command opens the explorer on `results/raw`; stop it with `Ctrl+C`. It uses the example scenarios
+  (`scenarios/`), so run it inside the downloaded folder.
+- On macOS and Linux use `.venv/bin/X` instead of `.\.venv\Scripts\X.exe`.
+- `[mpc]` is the optional dependency (OSQP, SciPy) of the MPC tracker. Installing just `"."` shows MPC alone as
+  unavailable with the reason. For development and tests use `".[dev,mpc]"`, or with locked dependencies
+  `uv sync --locked --python 3.13 --extra dev --extra mpc --no-editable`.
+- To install only the commands without the sources: `pip install "raceplan[mpc] @ git+https://github.com/wobeen/raceplan@v0.4.0"`
+  (needs Git). The example scenarios are then missing; use your own scenario files or make maps and scenarios with `raceplan-generate` (6.2).
+- The package is not on PyPI (`pip install raceplan`) yet; see [docs/RELEASING.md](docs/RELEASING.md) (Korean).
+
+### B. Try it without Python (Windows exe)
 
 1. Download `RacePlan-<version>-windows-x64.zip` and its `.sha256` from the [latest release](https://github.com/wobeen/raceplan/releases/latest).
 2. Check the hash and unzip it (right-click → **Extract All**).
@@ -86,24 +110,9 @@ RacePlan does not replace ROS or Gazebo; it screens algorithms quickly and fairl
 4. The explorer opens in your browser; `+ 새 실행` (new run) starts a first comparison. Details are in the
    [Windows exe guide](docs/WINDOWS_EXE.md) (Korean).
 
-### B. With Python (3.11 or newer)
-
-```powershell
-git clone https://github.com/wobeen/raceplan.git
-cd raceplan
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[dev]"
-.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
-.\.venv\Scripts\raceplan-gui.exe
-```
-
-- The last command opens the explorer on `results/raw`; stop it with `Ctrl+C`.
-- On macOS and Linux use `.venv/bin/X` instead of `.\.venv\Scripts\X.exe`.
-- To use the MPC tracker too, install `".[dev,mpc]"` (optional OSQP and SciPy). Without it, MPC alone is shown as
-  unavailable with the reason.
-- For locked dependencies use `uv sync --locked --python 3.13 --extra dev --extra mpc --no-editable` instead of the install command.
-- A PyPI package is prepared but not uploaded yet; once it is, `python -m pip install raceplan` installs the commands and
-  the GUI (example maps and scenarios stay in the repository; see [docs/RELEASING.md](docs/RELEASING.md), Korean).
+> The exe has been checked on the development PC and in CI (every push runs a real comparison with the built exe), not
+> yet on a PC without Python. **If it does not start or shows an error, use A (Python install).** Please report the
+> symptom as an [issue](https://github.com/wobeen/raceplan/issues) so it can be fixed.
 
 ## 3. How to use it (screens in order)
 
@@ -434,7 +443,8 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
 
 - **Tests and CI**: GitHub Actions (`.github/workflows/ci.yml`) runs the full test suite and a package check on every
   push and PR on Windows (Python 3.13) and Ubuntu (3.11, 3.13), then builds the Windows `RacePlan.exe` zip (checking
-  that the bundled sources are byte-identical to the checkout). Run tests from a clone with full git history.
+  that the bundled sources are byte-identical to the checkout) and runs it: `watch --once` (Pure Pursuit, Stanley, MPC,
+  the example steering law) plus the explorer API and report export. Run tests from a clone with full git history.
 - **Files not to edit**: saved results under `results/analysis/`, dated research runners (`results/*_development.py`, …)
   and the plugins they reference by hash stay unchanged for research reproduction.
 - **Editor bundle**: the built CodeMirror bundle is committed; rebuild with `cd packaging/editor; npm ci; node build.mjs`.
