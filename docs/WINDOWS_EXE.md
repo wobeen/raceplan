@@ -21,7 +21,8 @@ Python에 설치한 RacePlan(`raceplan-*` 명령)과 결과·CSV 형식이 같�
 | `_internal/` | Python 런타임·NumPy·Pillow·PyYAML·RacePlan 소스(건드리지 않는다) |
 | `scenarios/`, `maps/` | 예제 시나리오(demo, validation_open)와 지도 |
 | `examples/my_planner.py` | 사용자 플래너 예제(복사해서 고친다) |
-| `licenses/` | RacePlan(MIT)·Python·NumPy·Pillow·PyYAML·PyInstaller·CodeMirror(편집기 패널) 라이선스 고지 |
+| `examples/my_steering.py` | 사용자 조향 규칙(추종기) 예제 |
+| `licenses/` | RacePlan(MIT)·Python·NumPy·Pillow·PyYAML·PyInstaller·CodeMirror(편집기 패널)·OSQP·SciPy·Jinja2·MarkupSafe(MPC 추종기) 라이선스 고지 |
 | `BUILD-INFO.txt` | 빌드한 커밋과 도구 버전 |
 
 ## 실행
