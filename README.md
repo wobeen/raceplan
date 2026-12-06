@@ -516,8 +516,7 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
 - Nav2 inflation layer 문서(팽창 반경 관행), https://docs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/costmap_2d/costmap_plugins/inflation ,
   navigation2 issue #4314, https://github.com/ros-navigation/navigation2/issues/4314
 
-**개발 도구**: 개발에 Anthropic의 AI 코딩 보조 도구 Claude(Claude Code)를 사용했습니다. 함께 작성한 커밋에는
-`Co-Authored-By: Claude`가 표시되어 있습니다.
+**개발 도구**: 개발에 Anthropic의 AI 코딩 보조 도구 Claude(Claude Code)를 사용했습니다.
 
 </details>
 

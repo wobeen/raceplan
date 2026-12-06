@@ -555,8 +555,7 @@ Used for comparison and analysis methods and the prior-work review in [docs/LITE
 - Nav2 inflation layer documentation (inflation radius practice), https://docs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/costmap_2d/costmap_plugins/inflation ,
   navigation2 issue #4314, https://github.com/ros-navigation/navigation2/issues/4314
 
-**Development tools**: Anthropic's AI coding assistant Claude (Claude Code) was used in development; commits written
-with it carry `Co-Authored-By: Claude`.
+**Development tools**: Anthropic's AI coding assistant Claude (Claude Code) was used in development.
 
 </details>
 
