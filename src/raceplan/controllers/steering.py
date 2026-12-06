@@ -263,9 +263,9 @@ class PurePursuitParams:
 class AdaptivePurePursuitParams:
     """Lookahead = clamp(min_lookahead + lookahead_gain * speed, min_lookahead, max_lookahead)."""
 
-    min_lookahead: float = 0.5
-    lookahead_gain: float = 0.6
-    max_lookahead: float = 1.5
+    min_lookahead: float = 0.4
+    lookahead_gain: float = 0.3
+    max_lookahead: float = 1.0
 
     def __post_init__(self) -> None:
         values = (self.min_lookahead, self.lookahead_gain, self.max_lookahead)
@@ -310,8 +310,8 @@ class PurePursuitSteering(SteeringLaw):
 class StanleyParams:
     """delta = heading error + atan(gain * e / (softening_speed + v)) at the front axle."""
 
-    gain: float = 1.0
-    softening_speed: float = 0.5
+    gain: float = 2.0
+    softening_speed: float = 0.2
 
     def __post_init__(self) -> None:
         if not (isfinite(self.gain) and isfinite(self.softening_speed)):
@@ -342,8 +342,8 @@ class StanleySteering(SteeringLaw):
 class RearWheelFeedbackParams:
     """Curvature command kappa*cos(th)/(1-kappa*e) - heading_gain*th - lateral_gain*sinc(th)*e."""
 
-    heading_gain: float = 2.0
-    lateral_gain: float = 4.0
+    heading_gain: float = 4.0
+    lateral_gain: float = 8.0
 
     def __post_init__(self) -> None:
         if not (isfinite(self.heading_gain) and isfinite(self.lateral_gain)):
@@ -376,8 +376,8 @@ class RearWheelFeedbackSteering(SteeringLaw):
 class LQRParams:
     """Discrete LQR on the kinematic error model [lateral, heading] with curvature feedforward."""
 
-    lateral_weight: float = 4.0
-    heading_weight: float = 1.0
+    lateral_weight: float = 16.0
+    heading_weight: float = 0.5
     steering_weight: float = 1.0
     min_speed: float = 0.2
 
@@ -446,12 +446,12 @@ class MPCParams:
 
     horizon_steps: int = 12
     step_s: float = 0.1
-    lateral_weight: float = 4.0
-    heading_weight: float = 1.0
+    lateral_weight: float = 8.0
+    heading_weight: float = 2.0
     speed_weight: float = 1.0
     steering_weight: float = 0.5
     acceleration_weight: float = 0.1
-    steering_rate_weight: float = 2.0
+    steering_rate_weight: float = 0.5
     min_speed: float = 0.2
 
     def __post_init__(self) -> None:
@@ -556,12 +556,15 @@ class MPCTracker(PathTracker):
             self._solver = osqp.OSQP()
             self._solver.setup(P=sparse.csc_matrix(np.triu(np.ones((size, size)))), q=gradient,
                                A=sparse.identity(size, format="csc"), l=lower, u=upper,
-                               verbose=False, eps_abs=1e-7, eps_rel=1e-7, polishing=True, max_iter=20000,
+                               verbose=False, eps_abs=1e-7, eps_rel=1e-7, polishing=False, max_iter=20000,
                                warm_starting=True)
         self._solver.update(Px=values, q=gradient, l=lower, u=upper)
         result = self._solver.solve(raise_error=False)
         solution = result.x
-        if solution is None or not np.all(np.isfinite(solution)):
+        solved = result.info.status_val in (osqp.SolverStatus.OSQP_SOLVED, osqp.SolverStatus.OSQP_SOLVED_INACCURATE)
+        self.last_solver_status = result.info.status
+        if not solved or solution is None or not np.all(np.isfinite(solution)):
+            # No trustworthy plan: hold the curvature feed-forward and brake as hard as the speed PID may.
             steering_offset, acceleration = 0.0, self.config.speed_pid.output_min
         else:
             steering_offset, acceleration = float(solution[0]), float(solution[1])

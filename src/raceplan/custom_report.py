@@ -14,6 +14,7 @@ import unicodedata
 from PIL import Image, ImageDraw, ImageFont
 
 from raceplan.common import Pose2D, load_occupancy_map
+from raceplan.trackers_meta import JOINT_CONTROL_MARK_EN, display_tracker_labels, manifest_trackers, row_tracker, unit_label
 
 
 def _read(path: Path) -> list[dict[str, str]]:
@@ -82,10 +83,14 @@ def render_report(summary: Path, output: Path, seed: int | None = None) -> Path:
     start = Pose2D(**manifest['scenario']['start'])
     goal = Pose2D(**manifest['scenario']['goal'])
     rows = _read(summary)
-    expected = {(name, str(s)) for name in manifest['planners'] for s in manifest['simulation_seeds']}
-    pairs = [(row['planner'], row['simulation_seed']) for row in rows]
-    if not rows or len(set(pairs)) != len(pairs) or set(pairs) != expected:
-        raise ValueError('summary planner/seed coverage does not match manifest')
+    trackers = manifest_trackers(manifest)
+    labels = display_tracker_labels(manifest, JOINT_CONTROL_MARK_EN)
+    multi = len(trackers) > 1
+    expected = {(name, tracker, str(s)) for name in manifest['planners'] for tracker in trackers
+                for s in manifest['simulation_seeds']}
+    keys = [(row['planner'], row_tracker(row), row['simulation_seed']) for row in rows]
+    if not rows or len(set(keys)) != len(keys) or set(keys) != expected:
+        raise ValueError('summary planner/tracker/seed coverage does not match manifest')
     if len({row['episode_id'] for row in rows}) != len(rows):
         raise ValueError('duplicate episode IDs')
     seed = manifest['simulation_seeds'][0] if seed is None else seed
@@ -96,12 +101,14 @@ def render_report(summary: Path, output: Path, seed: int | None = None) -> Path:
         paths[waypoint['plan_id']].append(waypoint)
     for sample in _read(artifact('trajectory')):
         traces[sample['episode_id']].append(sample)
-    selected = {row['planner']: row for row in rows if row['simulation_seed'] == str(seed)}
+    selected = {(row['planner'], row_tracker(row)): row for row in rows if row['simulation_seed'] == str(seed)}
     for row in rows:
         if row['planning_status'] == 'success' and not paths[row['plan_id']]:
             raise ValueError('successful plan has no saved waypoints')
-        if row['planning_status'] == 'success' and not traces[row['episode_id']]:
+        driven = row['planning_status'] == 'success' and row['simulation_status'] != 'tracker_error'
+        if driven and not traces[row['episode_id']]:
             raise ValueError('driven episode has no saved trajectory')
+    any_tracker_error = any(row['simulation_status'] == 'tracker_error' for row in rows)
     for points, index in ((paths, 'waypoint'), (traces, 'step')):
         for values in points.values():
             values.sort(key=lambda value: int(value[index]))
@@ -114,13 +121,15 @@ def render_report(summary: Path, output: Path, seed: int | None = None) -> Path:
     font, small, title = _font(18), _font(16), _font(26)
     heading = _fit_line(draw, f'RacePlan | {manifest["scenario"]["name"]} | seed {seed}', title, 1150)
     draw.text((24, 17), heading, fill='#14253d', font=title)
-    draw.text((24, 56), f'All-seed counts: {len(manifest["simulation_seeds"])} paired seeds per planner; one plan reused.',
+    per_unit = 'per planner and tracker' if multi else 'per planner'
+    draw.text((24, 56), f'All-seed counts: {len(manifest["simulation_seeds"])} paired seeds {per_unit}; one plan reused.',
               fill='#526279', font=small)
     draw.text((24, 81), 'Development run | physical map shown | planning and driving use recorded inflation.',
               fill='#526279', font=small)
     cell = min(340 / grid.width, 300 / grid.height)
-    for i, planner in enumerate(manifest['planners']):
-        row = selected[planner]
+    units = [(planner, tracker) for planner in manifest['planners'] for tracker in trackers]
+    for i, (planner, tracker) in enumerate(units):
+        row = selected[(planner, tracker)]
         left, top = 25, 125 + i * panel_h
         draw.rectangle((left, top, left + grid.width * cell, top + grid.height * cell),
                        fill='white', outline='#95a2b2')
@@ -147,26 +156,30 @@ def render_report(summary: Path, output: Path, seed: int | None = None) -> Path:
             x, y = x - left, y - top
             map_draw.ellipse((x - 4, y - 4, x + 4, y + 4), fill=color)
         canvas.paste(map_image, (left, top), map_image)
-        group = [r for r in rows if r['planner'] == planner]
+        group = [r for r in rows if r['planner'] == planner and row_tracker(r) == tracker]
         reached = sum(r['reached'] == 'True' and r['collision'] == 'False' for r in group)
         collisions = sum(r['collision'] == 'True' for r in group)
         timeouts = sum(r['simulation_status'] == 'timeout' for r in group)
         failures = sum(r['planning_status'] != 'success' for r in group)
         errors = sum(r['planning_status'] == 'planning_error' for r in group)
+        tracker_errors = (f' | tracker errors {sum(r["simulation_status"] == "tracker_error" for r in group)}'
+                          if any_tracker_error else '')
         runner_time = row.get('runner_planning_time_ms', '')
         runner_label = _number(runner_time) + ' ms' if runner_time else 'n/a'
         waypoints = paths[row['plan_id']]
         length = sum(hypot(float(b['x_m']) - float(a['x_m']), float(b['y_m']) - float(a['y_m']))
                      for a, b in zip(waypoints, waypoints[1:])) if waypoints else None
         lines = [
-            planner,
-            f'All seeds: reached {reached}/{len(group)} | collision {collisions} | timeout {timeouts} | plan fail {failures} / errors {errors}',
+            unit_label(planner, tracker, labels, multi),
+            f'All seeds: reached {reached}/{len(group)} | collision {collisions} | timeout {timeouts} | plan fail {failures} / errors {errors}{tracker_errors}',
             f'Seed {seed}: plan {row["planning_status"]} | drive {row["simulation_status"]}',
             f'Planner cost: {_number(row["path_cost_m"])} | XY path length: {length:.3f} m' if length is not None else 'No planned path',
             f'Planning: reported {_number(row["planning_time_ms"])} ms | runner wall {runner_label} | expanded: {row["expanded_nodes"]}',
             f'Elapsed: {_number(row["completion_time_s"])} s | goal distance: {_number(row["goal_distance_m"])} m',
             (f'Error: {row.get("planning_error_type", "")} | {row.get("planning_error_message", "")}'
              if row['planning_status'] == 'planning_error'
+             else f'Tracker error: {row.get("tracker_error_type", "")} | {row.get("tracker_error_message", "")}'
+             if row['simulation_status'] == 'tracker_error'
              else f'Tracking RMSE: {_number(row["tracking_rmse_m"])} m'),
             'Grey: plan | teal: driven | green/red dots: start/goal',
             'Planner cost units depend on the algorithm; elapsed includes failed driving.',

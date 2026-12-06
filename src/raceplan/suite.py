@@ -19,8 +19,10 @@ import yaml
 
 from raceplan import experiment, workflow
 from raceplan.common import load_occupancy_map, load_scenario
+from raceplan.controllers import DEFAULT_TRACKER, TRACKERS
 from raceplan.planners.execution import _diagnostic, ERROR_MESSAGE_LIMIT, ERROR_TYPE_LIMIT
 from raceplan.simulator import NoiseConfig
+from raceplan.trackers_meta import manifest_trackers, with_tracker
 
 
 class StrictLoader(yaml.SafeLoader):
@@ -82,24 +84,45 @@ def load_config(path):
     path = path.resolve()
     data = yaml.load(path.read_text(encoding='utf-8'), Loader=StrictLoader)
     allowed = {'version', 'cases', 'planners', 'custom_planners', 'simulation_seeds', 'noise',
-               'inflation_radius_m', 'baseline', 'report_seed', 'spacing_m'}
+               'inflation_radius_m', 'baseline', 'report_seed', 'spacing_m',
+               'trackers', 'custom_trackers', 'tracker_config', 'baseline_tracker'}
     _mapping(data, allowed, {'version', 'cases'})
     if type(data['version']) is not int or data['version'] != 1:
         raise ValueError('version must be integer 1')
     planners = _strings(data.get('planners', list(experiment.PLANNER_FACTORIES)), 'planners')
     if not set(planners) <= set(experiment.PLANNER_FACTORIES):
         raise ValueError('unknown builtin planner')
-    custom = []
     custom_inputs = {}
-    for spec in _strings(data.get('custom_planners', []), 'custom_planners', nonempty=False):
-        filename, separator, classname = spec.rpartition(':')
-        source = (path.parent / filename).resolve()
-        if not separator or not filename or not classname.isidentifier() or not source.is_file() or source.suffix.lower() != '.py':
-            raise ValueError(f'invalid custom planner file/class: {spec}')
-        custom.append(f'{source}:{classname}')
-        custom_inputs[str(source)] = _hash(source)
-    if len(set(custom)) != len(custom):
-        raise ValueError('resolved custom planner specifications must be unique')
+
+    def user_classes(key, label):
+        resolved = []
+        for spec in _strings(data.get(key, []), key, nonempty=False):
+            filename, separator, classname = spec.rpartition(':')
+            source = (path.parent / filename).resolve()
+            if not separator or not filename or not classname.isidentifier() or not source.is_file() or source.suffix.lower() != '.py':
+                raise ValueError(f'invalid custom {label} file/class: {spec}')
+            resolved.append(f'{source}:{classname}')
+            custom_inputs[str(source)] = _hash(source)
+        if len(set(resolved)) != len(resolved):
+            raise ValueError(f'resolved custom {label} specifications must be unique')
+        return resolved
+
+    custom = user_classes('custom_planners', 'planner')
+    trackers = _strings(data.get('trackers', [DEFAULT_TRACKER]), 'trackers')
+    if any(kind not in TRACKERS or TRACKERS[kind].source is not None for kind in trackers):
+        raise ValueError('unknown builtin tracker')
+    custom_trackers = user_classes('custom_trackers', 'tracker')
+    tracker_config = None
+    if 'tracker_config' in data:
+        if not isinstance(data['tracker_config'], str) or not data['tracker_config'].strip():
+            raise ValueError('tracker_config must be a non-empty path string')
+        source = (path.parent / data['tracker_config']).resolve()
+        overrides, digest = experiment.load_tracker_overrides(source)
+        custom_inputs[str(source)] = digest
+        tracker_config = str(source)
+    else:
+        overrides = {}
+    experiment.build_tracker_configs(trackers, overrides)
     seeds = data.get('simulation_seeds')
     if 'simulation_seeds' in data:
         if not isinstance(seeds, list) or not seeds:
@@ -112,11 +135,18 @@ def load_config(path):
         raise ValueError('baseline must be a non-empty trimmed string')
     if baseline not in planners and not custom:
         raise ValueError('baseline must be a selected planner')
+    baseline_tracker = data.get('baseline_tracker', trackers[0])
+    if not isinstance(baseline_tracker, str) or not baseline_tracker.strip() or baseline_tracker != baseline_tracker.strip():
+        raise ValueError('baseline_tracker must be a non-empty trimmed string')
+    if baseline_tracker not in trackers and not custom_trackers:
+        raise ValueError('baseline_tracker must be a selected tracker')
     report_seed = _seed(data['report_seed'], 'report_seed') if 'report_seed' in data else None
     noise_names = {field.name for field in fields(NoiseConfig)}
     noise = _mapping(data.get('noise', {}), noise_names)
     noise = {name: _number(noise.get(name, 0.0), f'noise.{name}') for name in sorted(noise_names)}
     settings = {'planners': planners, 'custom_planners': custom, 'baseline': baseline,
+                'trackers': trackers, 'custom_trackers': custom_trackers, 'tracker_config': tracker_config,
+                'baseline_tracker': baseline_tracker,
                 'noise': noise, 'inflation_radius_m': _number(data.get('inflation_radius_m', 0.0), 'inflation_radius_m'),
                 'spacing_m': _number(data.get('spacing_m', .1), 'spacing_m', positive=True)}
     if not isinstance(data['cases'], list) or not data['cases']:
@@ -141,7 +171,8 @@ def load_config(path):
         inputs = {str(source): _hash(source) for source in (path, scenario_path, metadata.yaml_path, metadata.image_path)}
         cases.append({'id': identity, 'scenario': str(scenario_path), 'scenario_name': scenario.name,
                       'simulation_seeds': selected_seeds, 'report_seed': selected_seeds[0] if report_seed is None else report_seed,
-                      'expected_episode_count': (len(planners) + len(custom)) * len(selected_seeds),
+                      'expected_episode_count': (len(planners) + len(custom)) * (len(trackers) + len(custom_trackers))
+                                                * len(selected_seeds),
                       'input_sha256': inputs | custom_inputs})
     return {'version': 1, 'config_file': str(path), 'settings': settings, 'cases': cases}
 
@@ -150,9 +181,14 @@ def _command(case, settings, output):
     command = [case['scenario'], '--output-dir', str(output), '--planners', *settings['planners'],
                '--simulation-seeds', *map(str, case['simulation_seeds']), '--baseline=' + settings['baseline'],
                '--report-seed', str(case['report_seed']), '--spacing', str(settings['spacing_m']),
-               '--inflation-radius', str(settings['inflation_radius_m'])]
+               '--inflation-radius', str(settings['inflation_radius_m']), '--trackers', *settings['trackers'],
+               '--baseline-tracker=' + settings['baseline_tracker']]
+    if settings['tracker_config'] is not None:
+        command += ['--tracker-config', settings['tracker_config']]
     for spec in settings['custom_planners']:
         command.append('--custom-planner=' + spec)
+    for spec in settings['custom_trackers']:
+        command.append('--custom-tracker=' + spec)
     for name, value in settings['noise'].items():
         command += ['--' + name.replace('_', '-'), str(value)]
     return command
@@ -173,9 +209,12 @@ def _write(path, rows, columns):
 
 def _collect(case, folder):
     manifest = json.loads((folder / 'comparison_manifest.json').read_text(encoding='utf-8'))
-    episodes = _read(folder / 'analysis/episodes.csv')
-    expected = {(name, str(seed)) for name in manifest['planners'] for seed in case['simulation_seeds']}
-    observed = [(row['planner'], row['simulation_seed']) for row in episodes]
+    episodes = [with_tracker(row) for row in _read(folder / 'analysis/episodes.csv')]
+    trackers = manifest_trackers(manifest)
+    multi = len(trackers) > 1
+    expected = {(name, tracker, str(seed)) for name in manifest['planners'] for tracker in trackers
+                for seed in case['simulation_seeds']}
+    observed = [(row['planner'], row['tracker'], row['simulation_seed']) for row in episodes]
     if (manifest['status'] != 'complete' or len(episodes) != case['expected_episode_count']
             or len(set(observed)) != len(observed) or set(observed) != expected):
         raise ValueError('completed case episode coverage does not match its configuration')
@@ -183,7 +222,8 @@ def _collect(case, folder):
     plans, seen = [], set()
     for row in episodes:
         row.update(dimensions)
-        row['episode_key'] = f'{case["id"]}:{row["planner"]}:{row["simulation_seed"]}'
+        unit = f'{row["planner"]}:{row["tracker"]}' if multi else row['planner']
+        row['episode_key'] = f'{case["id"]}:{unit}:{row["simulation_seed"]}'
         row['plan_key'] = f'{case["id"]}:{row["plan_id"]}'
         if row['plan_key'] not in seen:
             seen.add(row['plan_key'])
@@ -193,36 +233,42 @@ def _collect(case, folder):
                 'planning_error_truncated', 'planning_error_location', 'path_length_m', 'total_absolute_turn_rad')})
     pair_path = folder / 'analysis/paired.csv'
     pairs = _read(pair_path) if pair_path.exists() else []
-    if len(pairs) != (len(manifest['planners']) - 1) * len(case['simulation_seeds']):
+    planners, seeds = len(manifest['planners']), len(case['simulation_seeds'])
+    expected_pairs = (planners - 1) * len(trackers) * seeds + (planners * (len(trackers) - 1) * seeds if multi else 0)
+    if len(pairs) != expected_pairs:
         raise ValueError('completed case paired coverage does not match its configuration')
     for row in pairs:
         row.update(dimensions)
-        row['pair_key'] = f'{case["id"]}:{row["planner"]}:{row["simulation_seed"]}'
+        unit = f'{row["pairing"]}:{row["planner"]}:{row["tracker"]}' if multi else row['planner']
+        row['pair_key'] = f'{case["id"]}:{unit}:{row["simulation_seed"]}'
     return episodes, plans, pairs
 
 
 def _summaries(episodes, plans, by_case):
     groups, timings = defaultdict(list), defaultdict(list)
-    key = lambda row: (row['case_id'], row['planner']) if by_case else (row['planner'],)
+    # Plans are shared by every tracker of a planner: timings are keyed without the tracker.
+    plan_key = lambda row: (row['case_id'], row['planner']) if by_case else (row['planner'],)
     for row in episodes:
-        groups[key(row)].append(row)
+        groups[(*plan_key(row), row['tracker'])].append(row)
     for row in plans:
-        timings[key(row)].append(row)
+        timings[plan_key(row)].append(row)
     summaries = []
     for group, rows in groups.items():
         reached = [row for row in rows if row['failure_class'] == 'reached']
-        summary = {'case_id': group[0] if by_case else 'ALL', 'planner': group[-1],
+        plan_timings = timings[group[:-1]]
+        summary = {'case_id': group[0] if by_case else 'ALL', 'planner': group[-2], 'tracker': group[-1],
                    'episodes_recorded': len(rows), 'reached': len(reached),
                    'reach_rate_observed': len(reached) / len(rows),
                    'collisions': sum(row['collision'] == 'True' for row in rows),
                    'timeouts': sum(row['simulation_status'] == 'timeout' for row in rows),
                    'planning_failures': sum(row['planning_status'] != 'success' for row in rows),
                    'planning_errors': sum(row['planning_status'] == 'planning_error' for row in rows),
-                   'planning_calls': len(timings[group])}
+                   'tracker_errors': sum(row['simulation_status'] == 'tracker_error' for row in rows),
+                   'planning_calls': len(plan_timings)}
         for metric in ('tracking_rmse_m', 'completion_time_s', 'steering_saturation_fraction'):
             summary['success_median_' + metric] = float(np.median([float(row[metric]) for row in reached])) if reached else None
         for metric in ('planning_time_ms', 'runner_planning_time_ms'):
-            values = [float(row[metric]) for row in timings[group] if row[metric] != '']
+            values = [float(row[metric]) for row in plan_timings if row[metric] != '']
             summary[metric + '_samples'] = len(values)
             summary[metric + '_median'] = float(np.median(values)) if values else None
             summary[metric + '_p95'] = float(np.quantile(values, .95)) if values else None
@@ -320,14 +366,15 @@ def main(argv=None):
     state.update(phase='aggregation', coverage=_coverage(state))
     workflow._save_state(state_path, state)
     try:
-        _write(output / 'episodes.csv', episodes, ['case_id', 'scenario', 'scenario_file', 'planner', 'simulation_seed', 'episode_key', 'plan_key'])
+        _write(output / 'episodes.csv', episodes, ['case_id', 'scenario', 'scenario_file', 'planner', 'tracker', 'simulation_seed', 'episode_key', 'plan_key'])
         _write(output / 'planning.csv', plans, ['case_id', 'scenario', 'scenario_file', 'planner', 'plan_key'])
-        _write(output / 'paired.csv', pairs, ['case_id', 'scenario', 'scenario_file', 'planner', 'baseline', 'simulation_seed', 'pair_key'])
+        _write(output / 'paired.csv', pairs, ['case_id', 'scenario', 'scenario_file', 'planner', 'tracker', 'baseline',
+                                              'baseline_tracker', 'pairing', 'simulation_seed', 'pair_key'])
         coverage_complete = state['coverage']['missing_episode_count'] == 0
         summary = [row | {'coverage_complete': coverage_complete, **state['coverage']}
                    for row in _summaries(episodes, plans, False)]
-        _write(output / 'summary.csv', summary, ['planner', 'episodes_recorded', 'coverage_complete'])
-        _write(output / 'case_summary.csv', _summaries(episodes, plans, True), ['case_id', 'planner', 'episodes_recorded'])
+        _write(output / 'summary.csv', summary, ['planner', 'tracker', 'episodes_recorded', 'coverage_complete'])
+        _write(output / 'case_summary.csv', _summaries(episodes, plans, True), ['case_id', 'planner', 'tracker', 'episodes_recorded'])
         coverage_rows = [{key: value for key, value in record.items() if key != 'error'} | {
             'missing_episode_count': record['expected_episode_count'] - record['included_episode_count'],
             'error_type': record.get('error', {}).get('type', ''),

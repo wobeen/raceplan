@@ -1,6 +1,6 @@
 """Build the Windows RacePlan.exe folder and its zip (run from the repository root on Windows x64):
 
-    uv run --locked --extra exe python packaging/windows/build.py
+    uv run --locked --extra exe --extra mpc python packaging/windows/build.py
 
 Steps: PyInstaller (packaging/windows/RacePlan.spec) into dist/RacePlan, then the demo scenarios, maps, example
 planner, Windows guide and third-party licenses next to RacePlan.exe, then a check that every RacePlan source file in
@@ -24,8 +24,10 @@ ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / 'dist'
 APP = DIST / 'RacePlan'
 SHIPPED = ['scenarios/demo.yaml', 'scenarios/validation_open.yaml', 'maps/demo.yaml', 'maps/demo.pgm',
-           'maps/validation_open.yaml', 'maps/validation_open.pgm', 'maps/README.md', 'examples/my_planner.py']
-THIRD_PARTY = ['numpy', 'pillow', 'pyyaml', 'pyinstaller']
+           'maps/validation_open.yaml', 'maps/validation_open.pgm', 'maps/README.md', 'examples/my_planner.py',
+           'examples/my_steering.py']
+# Every distribution the bundle imports at run time; osqp, scipy, jinja2 and markupsafe come with the MPC tracker.
+THIRD_PARTY = ['numpy', 'pillow', 'pyyaml', 'pyinstaller', 'osqp', 'scipy', 'jinja2', 'markupsafe']
 
 
 def _sha256(path):
@@ -69,9 +71,14 @@ def copy_licenses(app):
         distribution = importlib.metadata.distribution(name)
         files = [file for file in distribution.files or [] if len(file.parts) > 2 and file.parts[1] == 'licenses']
         if not files:
+            # Older metadata layouts keep LICENSE*/COPYING* directly in the .dist-info folder.
+            files = [file for file in distribution.files or [] if len(file.parts) == 2
+                     and file.parts[0].endswith('.dist-info') and file.name.upper().startswith(('LICENSE', 'COPYING'))]
+        if not files:
             raise SystemExit(f'no license files found for {name}')
         for file in files:
-            target = folder / distribution.metadata['Name'] / Path(*file.parts[2:])
+            relative = Path(*file.parts[2:]) if file.parts[1] == 'licenses' else Path(file.name)
+            target = folder / distribution.metadata['Name'] / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(file.locate(), target)
     editor = ROOT / 'src/raceplan/gui/static/vendor/codemirror.LICENSES.txt'  # The editor panel's bundled JavaScript.

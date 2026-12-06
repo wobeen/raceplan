@@ -20,7 +20,7 @@ Dijkstra, A*, Hybrid A*와 직접 만든 플래너를 한 번에 돌리고, 계�
 - [2. 빠른 시작](#2-빠른-시작)
 - [3. 사용 방법 (화면 순서)](#3-사용-방법-화면-순서)
 - [4. 핵심 개념과 용어](#4-핵심-개념과-용어)
-- [5. 내 플래너 만들기](#5-내-플래너-만들기)
+- [5. 내 플래너와 추종기](#5-내-플래너와-추종기)
 - [6. 명령줄로 쓰기](#6-명령줄로-쓰기)
 - [7. 결과를 읽을 때 주의할 점](#7-결과를-읽을-때-주의할-점)
 - [8. 프로젝트 구조](#8-프로젝트-구조)
@@ -39,12 +39,13 @@ Dijkstra, A*, Hybrid A*와 직접 만든 플래너를 한 번에 돌리고, 계�
 ### 접근
 
 RacePlan은 **planner만 바꾸고 나머지는 모두 고정**합니다. 같은 지도, 같은 차량(운동학 자전거 모델, 직사각형 차체 충돌),
-같은 추종기(Pure Pursuit 조향 + PID 속도), 같은 잡음 seed로 폐루프 주행을 시키고, 모든 결과를 파일로 남깁니다.
+같은 추종기(기본 Pure Pursuit 조향 + PID 속도), 같은 잡음 seed로 폐루프 주행을 시키고, 모든 결과를 파일로 남깁니다.
+거꾸로 같은 경로를 추종기만 바꿔 주행해 비교할 수도 있습니다([5.2](#52-추종기-고르기와-내-조향-규칙)).
 
 ```mermaid
 flowchart LR
     S["① 시나리오<br/>지도·출발·목표"] --> P["② 계획<br/>planner.plan()"]
-    P --> D["③ 주행<br/>Pure Pursuit·PID<br/>자전거 모델·잡음"]
+    P --> D["③ 주행<br/>추종기(기본 Pure Pursuit)·PID<br/>자전거 모델·잡음"]
     D --> R["④ 판정·저장<br/>도달·충돌·시간 초과<br/>CSV·manifest"]
     R --> E["⑤ 비교<br/>탐색기·분석·리포트"]
 ```
@@ -52,6 +53,7 @@ flowchart LR
 ### 주요 기능
 
 - **같은 조건 비교**: 기본 3종과 사용자 플래너를 같은 지도·seed로 돌리고, 도달·충돌·추종 오차·여유·계획 시간을 기록합니다.
+- **추종기 비교**: Pure Pursuit, Stanley, 적응 Pure Pursuit, 후륜 피드백, LQR, MPC와 내 조향 규칙을 같은 경로·seed로 비교합니다.
 - **저장 결과 탐색기**: 리더보드, 에피소드 표, 지도 위 동시 재생, 시계열, 짝비교(Paired Δ·산점도), 실행 간 비교, HTML 리포트 내보내기.
 - **플래너 개발 루프**: 탐색기 안 편집기, 저장할 때마다 다시 돌리는 watch, 오류가 난 코드 행으로 바로 이동.
 - **실험 넓히기**: 여러 시나리오 일괄 실행(suite), seed로 만드는 지도, 기능용 고정 벤치마크 세트, 차량 기준 지도 난이도 표시.
@@ -63,8 +65,8 @@ ROS·Gazebo를 대신하지 않고, 그 앞에서 알고리즘을 빠르고 공�
 
 - **효용**: 계획 지표로는 안 보이는 차이를 실제 주행으로 드러냅니다([연구 결과](docs/LITERATURE_GAP.md)).
   같은 seed면 같은 궤적·판정이 나오고, 실제 시간보다 빨리 돕니다.
-- **한계**: 운동학 모델만 있고 센서·동역학이 없어 실차로 그대로 옮겨진다는 근거는 없습니다. 추종기는 Pure Pursuit + PID
-  하나뿐입니다([추종기 선택 계획](docs/TRACKER_PLAN.md)).
+- **한계**: 운동학 모델만 있고 센서·동역학이 없어 실차로 그대로 옮겨진다는 근거는 없습니다. 추종기 기본 게인은 개발용
+  지도에서 한 번 정한 값이라, 추종기 순위는 게인에 따라 바뀔 수 있습니다([추종기 안내](docs/TRACKERS.md)).
 
 ## 2. 빠른 시작
 
@@ -81,14 +83,15 @@ ROS·Gazebo를 대신하지 않고, 그 앞에서 알고리즘을 빠르고 공�
 git clone https://github.com/wobeen/raceplan.git
 cd raceplan
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[dev]"
+.\.venv\Scripts\python.exe -m pip install ".[dev,mpc]"
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
 .\.venv\Scripts\raceplan-gui.exe
 ```
 
 - 마지막 명령이 탐색기를 엽니다(결과 폴더 `results/raw`). `Ctrl+C`로 끕니다.
 - macOS·Linux에서는 `.\.venv\Scripts\X.exe` 대신 `.venv/bin/X`를 씁니다.
-- 잠긴 의존성으로 설치하려면 설치 명령 대신 `uv sync --locked --python 3.13 --extra dev --no-editable`을 씁니다.
+- `mpc`는 MPC 추종기용 선택 의존성(OSQP)입니다. 필요 없으면 `".[dev]"`만 설치해도 되고, 그때 MPC는 이유와 함께 고를 수 없게 표시됩니다.
+- 잠긴 의존성으로 설치하려면 설치 명령 대신 `uv sync --locked --python 3.13 --extra dev --extra mpc --no-editable`을 씁니다.
 - PyPI 패키지는 준비만 되어 있고 아직 올리지 않았습니다. 올린 뒤에는 `python -m pip install raceplan`으로 명령과 GUI를
   설치할 수 있습니다(예제 지도·시나리오는 저장소에 있음, 절차는 [docs/RELEASING.md](docs/RELEASING.md)).
 
@@ -180,21 +183,24 @@ Hybrid A*를 부르도록 바꿔 저장했습니다.
 | 용어 | 뜻 |
 |---|---|
 | planner | 지도·출발·목표를 받아 경로를 내는 알고리즘. 기본 `dijkstra`, `astar`, `hybrid_astar`와 사용자 플래너 |
+| 추종기 (tracker) | 계획 경로를 따라가도록 조향·가속을 정하는 제어기. 기본 `pure_pursuit`, 그 밖의 내장 5종과 사용자 조향 규칙 |
 | 시나리오 | 지도 파일, 출발·목표 자세, 차량·추종기·시뮬레이션 설정을 담은 YAML(`scenarios/`) |
 | 주행 seed | 주행 잡음(초기 위치·방향, 조향, 속도 측정)의 난수 seed. 같은 seed면 모든 planner가 같은 잡음을 받음 |
-| 에피소드 | planner 하나 × seed 하나의 주행 한 번 |
-| 결과 | 도달(충돌 없이 후륜 축 중심이 목표 0.5 m 안), 충돌, 시간 초과, 계획 실패(경로 없음 등), 계획 오류(사용자 코드 예외) |
+| 에피소드 | planner 하나 × 추종기 하나 × seed 하나의 주행 한 번 |
+| 결과 | 도달(충돌 없이 후륜 축 중심이 목표 0.5 m 안), 충돌, 시간 초과, 계획 실패(경로 없음 등), 계획 오류(사용자 플래너 예외), 추종 오류(사용자 조향 규칙 예외) |
 | 추종 오차 (RMSE) | 실제 궤적이 계획 경로에서 벗어난 정도의 RMSE(m). 작을수록 좋음 |
 | 완료 시간 | 목표에 도달하기까지 걸린 시간(s) |
 | 최소 여유 (clearance) | 주행 중 차체와 장애물 사이 가장 가까운 거리(m). 클수록 안전 |
 | 계획 시간 | 보고값(planner가 낸 값)과 실측값(실행기가 `plan()` 호출만 잰 값), ms |
 | 기준 planner (baseline) | 짝비교의 기준. 기본은 `astar` |
-| Paired Δ | 같은 seed의 두 에피소드 지표 차이(planner − 기준) |
+| Paired Δ | 같은 seed의 두 에피소드 지표 차이. planner 비교는 planner − 기준 planner(같은 추종기), 추종기 비교는 추종기 − 기준 추종기(같은 planner) |
 | suite / case | 여러 시나리오를 한 번에 돌리는 실행 / 그 안의 시나리오 하나 |
 | watch | 플래너 파일을 저장할 때마다 같은 조건으로 다시 실행하는 모드 |
 | 실행 비교 A / B | 서로 다른 두 실행(예: 고치기 전·후)을 같은 case·seed끼리 짝지은 비교. B − A |
 
-## 5. 내 플래너 만들기
+## 5. 내 플래너와 추종기
+
+### 5.1 내 플래너
 
 [examples/my_planner.py](examples/my_planner.py)를 복사해 `name`과 `plan()`을 구현합니다. 예제는 연결 확인용으로 A*에
 위임합니다.
@@ -227,6 +233,31 @@ class MyPlanner(Planner):
   `planning_error_location`)으로 기록되고, 나머지 비교는 계속됩니다. import·설정 오류와 내장 planner의 버그는 실행을 멈춥니다.
 - 사용자 플래너의 시간 제한(`timeout_s`)은 구현이 지켜야 적용됩니다.
 - 인터페이스·설정·실패 처리의 자세한 규칙은 [사용자 플래너 안내](docs/CUSTOM_PLANNER_COMPARISON.md)에 있습니다.
+
+### 5.2 추종기 고르기와 내 조향 규칙
+
+모든 planner 경로를 여러 추종기로, 같은 seed에서 주행해 비교할 수 있습니다. 경로는 planner마다 한 번만 계획해
+추종기끼리 공유하므로, 추종기 사이의 차이는 주행에서만 생깁니다.
+
+| 이름(`--trackers`) | 방식 |
+|---|---|
+| `pure_pursuit` | 고정 전방 주시점(0.8 m) 기하 추종. 기본값 |
+| `stanley` | 앞바퀴 기준 방향 오차 + 횡오차 보정, 정지 출발에서도 유한하도록 저속 완화항 |
+| `adaptive_pure_pursuit` | 속도에 비례하는 주시 거리 |
+| `rear_wheel_feedback` | 후륜 기준 곡률 피드백 |
+| `lqr` | 횡오차·방향 오차 모델의 이산 LQR + 경로 곡률 앞먹임 |
+| `mpc` | 조향과 가속을 함께 정하는 제약 MPC(OSQP). Python 설치에는 `pip install "raceplan[mpc]"`가 필요하고, Windows exe에는 들어 있음 |
+
+```powershell
+.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --planners astar hybrid_astar --trackers pure_pursuit stanley lqr --simulation-seeds 0 1 2 --output-dir results/raw/trackers
+```
+
+- MPC를 뺀 추종기는 조향만 다르고, 속도 제어(PID·목표 속도·접근 감속)는 같은 코드 하나를 씁니다. MPC는 같은 목표 속도를 따르되 가속을 스스로 정합니다.
+- 추종기가 둘 이상이면 짝비교를 "planner 비교(같은 추종기)"와 "추종기 비교(같은 planner, 기준은 첫 추종기 또는 `--baseline-tracker`)" 중에서 고릅니다.
+- 게인은 `--tracker-config trackers.yaml`(예: `stanley: {gain: 2.0}`)로 바꿉니다. 기본 게인과 고른 근거는 [추종기 안내](docs/TRACKERS.md)에 있습니다.
+- 내 조향 규칙은 [examples/my_steering.py](examples/my_steering.py)를 복사해 `name`과 `steer()`를 구현하고 `--custom-tracker examples/my_steering.py:MySteering`으로 넣습니다.
+  `steer()`의 예외나 유한하지 않은 값은 그 에피소드를 `tracker_error`(종류·메시지·코드 위치)로 남기고, 나머지 비교는 계속됩니다.
+- 탐색기의 `+ 새 실행`에서도 추종기를 고르고 조향 규칙 파일을 넣을 수 있습니다. suite YAML에서는 `trackers`, `custom_trackers`, `tracker_config`, `baseline_tracker` 키를 씁니다.
 
 ## 6. 명령줄로 쓰기
 
@@ -326,7 +357,7 @@ raceplan/
 ├─ src/raceplan/          # 패키지
 │  ├─ common/             # 지도 읽기(ROS map 형식)·점유 격자·차량·시나리오·결과 타입
 │  ├─ planners/           # Planner 기반 클래스, Dijkstra·A*·Hybrid A*, 사용자 플래너 로더·실행(execution.py)
-│  ├─ controllers/        # Pure Pursuit 조향, PID 속도
+│  ├─ controllers/        # 추종기: Pure Pursuit, 조향 규칙(steering.py)과 공통 종방향, registry.py, 사용자 조향 규칙 로더
 │  ├─ simulator/          # 운동학 자전거 모델, 주행 잡음
 │  ├─ experiment.py       # planner × seed 비교 실행 → comparison.csv·궤적·경로·manifest
 │  ├─ analyze.py          # 저장 결과 분석(analysis/: 에피소드·짝비교·집계)
@@ -367,8 +398,8 @@ raceplan/
 ## 9. 개발과 기여
 
 ```powershell
-uv sync --locked --extra dev
-uv run --locked --extra dev python -m pytest -q
+uv sync --locked --extra dev --extra mpc
+uv run --locked --extra dev --extra mpc python -m pytest -q
 ```
 
 - **테스트와 CI**: GitHub Actions(`.github/workflows/ci.yml`)가 push·PR마다 Windows(Python 3.13)와 Ubuntu(3.11·3.13)에서 전체
@@ -410,6 +441,9 @@ uv run --locked --extra dev python -m pytest -q
 | [pytest](https://pytest.org/) | 테스트(개발용) | MIT |
 | [PyInstaller](https://pyinstaller.org/) | Windows exe 빌드. exe의 `licenses/`에 고지 포함 | GPL-2.0(부트로더 예외) |
 | [uv](https://github.com/astral-sh/uv) | 잠긴 의존성 설치·패키지 빌드(개발용) | MIT·Apache-2.0 |
+| [OSQP](https://osqp.org/) | MPC 추종기의 QP 풀이(선택 의존성 `mpc`, exe에 포함) | Apache-2.0 |
+| [SciPy](https://scipy.org/) | OSQP가 쓰는 희소 행렬(선택 의존성 `mpc`, exe에 포함) | BSD-3-Clause |
+| [Jinja2](https://jinja.palletsprojects.com/), [MarkupSafe](https://markupsafe.palletsprojects.com/) | OSQP가 불러오는 의존성(exe에 포함) | BSD-3-Clause |
 
 **알고리즘과 모델 참고문헌** (설명을 참고해 이 저장소에서 구현)
 
@@ -419,6 +453,13 @@ uv run --locked --extra dev python -m pytest -q
 - D. Dolgov, S. Thrun, M. Montemerlo, J. Diebel, "Path Planning for Autonomous Vehicles in Unknown Semi-structured
   Environments," *IJRR* 29(5), 2010. (Hybrid A*)
 - R. C. Coulter, "Implementation of the Pure Pursuit Path Tracking Algorithm," CMU-RI-TR-92-01, 1992.
+- G. M. Hoffmann, C. J. Tomlin, M. Montemerlo, S. Thrun, "Autonomous Automobile Trajectory Tracking for Off-Road Driving:
+  Controller Design, Experimental Validation and Racing," *American Control Conference*, 2007. (Stanley)
+- J. M. Snider, "Automatic Steering Methods for Autonomous Automobile Path Tracking," CMU-RI-TR-09-08, 2009. (적응 Pure Pursuit, LQR)
+- B. Paden, M. Čáp, S. Z. Yong, D. Yershov, E. Frazzoli, "A Survey of Motion Planning and Control Techniques for
+  Self-driving Urban Vehicles," *IEEE Trans. Intelligent Vehicles* 1(1), 2016. (후륜 피드백, LQR, MPC)
+- B. Stellato, G. Banjac, P. Goulart, A. Bemporad, S. Boyd, "OSQP: an operator splitting solver for quadratic programs,"
+  *Mathematical Programming Computation* 12(4), 2020. (MPC의 QP 풀이)
 - R. Rajamani, *Vehicle Dynamics and Control*, Springer. (운동학 자전거 모델)
 - ROS `map_server` 지도 형식(yaml + 흑백 이미지, 점유 임계값 규칙)을 따라 지도를 읽습니다.
 

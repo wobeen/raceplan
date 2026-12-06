@@ -17,7 +17,9 @@ import yaml
 
 from raceplan import analyze, custom_report, experiment
 from raceplan.common import load_occupancy_map, load_scenario
+from raceplan.controllers import DEFAULT_TRACKER, TRACKERS
 from raceplan.simulator import NoiseConfig
+from raceplan.trackers_meta import manifest_trackers
 
 
 def _parser():
@@ -31,6 +33,12 @@ def _parser():
     parser.add_argument('--simulation-seeds', nargs='+', type=int)
     parser.add_argument('--inflation-radius', type=float, default=0.0)
     parser.add_argument('--baseline', help='analysis baseline; defaults to astar if selected, otherwise the first baseline')
+    parser.add_argument('--trackers', nargs='+', default=[DEFAULT_TRACKER], metavar='KIND',
+                        help='built-in tracker kinds to drive every plan with')
+    parser.add_argument('--tracker-config', type=Path, metavar='FILE.yaml',
+                        help='YAML mapping tracker kind -> parameter overrides')
+    parser.add_argument('--custom-tracker', action='append', default=[], metavar='FILE.py:CLASS')
+    parser.add_argument('--baseline-tracker', help='tracker pairing baseline; defaults to the first tracker')
     parser.add_argument('--report-seed', type=int, help='recorded seed to display; defaults to the first simulation seed')
     parser.add_argument('--spacing', type=float, default=0.1, help='analysis path sampling spacing in metres')
     for field in fields(NoiseConfig):
@@ -62,17 +70,35 @@ def _preflight(parser, args):
     baseline = args.baseline if args.baseline is not None else ('astar' if 'astar' in args.planners else args.planners[0])
     if baseline not in args.planners and not args.custom_planner:
         parser.error('analysis baseline must be a selected planner')
+    if len(set(args.trackers)) != len(args.trackers):
+        parser.error('tracker kinds must be unique')
+    for kind in args.trackers:
+        spec = TRACKERS.get(kind)
+        if spec is None or spec.source is not None:
+            parser.error(f'unknown tracker kind {kind!r}; use --custom-tracker for user steering laws')
+    try:
+        overrides, _ = experiment.load_tracker_overrides(args.tracker_config)
+        experiment.build_tracker_configs(args.trackers, overrides)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        parser.error(str(exc))
+    baseline_tracker = args.baseline_tracker if args.baseline_tracker is not None else args.trackers[0]
+    if baseline_tracker not in args.trackers and not args.custom_tracker:
+        parser.error('baseline tracker must be a selected tracker')
     # Custom names are known only after loading. Do not execute a plugin twice to
     # discover them: validate an explicitly requested custom baseline from manifest.
-    return output, seeds, baseline
+    return output, seeds, baseline, baseline_tracker
 
 
 def _experiment_arguments(args, output, seeds):
     command = [str(args.scenario.resolve()), '--output', str(output / 'comparison.csv'),
                '--planners', *args.planners, '--simulation-seeds', *map(str, seeds),
-               '--inflation-radius', str(args.inflation_radius)]
+               '--inflation-radius', str(args.inflation_radius), '--trackers', *args.trackers]
+    if args.tracker_config is not None:
+        command += ['--tracker-config', str(args.tracker_config.resolve())]
     for spec in args.custom_planner:
         command += ['--custom-planner=' + spec]
+    for spec in args.custom_tracker:
+        command += ['--custom-tracker=' + spec]
     for field in fields(NoiseConfig):
         command += ['--' + field.name.replace('_', '-'), str(getattr(args, field.name))]
     return command
@@ -99,7 +125,7 @@ def _save_state(path, state):
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
-    output, seeds, baseline = _preflight(parser, args)
+    output, seeds, baseline, baseline_tracker = _preflight(parser, args)
     summary = output / 'comparison.csv'
     report_arguments = [str(summary), '--output', str(output / 'comparison.png')]
     if args.report_seed is not None:
@@ -107,13 +133,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     phases = (
         ('experiment', experiment.main, _experiment_arguments(args, output, seeds)),
         ('analysis', analyze.main, [str(summary), '--output-dir', str(output / 'analysis'),
-                                  '--baseline=' + baseline, '--spacing', str(args.spacing)]),
+                                  '--baseline=' + baseline, '--baseline-tracker=' + baseline_tracker,
+                                  '--spacing', str(args.spacing)]),
         ('report', custom_report.main, report_arguments),
     )
     state = {
         'schema_version': 1, 'status': 'running', 'created_at_utc': _timestamp(),
         'current_phase': None, 'failed_phase': None,
-        'baseline': baseline, 'simulation_seeds': seeds,
+        'baseline': baseline, 'baseline_tracker': baseline_tracker, 'simulation_seeds': seeds,
+        'trackers': list(args.trackers), 'custom_trackers': list(args.custom_tracker),
+        'tracker_config': None if args.tracker_config is None else str(args.tracker_config.resolve()),
         'report_seed': seeds[0] if args.report_seed is None else args.report_seed,
         'phases': {name: {'status': 'pending', 'arguments': command} for name, _, command in phases},
         'artifacts': {'summary': 'comparison.csv', 'paths': 'comparison_paths.csv',
@@ -137,6 +166,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 manifest = json.loads((output / 'comparison_manifest.json').read_text(encoding='utf-8'))
                 if baseline not in manifest['planners']:
                     raise ValueError(f'analysis baseline {baseline!r} is absent from the completed comparison')
+                if baseline_tracker not in manifest_trackers(manifest):
+                    raise ValueError(f'baseline tracker {baseline_tracker!r} is absent from the completed comparison')
             code = run(command)
             if code not in (None, 0):
                 raise SystemExit(code)
