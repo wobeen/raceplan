@@ -59,7 +59,7 @@ flowchart LR
 ### A. Python으로 설치 (권장, Windows·macOS·Linux, Python 3.11 이상)
 
 소스를 받습니다(Git이 있으면 `git clone https://github.com/wobeen/raceplan.git`, 없으면
-[최신 릴리스](https://github.com/wobeen/raceplan/releases/latest)의 **Source code (zip)**을 받아 풀기). 받은 폴더에서:
+[최신 릴리스](https://github.com/wobeen/raceplan/releases/latest)의 **Source code (zip)** 파일을 받아 풀기). 받은 폴더에서:
 
 ```powershell
 cd raceplan
