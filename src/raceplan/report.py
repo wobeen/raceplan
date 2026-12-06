@@ -17,6 +17,9 @@ from PIL import Image, ImageDraw
 from raceplan.analyze import failure_class
 from raceplan.common import load_occupancy_map
 from raceplan.custom_report import _fit_line, _font
+from raceplan.trackers_meta import (
+    JOINT_CONTROL_MARK_EN, display_tracker_labels, manifest_trackers, row_tracker, unit_label,
+)
 
 
 class Reader:
@@ -36,21 +39,31 @@ class Reader:
         return list(csv.DictReader(StringIO(self.data(path).decode('utf-8-sig'), newline='')))
 
 
-def _validate_pairs(pairs, episodes, baseline, traces):
-    by_key = {(row['planner'], row['simulation_seed']): row for row in episodes}
+def _validate_pairs(pairs, episodes, baseline, baseline_tracker, trackers, traces):
+    by_key = {(row['planner'], row['tracker'], row['simulation_seed']): row for row in episodes}
     if baseline not in {row['planner'] for row in episodes}:
         raise ValueError('saved analysis baseline is absent from this batch')
-    expected = {key for key in by_key if key[0] != baseline}
-    observed = [(row['planner'], row['simulation_seed']) for row in pairs]
+    if baseline_tracker not in trackers:
+        raise ValueError('saved analysis baseline tracker is absent from this batch')
+    # Legacy paired rows carry neither tracker nor pairing: planner pairs under pure pursuit.
+    expected = {('planner', *key) for key in by_key if key[0] != baseline}
+    if len(trackers) > 1:
+        expected |= {('tracker', *key) for key in by_key if key[1] != baseline_tracker}
+    observed = [(row.get('pairing') or 'planner', row['planner'], row_tracker(row), row['simulation_seed'])
+                for row in pairs]
     if set(observed) != expected or len(observed) != len(expected):
         raise ValueError('saved paired coverage mismatch')
     for pair, key in zip(pairs, observed):
-        row, reference = by_key[key], by_key[(baseline, key[1])]
+        pairing, planner, tracker, seed = key
+        reference_key = (baseline, tracker, seed) if pairing == 'planner' else (planner, baseline_tracker, seed)
+        row, reference = by_key[key[1:]], by_key[reference_key]
         both_reached = row['failure_class'] == reference['failure_class'] == 'reached'
         both_driven = bool(traces[row['episode_id']] and traces[reference['episode_id']])
-        fields = {'baseline': baseline, 'planner_outcome': row['failure_class'],
+        fields = {'baseline': reference_key[0], 'planner_outcome': row['failure_class'],
                   'baseline_outcome': reference['failure_class'], 'both_reached': str(both_reached),
                   'both_driven': str(both_driven)}
+        if 'baseline_tracker' in pair:
+            fields['baseline_tracker'] = reference_key[1]
         for field, value in fields.items():
             if pair[field] != value:
                 raise ValueError(f'saved paired {field} differs from its episodes: {key}')
@@ -90,8 +103,10 @@ def _case(reader, folder, identity, workflow_state=None):
         if sha256(reader.data(path)).hexdigest() != manifest[key]:
             raise ValueError(f'map input hash changed: {path.name}')
     episodes = reader.csv(folder / 'analysis/episodes.csv')
-    expected = {(name, str(seed)) for name in manifest['planners'] for seed in manifest['simulation_seeds']}
-    observed = [(row['planner'], row['simulation_seed']) for row in episodes]
+    trackers = manifest_trackers(manifest)
+    expected = {(name, tracker, str(seed)) for name in manifest['planners'] for tracker in trackers
+                for seed in manifest['simulation_seeds']}
+    observed = [(row['planner'], row_tracker(row), row['simulation_seed']) for row in episodes]
     if set(observed) != expected or len(observed) != len(expected):
         raise ValueError('saved analysis episode coverage mismatch')
     # The derived episode file must agree with both the raw fields and their classification.
@@ -102,12 +117,16 @@ def _case(reader, folder, identity, workflow_state=None):
             raise ValueError('saved analysis episode differs from its summary')
         if row['failure_class'] != failure_class(original):
             raise ValueError('saved analysis failure_class differs from its summary')
+        row['tracker'] = row_tracker(row)
         row['case_id'] = identity
     if workflow_state is None and (folder / 'workflow.json').exists():
         workflow_state = reader.json(folder / 'workflow.json')
     baseline = analysis['baseline']
+    baseline_tracker = analysis.get('baseline_tracker', trackers[0])
     if workflow_state and workflow_state.get('baseline', baseline) != baseline:
         raise ValueError('saved analysis baseline differs from its workflow')
+    if workflow_state and workflow_state.get('baseline_tracker', baseline_tracker) != baseline_tracker:
+        raise ValueError('saved analysis baseline tracker differs from its workflow')
     pairs_path = folder / 'analysis/paired.csv'
     pairs = reader.csv(pairs_path) if pairs_path.exists() else []
     paths, traces = defaultdict(list), defaultdict(list)
@@ -122,13 +141,18 @@ def _case(reader, folder, identity, workflow_state=None):
                 raise ValueError('saved path/trajectory indices must be contiguous')
     for row in episodes:
         samples = traces[row['episode_id']]
-        if row['planning_status'] == 'success' and (not paths[row['plan_id']] or not samples):
+        driven = row['planning_status'] == 'success' and row['simulation_status'] != 'tracker_error'
+        if row['planning_status'] == 'success' and not paths[row['plan_id']]:
             raise ValueError('successful planning episode has missing paths/trajectory')
-        if row['planning_status'] != 'success' and samples:
-            raise ValueError('planning failure must have no driven trajectory')
-    _validate_pairs(pairs, episodes, baseline, traces)
+        if driven and not samples:
+            raise ValueError('successful planning episode has missing paths/trajectory')
+        if not driven and samples:
+            raise ValueError('planning failure or tracker error must have no driven trajectory')
+    _validate_pairs(pairs, episodes, baseline, baseline_tracker, trackers, traces)
     return {'id': identity, 'manifest': manifest, 'grid': metadata.grid, 'episodes': episodes,
-            'pairs': pairs, 'paths': paths, 'traces': traces, 'baseline': baseline}
+            'pairs': pairs, 'paths': paths, 'traces': traces, 'baseline': baseline,
+            'trackers': trackers, 'tracker_labels': display_tracker_labels(manifest, JOINT_CONTROL_MARK_EN),
+            'baseline_tracker': baseline_tracker}
 
 
 def _load(reader, source):
@@ -158,7 +182,7 @@ def _load(reader, source):
             count = None
             if manifest_path.exists():
                 manifest = reader.json(manifest_path)
-                count = len(manifest['planners']) * len(manifest['simulation_seeds'])
+                count = len(manifest['planners']) * len(manifest_trackers(manifest)) * len(manifest['simulation_seeds'])
             coverage.append({'case_id': 'batch', 'status': state['status'], 'expected_episode_count': count,
                              'raw_episode_count': None, 'included_episode_count': 0,
                              'failed_phase': state.get('failed_phase'), 'error': state.get('error', {})})
@@ -168,23 +192,29 @@ def _load(reader, source):
 def _representatives(rows):
     tie = lambda row: (row['case_id'], int(row['simulation_seed']), row['episode_id'])
     successes = [row for row in rows if row['failure_class'] == 'reached']
-    driving = [row for row in rows if row['planning_status'] == 'success' and row['simulation_status'] in {'collision', 'timeout'}]
+    driving_order = {'collision': 0, 'timeout': 1, 'tracker_error': 2}
+    driving = [row for row in rows if row['planning_status'] == 'success' and row['simulation_status'] in driving_order]
     planning = [row for row in rows if row['planning_status'] != 'success']
     return (
         ('Success', min(successes, key=lambda row: (-float(row['tracking_rmse_m']), *tie(row))) if successes else None,
          'Highest RMSE among reached episodes; ties: case, seed, episode.'),
-        ('Driving failure', min(driving, key=lambda row: (row['simulation_status'] != 'collision', *tie(row))) if driving else None,
-         'Collision before timeout; ties: case, seed, episode.'),
+        ('Driving failure', min(driving, key=lambda row: (driving_order[row['simulation_status']], *tie(row))) if driving else None,
+         'Collision before timeout before tracker error; ties: case, seed, episode.'),
         ('Planning failure', min(planning, key=lambda row: (row['planning_status'] != 'planning_error', row['planning_status'], *tie(row))) if planning else None,
          'Planning error first, then status; ties: case, seed, episode.'),
     )
 
 
-def _render(case, row, output):
+def _no_driving(row):
+    return ('No driving: tracker error; no terminal pose.' if row['simulation_status'] == 'tracker_error'
+            else 'No driving: planning failed; no terminal pose.')
+
+
+def _render(case, row, label, output):
     grid, manifest = case['grid'], case['manifest']
     image = Image.new('RGB', (760, 540), '#f7f9fc')
     draw, font = ImageDraw.Draw(image), _font(17)
-    title = f'{row["planner"]} | {row["case_id"]} | seed {row["simulation_seed"]} | {row["failure_class"]}'
+    title = f'{label} | {row["case_id"]} | seed {row["simulation_seed"]} | {row["failure_class"]}'
     draw.text((25, 20), _fit_line(draw, title, font, 710), fill='#14253d', font=font)
     cell = min(700 / grid.width, 380 / grid.height)
     width, height = max(1, int(grid.width * cell) + 1), max(1, int(grid.height * cell) + 1)
@@ -219,7 +249,7 @@ def _render(case, row, output):
     legend = 'Gray: plan | teal: driven | green: start | pink: goal | orange X: last recorded pose'
     draw.text((25, 465), _fit_line(draw, legend, font, 710), fill='#14253d', font=font)
     note = (f'Last pose: x={terminal["x_m"]:.3f} m, y={terminal["y_m"]:.3f} m, t={terminal["time_s"]:.3f} s'
-            if terminal else 'No driving: planning failed; no terminal pose.')
+            if terminal else _no_driving(row))
     draw.text((25, 495), _fit_line(draw, note, font, 710), fill='#14253d', font=font)
     with output.open('xb') as stream:
         image.save(stream, format='PNG')
@@ -249,11 +279,20 @@ def generate(source, output):
     reader = Reader()
     cases, coverage = _load(reader, source)
     groups, pair_groups = defaultdict(list), defaultdict(list)
+    trackers, labels = {}, {}
     for case in cases:
+        trackers.update(dict.fromkeys(case['trackers']))
+        labels.update(case['tracker_labels'])
         for row in case['episodes']:
-            groups[row['planner']].append(row)
+            groups[(row['planner'], row['tracker'])].append(row)
         for row in case['pairs']:
-            pair_groups[(row['planner'], row['baseline'])].append(row)
+            tracker = row_tracker(row)
+            pair_groups[(row.get('pairing') or 'planner', row['planner'], tracker, row['baseline'],
+                         row.get('baseline_tracker') or tracker)].append(row)
+    multi = len(trackers) > 1
+    tracker_column = ['Tracker'] if multi else []
+    tracker_cell = lambda tracker: [labels.get(tracker, tracker)] if multi else []
+    tracker_errors = any(row['simulation_status'] == 'tracker_error' for rows in groups.values() for row in rows)
     known = all(row.get('expected_episode_count') is not None for row in coverage)
     expected = sum(row['expected_episode_count'] for row in coverage) if known else None
     included = sum(row['included_episode_count'] for row in coverage)
@@ -264,15 +303,18 @@ def generate(source, output):
              f'Expected episodes: {_h(expected if expected is not None else "unknown")} · Missing episodes: {_h(missing)}</p>',
              '<p>Tables and representatives use completed cases only. Missing cases are not synthesized as episodes.</p>']
     outcomes = []
-    for planner, rows in groups.items():
+    for (planner, tracker), rows in groups.items():
         reached = [row for row in rows if row['failure_class'] == 'reached']
         plan_rows = {f'{row["case_id"]}:{row["plan_id"]}': row for row in rows}.values()
-        outcomes.append([planner, f'{len(reached)}/{len(rows)}', sum(r['collision'] == 'True' for r in rows),
+        outcomes.append([planner, *tracker_cell(tracker), f'{len(reached)}/{len(rows)}', sum(r['collision'] == 'True' for r in rows),
                          sum(r['simulation_status'] == 'timeout' for r in rows), sum(r['planning_status'] != 'success' for r in rows),
-                         sum(r['planning_status'] == 'planning_error' for r in rows), _median(reached, 'tracking_rmse_m'),
+                         sum(r['planning_status'] == 'planning_error' for r in rows),
+                         *([sum(r['simulation_status'] == 'tracker_error' for r in rows)] if tracker_errors else []),
+                         _median(reached, 'tracking_rmse_m'),
                          _median(reached, 'completion_time_s'), _median(plan_rows, 'runner_planning_time_ms'),
                          _median(plan_rows, 'planning_time_ms')])
-    parts += ['<h2>Outcomes first</h2>', _table(['Planner', 'Reached / recorded', 'Collision', 'Timeout', 'Plan failure', 'Incl. error',
+    parts += ['<h2>Outcomes first</h2>', _table(['Planner', *tracker_column, 'Reached / recorded', 'Collision', 'Timeout', 'Plan failure', 'Incl. error',
+              *(['Tracker error'] if tracker_errors else []),
               'Reached RMSE median (m)', 'Reached time median (s)', 'Runner wall median (ms, plans)', 'Reported median (ms, plans)'], outcomes)]
     if not outcomes:
         parts.append('<p>No completed-case episodes are available.</p>')
@@ -281,37 +323,44 @@ def generate(source, output):
          row['expected_episode_count'] - row['included_episode_count'] if row.get('expected_episode_count') is not None else 'unknown',
          row.get('failed_phase', ''), row.get('error', {}).get('message', '')] for row in coverage])]
     paired = []
-    for (planner, baseline), rows in pair_groups.items():
+    for (pairing, planner, tracker, baseline, baseline_tracker), rows in pair_groups.items():
         reached = [row for row in rows if row['both_reached'] == 'True']
         driven = [row for row in rows if row['both_driven'] == 'True']
-        paired.append([planner, baseline, len(rows), _median(reached, 'delta_tracking_rmse_m'),
+        paired.append([*([pairing] if multi else []), planner, *tracker_cell(tracker), baseline, *tracker_cell(baseline_tracker),
+                       len(rows), _median(reached, 'delta_tracking_rmse_m'),
                        _median(reached, 'delta_completion_time_s'), _median(driven, 'delta_driving_min_sampled_clearance_m')])
-    parts += ['<h2>Paired differences</h2><p>Planner minus baseline. RMSE/time: both reached. Clearance: both drove, including failures.</p>',
-              _table(['Planner', 'Baseline', 'Pairs', 'RMSE delta median (m)', 'Time delta median (s)', 'Clearance delta median (m)'], paired),
+    pair_note = ('Planner pairing: planner minus baseline planner under the same tracker. '
+                 'Tracker pairing: tracker minus baseline tracker for the same planner. ' if multi else 'Planner minus baseline. ')
+    parts += [f'<h2>Paired differences</h2><p>{pair_note}RMSE/time: both reached. Clearance: both drove, including failures.</p>',
+              _table([*(['Pairing'] if multi else []), 'Planner', *tracker_column, 'Baseline',
+                      *(['Baseline tracker'] if multi else []), 'Pairs', 'RMSE delta median (m)',
+                      'Time delta median (s)', 'Clearance delta median (m)'], paired),
               '<h2>Fixed representative selection</h2><p>At most one success, one driving failure, and one planning failure per planner. '
               'Orange X marks the actual last recorded pose; plots show the physical map, without swept-collision guarantees.</p>']
     output.mkdir(parents=True, exist_ok=False)
     (output / 'images').mkdir()
     selected = []
     case_by_id = {case['id']: case for case in cases}
-    for planner, rows in groups.items():
-        parts.append(f'<h3>{_h(planner)}</h3><div class="cards">')
+    for (planner, tracker), rows in groups.items():
+        label = unit_label(planner, tracker, labels, multi)
+        parts.append(f'<h3>{_h(label)}</h3><div class="cards">')
         for category, row, reason in _representatives(rows):
             parts.append(f'<section><h4>{_h(category)}</h4>')
             if row is None:
                 parts.append('<p>No matching recorded episode.</p></section>')
                 continue
             asset = f'images/representative_{len(selected):03d}.png'
-            terminal = _render(case_by_id[row['case_id']], row, output / asset)
-            selected.append({'planner': planner, 'category': category, 'case_id': row['case_id'],
+            terminal = _render(case_by_id[row['case_id']], row, label, output / asset)
+            selected.append({'planner': planner, 'tracker': tracker, 'category': category, 'case_id': row['case_id'],
                              'simulation_seed': int(row['simulation_seed']), 'episode_id': row['episode_id'],
                              'outcome': row['failure_class'], 'selection_reason': reason, 'image': asset, 'terminal_pose': terminal})
             parts += [f'<p>Case {_h(row["case_id"])} · seed {_h(row["simulation_seed"])} · {_h(row["failure_class"])}</p>',
-                      f'<p>{_h(reason)}</p>', f'<img src="{asset}" alt="{_h(planner)} {_h(category)}">']
-            if row['planning_status'] != 'success':
-                parts.append('<p>No driving: planning failed; no terminal pose.</p>')
-            if row.get('planning_error_message'):
-                parts.append(f'<p class="diagnostic">{_h(row.get("planning_error_type", ""))}: {_h(row["planning_error_message"])}</p>')
+                      f'<p>{_h(reason)}</p>', f'<img src="{asset}" alt="{_h(label)} {_h(category)}">']
+            if row['planning_status'] != 'success' or row['simulation_status'] == 'tracker_error':
+                parts.append(f'<p>{_h(_no_driving(row))}</p>')
+            for prefix in ('planning_error', 'tracker_error'):
+                if row.get(prefix + '_message'):
+                    parts.append(f'<p class="diagnostic">{_h(row.get(prefix + "_type", ""))}: {_h(row[prefix + "_message"])}</p>')
             parts.append('</section>')
         parts.append('</div>')
     parts += ['<p>Timing values count one plan per case, not seed repeats. Legacy runner timing is n/a. '

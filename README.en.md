@@ -21,7 +21,7 @@ driven trajectories, and compare them in a browser explorer.
 - [2. Quick start](#2-quick-start)
 - [3. How to use it (screens in order)](#3-how-to-use-it-screens-in-order)
 - [4. Concepts and terms](#4-concepts-and-terms)
-- [5. Writing your planner](#5-writing-your-planner)
+- [5. Your planner and tracker](#5-your-planner-and-tracker)
 - [6. Command line](#6-command-line)
 - [7. Reading results carefully](#7-reading-results-carefully)
 - [8. Project structure](#8-project-structure)
@@ -41,13 +41,14 @@ whether a car can actually follow the path.
 ### The approach
 
 RacePlan **changes only the planner** and keeps everything else fixed: the same map, vehicle (kinematic bicycle model,
-rectangular body collision), tracker (Pure Pursuit steering + PID speed) and noise seeds drive every planner in closed
-loop, and every result is saved to files.
+rectangular body collision), tracker (Pure Pursuit steering + PID speed by default) and noise seeds drive every planner in
+closed loop, and every result is saved to files. The reverse works too: drive the same path with different trackers
+([5.2](#52-choosing-a-tracker-and-your-own-steering-law)).
 
 ```mermaid
 flowchart LR
     S["① Scenario<br/>map, start, goal"] --> P["② Plan<br/>planner.plan()"]
-    P --> D["③ Drive<br/>Pure Pursuit, PID<br/>bicycle model, noise"]
+    P --> D["③ Drive<br/>tracker (Pure Pursuit by default), PID<br/>bicycle model, noise"]
     D --> R["④ Judge and save<br/>reached, collision, timeout<br/>CSV, manifest"]
     R --> E["⑤ Compare<br/>explorer, analysis, reports"]
 ```
@@ -56,6 +57,8 @@ flowchart LR
 
 - **Same-condition comparisons**: the three built-ins and your planners on the same map and seeds, recording reach,
   collisions, tracking error, clearance and planning time.
+- **Tracker comparisons**: Pure Pursuit, Stanley, adaptive Pure Pursuit, rear-wheel feedback, LQR, MPC and your own
+  steering law on the same paths and seeds.
 - **Saved-results explorer**: leaderboard, episode table, synchronized replay on the map, time series, paired deltas and
   scatter, run-to-run comparison, HTML report export.
 - **Planner development loop**: an editor in the explorer, watch that reruns on every save, jump to the failing line.
@@ -70,7 +73,8 @@ RacePlan does not replace ROS or Gazebo; it screens algorithms quickly and fairl
 - **Useful for**: showing differences that planning metrics hide by actually driving ([research results](docs/LITERATURE_GAP.md), Korean).
   The same seed gives the same trajectory and outcome, faster than real time.
 - **Limits**: kinematic model only, with no sensors or dynamics, so there is no evidence that results carry over to a real
-  vehicle. The tracker is Pure Pursuit + PID only ([tracker selection plan](docs/TRACKER_PLAN.md), Korean).
+  vehicle. Default tracker gains were chosen once on development maps, so tracker rankings can change with the gains
+  ([tracker guide](docs/TRACKERS.md), Korean).
 
 ## 2. Quick start
 
@@ -88,14 +92,16 @@ RacePlan does not replace ROS or Gazebo; it screens algorithms quickly and fairl
 git clone https://github.com/wobeen/raceplan.git
 cd raceplan
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[dev]"
+.\.venv\Scripts\python.exe -m pip install ".[dev,mpc]"
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
 .\.venv\Scripts\raceplan-gui.exe
 ```
 
 - The last command opens the explorer on `results/raw`; stop it with `Ctrl+C`.
 - On macOS and Linux use `.venv/bin/X` instead of `.\.venv\Scripts\X.exe`.
-- For locked dependencies use `uv sync --locked --python 3.13 --extra dev --no-editable` instead of the install command.
+- `mpc` is the optional dependency (OSQP) of the MPC tracker. Without it, install `".[dev]"`; MPC is then shown as
+  unavailable with the reason.
+- For locked dependencies use `uv sync --locked --python 3.13 --extra dev --extra mpc --no-editable` instead of the install command.
 - A PyPI package is prepared but not uploaded yet; once it is, `python -m pip install raceplan` installs the commands and
   the GUI (example maps and scenarios stay in the repository; see [docs/RELEASING.md](docs/RELEASING.md), Korean).
 
@@ -191,21 +197,24 @@ On the command line, `raceplan-workflow` also writes a summary figure (`comparis
 | Term | Meaning |
 |---|---|
 | planner | An algorithm that takes a map, start and goal and returns a path: built-in `dijkstra`, `astar`, `hybrid_astar`, or yours |
+| tracker | The controller that chooses steering and acceleration to follow the planned path: `pure_pursuit` by default, five more built-ins, or your steering law |
 | scenario | A YAML with the map file, start and goal poses, and vehicle, tracker and simulation settings (`scenarios/`) |
 | driving seed | The random seed of driving noise (initial pose, steering, speed measurement); every planner gets the same noise for the same seed |
-| episode | One drive: one planner × one seed |
-| outcome | reached (rear-axle centre within 0.5 m of the goal without collision), collision, timeout, planning failure (no path, …), planning error (your code raised) |
+| episode | One drive: one planner × one tracker × one seed |
+| outcome | reached (rear-axle centre within 0.5 m of the goal without collision), collision, timeout, planning failure (no path, …), planning error (your planner raised), tracker error (your steering law raised) |
 | tracking error (RMSE) | RMSE of how far the driven trajectory strays from the planned path (m); lower is better |
 | completion time | Time to reach the goal (s) |
 | smallest clearance | Closest distance between the vehicle body and obstacles while driving (m); higher is safer |
 | planning time | Reported (by the planner) and measured (the runner timing only `plan()`), ms |
 | baseline | The reference planner for paired comparisons; `astar` by default |
-| Paired Δ | Metric difference between two episodes with the same seed (planner − baseline) |
+| Paired Δ | Metric difference between two episodes with the same seed: planner − baseline planner (same tracker), or tracker − baseline tracker (same planner) |
 | suite / case | A run over several scenarios / one scenario in it |
 | watch | A mode that reruns the same comparison every time you save your planner file |
 | run comparison A / B | Two different runs (e.g. before and after an edit) paired by case and seed; B − A |
 
-## 5. Writing your planner
+## 5. Your planner and tracker
+
+### 5.1 Your planner
 
 Copy [examples/my_planner.py](examples/my_planner.py) and implement `name` and `plan()`. The example delegates to A* as a
 connection check.
@@ -239,6 +248,36 @@ In the explorer, enter the file in `+ 새 실행`; on the command line, pass `--
   configuration errors and bugs in built-in planners stop the run.
 - A planner's time limit (`timeout_s`) only applies if your implementation honours it.
 - Interface, settings and failure handling are detailed in the [custom planner guide](docs/CUSTOM_PLANNER_COMPARISON.md) (Korean).
+
+### 5.2 Choosing a tracker and your own steering law
+
+Every planner's path can be driven by several trackers with the same seeds. Each planner plans once and all trackers
+share that path, so differences between trackers come from driving only.
+
+| Name (`--trackers`) | Method |
+|---|---|
+| `pure_pursuit` | Fixed-lookahead (0.8 m) geometric tracking. Default |
+| `stanley` | Front-axle heading error + cross-track correction, with a low-speed softening term so a standstill start stays finite |
+| `adaptive_pure_pursuit` | Lookahead proportional to speed |
+| `rear_wheel_feedback` | Rear-axle curvature feedback |
+| `lqr` | Discrete LQR on the cross-track/heading error model + path-curvature feed-forward |
+| `mpc` | Constrained MPC choosing steering and acceleration together (OSQP). Python installs need `pip install "raceplan[mpc]"`; the Windows exe includes it |
+
+```powershell
+.\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --planners astar hybrid_astar --trackers pure_pursuit stanley lqr --simulation-seeds 0 1 2 --output-dir results/raw/trackers
+```
+
+- Apart from MPC, trackers differ only in steering; speed control (PID, target speed, approach slow-down) is one shared
+  implementation. MPC follows the same target speed but chooses acceleration itself.
+- With two or more trackers, paired comparisons are either "planners (same tracker)" or "trackers (same planner; baseline is
+  the first tracker or `--baseline-tracker`)".
+- Change gains with `--tracker-config trackers.yaml` (e.g. `stanley: {gain: 2.0}`). Default gains and how they were chosen
+  are in the [tracker guide](docs/TRACKERS.md) (Korean).
+- For your own steering law, copy [examples/my_steering.py](examples/my_steering.py), implement `name` and `steer()`, and
+  pass `--custom-tracker examples/my_steering.py:MySteering`. An exception or non-finite value from `steer()` ends that
+  episode as `tracker_error` (type, message, code location); the rest of the comparison continues.
+- The explorer's `+ 새 실행` (new run) dialog selects trackers and takes steering law files too. Suite YAML uses the
+  `trackers`, `custom_trackers`, `tracker_config` and `baseline_tracker` keys.
 
 ## 6. Command line
 
@@ -348,7 +387,7 @@ raceplan/
 ├─ src/raceplan/          # the package
 │  ├─ common/             # map reading (ROS map format), occupancy grid, vehicle, scenario and result types
 │  ├─ planners/           # Planner base class, Dijkstra, A*, Hybrid A*, custom planner loading and execution (execution.py)
-│  ├─ controllers/        # Pure Pursuit steering, PID speed
+│  ├─ controllers/        # trackers: Pure Pursuit, steering laws (steering.py) on shared speed control, registry.py, user steering law loader
 │  ├─ simulator/          # kinematic bicycle model, driving noise
 │  ├─ experiment.py       # planner × seed comparison → comparison.csv, trajectories, paths, manifest
 │  ├─ analyze.py          # analysis of saved results (analysis/: episodes, pairs, totals)
@@ -389,8 +428,8 @@ raceplan/
 ## 9. Development and contributing
 
 ```powershell
-uv sync --locked --extra dev
-uv run --locked --extra dev python -m pytest -q
+uv sync --locked --extra dev --extra mpc
+uv run --locked --extra dev --extra mpc python -m pytest -q
 ```
 
 - **Tests and CI**: GitHub Actions (`.github/workflows/ci.yml`) runs the full test suite and a package check on every
@@ -436,6 +475,9 @@ is included as a build output)
 | [pytest](https://pytest.org/) | tests (development) | MIT |
 | [PyInstaller](https://pyinstaller.org/) | Windows exe build; notices ship in the exe's `licenses/` | GPL-2.0 with bootloader exception |
 | [uv](https://github.com/astral-sh/uv) | locked installs and package builds (development) | MIT, Apache-2.0 |
+| [OSQP](https://osqp.org/) | QP solving for the MPC tracker (optional `mpc` dependency, included in the exe) | Apache-2.0 |
+| [SciPy](https://scipy.org/) | sparse matrices used by OSQP (optional `mpc` dependency, included in the exe) | BSD-3-Clause |
+| [Jinja2](https://jinja.palletsprojects.com/), [MarkupSafe](https://markupsafe.palletsprojects.com/) | imported by OSQP (included in the exe) | BSD-3-Clause |
 
 **Algorithm and model references** (implemented in this repository from their descriptions)
 
@@ -445,6 +487,13 @@ is included as a build output)
 - D. Dolgov, S. Thrun, M. Montemerlo, J. Diebel, "Path Planning for Autonomous Vehicles in Unknown Semi-structured
   Environments," *IJRR* 29(5), 2010. (Hybrid A*)
 - R. C. Coulter, "Implementation of the Pure Pursuit Path Tracking Algorithm," CMU-RI-TR-92-01, 1992.
+- G. M. Hoffmann, C. J. Tomlin, M. Montemerlo, S. Thrun, "Autonomous Automobile Trajectory Tracking for Off-Road Driving:
+  Controller Design, Experimental Validation and Racing," *American Control Conference*, 2007. (Stanley)
+- J. M. Snider, "Automatic Steering Methods for Autonomous Automobile Path Tracking," CMU-RI-TR-09-08, 2009. (adaptive Pure Pursuit, LQR)
+- B. Paden, M. Čáp, S. Z. Yong, D. Yershov, E. Frazzoli, "A Survey of Motion Planning and Control Techniques for
+  Self-driving Urban Vehicles," *IEEE Trans. Intelligent Vehicles* 1(1), 2016. (rear-wheel feedback, LQR, MPC)
+- B. Stellato, G. Banjac, P. Goulart, A. Bemporad, S. Boyd, "OSQP: an operator splitting solver for quadratic programs,"
+  *Mathematical Programming Computation* 12(4), 2020. (QP solving in MPC)
 - R. Rajamani, *Vehicle Dynamics and Control*, Springer. (kinematic bicycle model)
 - Maps are read in the ROS `map_server` format (yaml + grayscale image, occupancy thresholds).
 

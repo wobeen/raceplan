@@ -16,6 +16,7 @@ import numpy as np
 
 from raceplan.gui import analysis, run_compare, suite_view
 from raceplan.report import Reader, _load
+from raceplan.trackers_meta import display_tracker_labels, manifest_trackers, row_tracker, unit_label
 
 STATE_FILES = ('suite.json', 'workflow.json', 'comparison_manifest.json')
 SCAN_DEPTH = 3
@@ -24,7 +25,8 @@ EPISODE_NUMBERS = ('tracking_rmse_m', 'completion_time_s', 'goal_distance_m', 'm
                    'planning_time_ms', 'runner_planning_time_ms', 'path_length_m',
                    'driving_min_sampled_clearance_m', 'driving_min_clearance_time_s')
 EPISODE_TEXTS = ('episode_id', 'plan_id', 'planner', 'failure_class', 'planning_status', 'simulation_status',
-                 'planning_error_type', 'planning_error_message', 'planning_error_location')
+                 'planning_error_type', 'planning_error_message', 'planning_error_location',
+                 'tracker_error_type', 'tracker_error_message', 'tracker_error_location')
 PAIR_NUMBERS = ('delta_tracking_rmse_m', 'delta_completion_time_s', 'delta_driving_min_sampled_clearance_m')
 TRACE_FIELDS = {'t': 'time_s', 'x': 'x_m', 'y': 'y_m', 'speed': 'speed_mps',
                 'steering': 'steering_angle_rad', 'error': 'tracking_error_m'}
@@ -216,18 +218,41 @@ def _run_summary(root, folder, meta_cache=None):
     return summary
 
 
-def _episode(row):
+def _episode(row, multi):
     episode = {key: row.get(key, '') for key in EPISODE_TEXTS}
+    episode['tracker'] = row_tracker(row)
+    episode['unit'] = analysis.unit_id(row['planner'], episode['tracker'], multi)
     episode['simulation_seed'] = int(row['simulation_seed'])
     episode.update({key: _number(row.get(key)) for key in EPISODE_NUMBERS})
     return episode
 
 
-def _pair(row):
-    pair = {'planner': row['planner'], 'baseline': row['baseline'], 'simulation_seed': int(row['simulation_seed']),
+def _pair(row, multi):
+    tracker = row_tracker(row)
+    pair = {'planner': row['planner'], 'tracker': tracker, 'unit': analysis.unit_id(row['planner'], tracker, multi),
+            'baseline': row['baseline'], 'baseline_tracker': row.get('baseline_tracker') or tracker,
+            'pairing': row.get('pairing') or 'planner', 'simulation_seed': int(row['simulation_seed']),
             'both_reached': row['both_reached'] == 'True', 'both_driven': row['both_driven'] == 'True'}
     pair.update({key: _number(row.get(key)) for key in PAIR_NUMBERS})
     return pair
+
+
+def run_trackers(manifests):
+    """Ordered tracker kinds over all cases of a run and their labels; units carry the tracker when there are several."""
+    kinds, labels = [], {}
+    for manifest in manifests:
+        for kind in manifest_trackers(manifest):
+            if kind not in kinds:
+                kinds.append(kind)
+        for kind, label in display_tracker_labels(manifest).items():
+            labels.setdefault(kind, label)
+    return kinds, labels
+
+
+def case_units(planners, trackers, labels, multi):
+    """Comparison units of one case, planner by planner (trackers of a planner side by side)."""
+    return [{'id': analysis.unit_id(planner, tracker, multi), 'planner': planner, 'tracker': tracker,
+             'label': unit_label(planner, tracker, labels, multi)} for planner in planners for tracker in trackers]
 
 
 def _reproduce(folder):
@@ -350,20 +375,26 @@ class Explorer:
         return self._run_from(self._loaded(run_id), run_id)
 
     def _run_from(self, entry, run_id):
-        """The run as one loaded snapshot describes it; callers that need more than this pass the same entry on."""
+        """The run as one loaded snapshot describes it; callers that need more than this pass the same entry on.
+        Units (planner x tracker) are named by planner alone unless some case of the run drove several trackers."""
+        trackers, labels = run_trackers(case['manifest'] for case in entry['cases'].values())
+        multi = len(trackers) > 1
         cases = []
         for case in entry['cases'].values():
             manifest = case['manifest']
             map_path = Path(manifest['scenario']['map_path'])
+            own = manifest_trackers(manifest)
             cases.append({'id': case['id'], 'scenario': manifest['scenario'].get('name', ''),
                           'map': map_path.stem, 'map_label': f'{map_path.parent.name}/{map_path.stem}',
                           'planners': list(manifest['planners']), 'seeds': list(manifest['simulation_seeds']),
-                          'baseline': case.get('baseline'),
-                          'episodes': [_episode(row) for row in case['episodes']],
-                          'pairs': [_pair(row) for row in case['pairs']],
+                          'trackers': own, 'multi_tracker': multi,
+                          'units': case_units(manifest['planners'], own, labels, multi),
+                          'baseline': case.get('baseline'), 'baseline_tracker': case.get('baseline_tracker') or own[0],
+                          'episodes': [_episode(row, multi) for row in case['episodes']],
+                          'pairs': [_pair(row, multi) for row in case['pairs']],
                           'reproduce': _reproduce(self._case_folder(entry, case['id']))})
         return {'id': run_id, 'name': entry['folder'].name, 'kind': 'suite' if self._is_suite(entry) else 'batch',
-                'cases': cases, 'coverage': [
+                'trackers': trackers, 'tracker_labels': labels, 'multi_tracker': multi, 'cases': cases, 'coverage': [
             {'case_id': row['case_id'], 'status': row['status'], 'expected': _count(row.get('expected_episode_count')),
              'included': _count(row.get('included_episode_count', 0)) or 0, 'failed_phase': row.get('failed_phase'),
              'error': (row.get('error') or {}).get('message', '')} for row in entry['coverage']]}
@@ -385,8 +416,9 @@ class Explorer:
         The saved totals are checked once the suite has finished writing them (phase complete: complete, partial,
         interrupted and failed alike); while it runs they are not final and are not compared."""
         entry, run = self._suite_cases(run_id)
-        included = [{'id': case['id'], 'planners': list(case['manifest']['planners']), 'rows': case['episodes']}
-                    for case in entry['cases'].values()]
+        units = {case['id']: case['units'] for case in run['cases']}
+        included = [{'id': case['id'], 'planners': list(case['manifest']['planners']), 'units': units[case['id']],
+                     'rows': case['episodes']} for case in entry['cases'].values()]
         leaderboard, matrix = suite_view.totals(included)
         status = entry['state'].get('status')
         if entry['state'].get('phase') != 'complete':
@@ -412,9 +444,11 @@ class Explorer:
         versions = (suite_view.planner_versions(provenance, [(case['id'], case['manifest']) for case in entry['cases'].values()])
                     if provenance is not None else None)
         return {'id': run_id, 'name': run['name'], 'kind': 'suite', 'status': status,
-                'planners': suite_view.planner_order(included),
+                'planners': suite_view.planner_order(included), 'units': suite_view.unit_order(included),
+                'trackers': run['trackers'], 'tracker_labels': run['tracker_labels'], 'multi_tracker': run['multi_tracker'],
                 'seeds': sorted({seed for case in run['cases'] for seed in case['seeds']}),
-                'cases': [{key: case[key] for key in ('id', 'scenario', 'map_label', 'planners', 'seeds', 'baseline')}
+                'cases': [{key: case[key] for key in ('id', 'scenario', 'map_label', 'planners', 'seeds', 'baseline',
+                                                      'trackers', 'baseline_tracker')}
                           for case in run['cases']],
                 'coverage': run['coverage'], 'leaderboard': leaderboard, 'matrix': matrix,
                 'episodes': [{**episode, 'case': case['id']} for case in run['cases'] for episode in case['episodes']],

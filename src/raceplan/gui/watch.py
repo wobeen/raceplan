@@ -1,9 +1,10 @@
-"""Re-run a comparison every time your planner file changes (raceplan-watch FILE.py:CLASS --scenario FILE.yaml).
+"""Re-run a comparison every time your planner or tracker file changes (raceplan-watch FILE.py:CLASS --scenario
+FILE.yaml, or --custom-tracker FILE.py:CLASS for a steering law).
 
 Each run is the same separate process the explorer starts (raceplan.workflow, or raceplan.suite when several
 --scenario files or any noise are given), saved as a new folder under <output-root>/gui-runs, so raceplan-gui shows it
-too. A run that is still going when the file changes again is stopped and recorded as cancelled. Loading a planner
-file executes its code: only watch files you trust.
+too. A run that is still going when the file changes again is stopped and recorded as cancelled. Loading a planner or
+tracker file executes its code: only watch files you trust.
 """
 from __future__ import annotations
 
@@ -20,9 +21,11 @@ import time
 
 from raceplan import experiment
 from raceplan.common import load_scenario
+from raceplan.controllers import DEFAULT_TRACKER, tracker_options
 from raceplan.gui.console import CLOSE_DEADLINE_S, on_console_close
 from raceplan.gui.frozen import default_results, is_frozen
 from raceplan.gui.jobs import NOISE_FIELDS, Busy, JobError, Jobs
+from raceplan.trackers_meta import row_tracker
 
 
 MIN_INTERVAL_S = 0.2  # Each check stats (and on change hashes) every watched file.
@@ -53,7 +56,9 @@ def _outcomes(root, run_id):
                 rows += list(csv.DictReader(stream))
         except OSError:
             continue
-    total, reached = Counter(row['planner'] for row in rows), Counter(row['planner'] for row in rows if row['failure_class'] == 'reached')
+    trackers = {row_tracker(row) for row in rows}
+    unit = (lambda row: f'{row["planner"]} · {row_tracker(row)}') if len(trackers) > 1 else (lambda row: row['planner'])
+    total, reached = Counter(unit(row) for row in rows), Counter(unit(row) for row in rows if row['failure_class'] == 'reached')
     text = ' · '.join(f'{name} {reached[name]}/{count} reached' for name, count in total.items())
     return text if done is None else f'{len(done)}/{len(cases)} case(s) complete: {text}'
 
@@ -96,7 +101,13 @@ def missing_module_hint(name):
 
 def _parser():
     parser = argparse.ArgumentParser(prog='RacePlan.exe watch' if is_frozen() else None, description=__doc__, allow_abbrev=False)
-    parser.add_argument('custom_planners', nargs='+', metavar='FILE.py:CLASS', help='your planner(s); their files are watched')
+    parser.add_argument('custom_planners', nargs='*', metavar='FILE.py:CLASS', help='your planner(s); their files are watched')
+    parser.add_argument('--custom-tracker', action='append', default=[], metavar='FILE.py:CLASS',
+                        help='your steering law (SteeringLaw); its file is watched too; can be given several times')
+    parser.add_argument('--trackers', nargs='+', choices=[option['kind'] for option in tracker_options()],
+                        default=[DEFAULT_TRACKER], metavar='KIND',
+                        help=f'built-in trackers to drive every plan with (default: {DEFAULT_TRACKER})')
+    parser.add_argument('--baseline-tracker', help='tracker pairing baseline (default: the first tracker)')
     parser.add_argument('--scenario', type=Path, action='append', required=True,
                         help='scenario YAML to run; give it several times to run them together as a suite')
     parser.add_argument('--planners', nargs='+', choices=tuple(experiment.PLANNER_FACTORIES), default=['astar'],
@@ -120,6 +131,8 @@ def main(argv=None):
             stream.reconfigure(errors='replace')
     parser = _parser()
     args = parser.parse_args(argv)
+    if not args.custom_planners and not args.custom_tracker:
+        parser.error('give at least one planner FILE.py:CLASS or --custom-tracker FILE.py:CLASS to watch')
     scenarios = [path.resolve() for path in args.scenario]
     for given, path in zip(args.scenario, scenarios):
         if not path.is_file():
@@ -151,6 +164,7 @@ def main(argv=None):
     # Typing the file on the command line is the trust decision the explorer asks for with a checkbox.
     body = {'scenarios': ids, 'planners': args.planners, 'custom_planners': args.custom_planners, 'seeds': seeds,
             'baseline': args.baseline, 'noise': {name: getattr(args, name) for name in NOISE_FIELDS},
+            'trackers': args.trackers, 'custom_trackers': args.custom_tracker, 'baseline_tracker': args.baseline_tracker,
             'trust_user_code': True}
     for name in ('SIGTERM', 'SIGHUP', 'SIGBREAK'):
         if hasattr(signal, name):

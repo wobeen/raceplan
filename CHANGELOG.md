@@ -6,6 +6,23 @@ Notable changes, following Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+추종기 선택: 같은 경로를 여러 추종기로 비교. Selectable path trackers.
+
+### Added
+- 추종기 6종: `pure_pursuit`(기본, 기존과 같은 결과), `stanley`, `adaptive_pure_pursuit`, `rear_wheel_feedback`, `lqr`,
+  `mpc`(조향·가속 동시 결정 제약 MPC, 선택 의존성 `raceplan[mpc]` = OSQP, Windows exe에 포함). MPC를 뺀 추종기는 조향만
+  다르고 속도 제어(PID·목표 속도·접근 감속)는 공통 코드 하나를 씁니다. 기본 게인과 고른 방법은 `docs/TRACKERS.md`.
+- planner × 추종기 조합 실행: `--trackers`, `--tracker-config FILE.yaml`, `--baseline-tracker`(workflow·experiment·suite·watch·탐색기 새 실행).
+  경로는 planner마다 한 번 계획해 추종기끼리 공유합니다. 결과 CSV에 `tracker` 열, 짝비교에 "planner 비교(같은 추종기)"와
+  "추종기 비교(같은 planner)"(`paired.csv`의 `pairing`), `analysis.json` 스키마 3.
+- 사용자 조향 규칙: `SteeringLaw`를 구현한 파일을 `--custom-tracker FILE.py:CLASS`로(예제 `examples/my_steering.py`).
+  `steer()` 예외는 그 에피소드만 `tracker_error`(종류·메시지·코드 위치)로 남기고 탐색기에서 편집기로 이동할 수 있습니다.
+- 탐색기: 추종기 선택·기준 추종기·사용자 조향 규칙 파일, 단위(planner · 추종기)별 리더보드·표·재생, 짝비교 전환,
+  추종기만 다른 두 실행의 실행 비교("추종기 A → B"), MPC 표시 "(조향+가속)".
+
+### Changed
+- `comparison.csv`에 `tracker`, `tracker_error_*` 열이 생겼습니다. 열이 없는 예전 결과는 `pure_pursuit`로 읽습니다.
+
 ## [0.3.1] - 2026-12-06
 
 탐색기 가독성 개선. Explorer readability.

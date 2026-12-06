@@ -112,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
     def _run_options(self):
         jobs = self.server.jobs
         if jobs is None:
-            options = {'enabled': False, 'reason': self.server.run_disabled, 'scenarios': [], 'planners': [],
+            options = {'enabled': False, 'reason': self.server.run_disabled, 'scenarios': [], 'planners': [], 'trackers': [],
                        'timeout_s': None, 'output_folder': None, 'current_job': None}
         else:
             options = jobs.options()
@@ -142,6 +142,8 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             raise BadQuery('seeds must be integers') from None
         options['metric' if path.endswith('delta') else 'x'] = query.get('metric' if path.endswith('delta') else 'x')
+        if path.endswith('delta'):
+            options['pairing'] = query.get('pairing')  # planner (default) or tracker (runs with several trackers)
         return {key: value for key, value in options.items() if value is not None}
 
     def do_GET(self):
@@ -310,10 +312,11 @@ class Handler(BaseHTTPRequestHandler):
             if route[1]:
                 self._json(HTTPStatus.OK, jobs.cancel(route[1]))
             elif route[4]:
-                # Parses the file (ast) and lists its planner classes; it is not imported or run.
-                if not isinstance(body, dict) or set(body) != {'file'}:
-                    raise JobError('give {"file": PATH}')
-                self._json(HTTPStatus.OK, planner_classes(body['file']))
+                # Parses the file (ast) and lists its planner (or, with kind tracker, steering law) classes; it is not
+                # imported or run.
+                if not isinstance(body, dict) or not {'file'} <= set(body) <= {'file', 'kind'}:
+                    raise JobError('give {"file": PATH} and optionally "kind": "planner" or "tracker"')
+                self._json(HTTPStatus.OK, planner_classes(body['file'], body.get('kind', 'planner')))
             elif route[5]:
                 # The editor panel: read, save (only over the text it read) or create a planner file; never runs it.
                 if route[6] == 'save':

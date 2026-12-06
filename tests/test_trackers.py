@@ -250,3 +250,22 @@ def test_custom_steering_law_runs_and_errors_are_isolated(tmp_path, monkeypatch)
     assert broken[0]['tracker_error_type'] == 'RuntimeError' and broken[0]['tracker_error_message'] == 'boom'
     assert broken[0]['tracker_error_location'].startswith(f'File "{law}", line ')
     assert manifest['custom_tracker_sources']['zero_steer']['sha256']
+
+
+@pytest.mark.skipif(mpc_unavailable() is not None, reason='OSQP not installed (pip install "raceplan[mpc]")')
+def test_mpc_ignores_a_finite_solution_the_solver_did_not_solve():
+    """A max-iteration result may still carry a finite x; the tracker must not apply it."""
+    from types import SimpleNamespace
+    import osqp
+    path = _straight()
+    tracker = make_tracker(path, baseline_vehicle(), tracker_config('mpc'))
+    pose = Pose2D(0.0, 0.3, 0.2)
+    tracker.command(pose, 0.5, 0.05)  # sets up the solver
+    bogus = SimpleNamespace(x=__import__('numpy').full(2 * tracker.params.horizon_steps, 0.4),
+                            info=SimpleNamespace(status_val=osqp.SolverStatus.OSQP_MAX_ITER_REACHED,
+                                                 status='maximum iterations reached'))
+    tracker._solver.solve = lambda **_: bogus
+    command = tracker.command(pose, 0.5, 0.05)
+    assert command.acceleration == tracker.config.speed_pid.output_min
+    assert command.steering_angle == pytest.approx(0.0, abs=1e-9)  # straight path: feed-forward is zero
+    assert tracker.last_solver_status == 'maximum iterations reached'

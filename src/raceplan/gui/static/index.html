@@ -228,17 +228,31 @@ const S={runs:[],run:null,case:null,all:false,ov:null,root:null,detail:null,seed
 
 function group(cls){if(cls==='reached')return 'ok';if(cls==='timeout')return 'to';if(cls.endsWith('collision'))return 'col';return 'pe'}
 const OUT={ok:['t-ok','✓','var(--teal)'],col:['t-col','✕','var(--red)'],to:['t-to','⏱','var(--amb)'],pe:['t-pe','!','var(--vio)']};
-function outLabel(cls){return {reached:'도달',driving_collision:'충돌',initial_collision:'시작 충돌',timeout:'시간 초과',planning_error:'계획 오류'}[cls]||'계획 실패'}
+function outLabel(cls){return {reached:'도달',driving_collision:'충돌',initial_collision:'시작 충돌',timeout:'시간 초과',planning_error:'계획 오류',tracker_error:'추종기 오류'}[cls]||'계획 실패'}
 const fmt=(v,d=3)=>v===null||v===undefined?'—':(+v).toFixed(d);
 function median(a){const s=a.filter(v=>v!==null&&v!==undefined).sort((x,y)=>x-y);if(!s.length)return null;const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2}
 /* 전체 보기(S.all): suite의 모든 완료 case를 한꺼번에. 집계·대조는 서버(/api/suite/overview), 지도·재생은 case를 고른 뒤에만 */
-const planners=()=>S.case?S.case.planners:S.all&&S.ov?S.ov.planners:[];
+/* 비교 단위(unit) = planner × 추종기. 추종기가 하나인 실행의 unit id는 planner 이름 그대로(화면·주소가 예전과 같다),
+   여럿이면 planner:추종기. 색은 planner마다, 추종기는 궤적 점선 무늬와 이름(planner · 추종기)으로 가른다 */
+const units=()=>S.case?S.case.units:S.all&&S.ov?S.ov.units:[];
+const planners=()=>units().map(u=>u.id);
+const unitOf=id=>units().find(u=>u.id===id);
+const uLabel=id=>(unitOf(id)||{}).label??id;
+const multiT=()=>!!(S.run&&S.run.multi_tracker);
+const trLabel=k=>((S.run&&S.run.tracker_labels)||{})[k]||k;
+const plOf=id=>(unitOf(id)||{planner:id}).planner;
 const pIndex=p=>planners().indexOf(p);
-const color=p=>COLORS[pIndex(p)%COLORS.length];
+const color=p=>{const ps=[...new Set(units().map(u=>u.planner))],i=ps.indexOf(plOf(p));return COLORS[(i<0?pIndex(p):i)%COLORS.length]};
+const DASHES=['','7 4','2 4','9 3 2 3','4 2'];
+const tDash=p=>{const u=unitOf(p);return u&&multiT()?DASHES[Math.max(0,S.run.trackers.indexOf(u.tracker))%DASHES.length]:''};
 const badge=p=>String(pIndex(p)+1).padStart(2,'0');
 const eps=()=>S.case?S.case.episodes:S.all&&S.ov?S.ov.episodes:[];
 const allSeeds=()=>S.case?S.case.seeds:S.all&&S.ov?S.ov.seeds:[];
-const ep=(p,s)=>eps().find(e=>e.planner===p&&e.simulation_seed===s);
+const ep=(p,s)=>eps().find(e=>e.unit===p&&e.simulation_seed===s);
+/* 기준 unit: 지금 case의 기준 planner를 기준 추종기로 */
+const baseUnit=()=>S.case&&S.case.baseline!=null?(multiT()?`${S.case.baseline}:${S.case.baseline_tracker}`:S.case.baseline):null;
+/* 실행 목록·실행 비교 머리말의 추종기: 기본(Pure Pursuit 하나)이면 예전처럼 쓰지 않는다 */
+function trText(m){const t=m&&m.trackers||[];return t.length&&!(t.length===1&&t[0].kind==='pure_pursuit')?'추종기 '+t.map(x=>x.label).join(', '):''}
 /* 표본 유효성(valid)은 서버 analysis.trace_valid 한 곳에서 정한다. 무효 궤적은 재생·시계열에 쓰지 않는다 */
 const rawTrace=e=>e&&S.detail?S.detail.traces[e.episode_id]:null;
 const trace=e=>{const tr=rawTrace(e);return tr&&tr.valid?tr:null};
@@ -252,8 +266,8 @@ function renderRuns(){$('runCount').textContent=S.runs.length+'개';
  $('runs').innerHTML=S.runs.map(r=>{const c={ok:0,col:0,to:0,pe:0};Object.entries(r.outcomes).forEach(([k,v])=>{if(k)c[group(k)]+=v});const n=r.episodes||1;
   const bar=r.episodes?`<div class="mini">${[['ok','teal'],['col','red'],['to','amb'],['pe','vio']].map(([k,v])=>`<i style="width:${c[k]/n*100}%;background:var(--${v})"></i>`).join('')}</div>`:'';
   const note=r.status==='complete'?`${r.episodes} ep · 도달 ${c.ok}`:esc(r.status);
-  const ver=verText(r.meta);
-  return `<div class="setrow ${S.run&&S.run.id===r.id?'on':''}" data-id="${esc(r.id)}" title="${esc(r.id)}"><b>${esc(r.name)}${S.fresh.has(r.id)?'<span class="fresh" title="이 화면을 연 뒤 새로 생긴 결과">새</span>':''}</b>${r.id.includes('/')?`<small>${esc(r.id.slice(0,r.id.lastIndexOf('/')))}</small>`:''}<small>${r.kind==='suite'?'suite':'batch'} · ${note}</small>${ver?`<small class="ver" title="${esc(verTitle(r.meta))}">${esc(ver)}</small>`:''}${bar}</div>`}).join('');
+  const ver=verText(r.meta),trk=trText(r.meta);
+  return `<div class="setrow ${S.run&&S.run.id===r.id?'on':''}" data-id="${esc(r.id)}" title="${esc(r.id)}"><b>${esc(r.name)}${S.fresh.has(r.id)?'<span class="fresh" title="이 화면을 연 뒤 새로 생긴 결과">새</span>':''}</b>${r.id.includes('/')?`<small>${esc(r.id.slice(0,r.id.lastIndexOf('/')))}</small>`:''}<small>${r.kind==='suite'?'suite':'batch'} · ${note}</small>${trk?`<small class="ver">${esc(trk)}</small>`:''}${ver?`<small class="ver" title="${esc(verTitle(r.meta))}">${esc(ver)}</small>`:''}${bar}</div>`}).join('');
  if(S.view==='runs'&&S.rc&&$('rcA'))rcCtl(S.rc.b.id,S.rc.a?S.rc.a.id:'')}  // 새로 생긴 실행(watch 결과 등)도 A로 고를 수 있게
 /* 실행의 버전 표시: 사용자 플래너 파일 sha256 앞 8자리(여럿이면 +N), 한 planner가 case마다 다른 버전이면 "버전 혼합", watch 회차 */
 function verText(m){if(!m)return'';const shas=[...new Set(Object.values(m.versions).flat().map(v=>String(v.sha256||'')))].map(s=>s.slice(0,8));  // 서로 다른 파일 내용 수(전체 해시 기준)
@@ -301,7 +315,7 @@ async function openAll(token=null,want=null,keep=false){if(token===null){token=+
  if(before){if(before.p.some(p=>S.cPl[p]===false))planners().forEach(p=>{if(!before.p.includes(p))S.cPl[p]=false});
   if(before.s.some(s=>S.cSeed[s]===false))allSeeds().forEach(s=>{if(!before.s.includes(s))S.cSeed[s]=false})}
  $('caseSel').value='*';$('seedSel').innerHTML='';$('seedSel').hidden=true;
- if(!ov.planners.includes(S.sel))S.sel=ov.planners[0]??null;
+ {const ps=planners();if(!ps.includes(S.sel))S.sel=ps[0]??null}
  if(want)applyAllWant(want);
  S.loading=0;if($('covCsv'))$('covCsv').disabled=false;renderAll()}
 /* pick = {planner, seed}: 전체 보기의 행·셀·점에서 들어갈 때 그 에피소드를 바로 고른다(주소 기록은 한 번) */
@@ -311,12 +325,12 @@ async function openCase(id,token=null,want=null,pick=null){if(token===null){toke
  if(token!==S.token)return;
  S.all=false;S.ov=null;$('seedSel').hidden=false;
  if(S.sort.key==='case'){if(want)want.warn.push('표 정렬 case는 전체 보기에서만 쓸 수 있어 planner 순으로 정렬합니다');S.sort={key:'planner',dir:1}}
- S.case=S.run.cases.find(c=>c.id===id);S.detail=detail;S.detailKey=key;$('caseSel').value=id;S.cmp=null;S.ra=S.rb=null;S.cPl={};S.cSeed={};S.on={};S.case.planners.forEach(p=>S.on[p]=true);
- if(pick&&pick.cPl){S.case.planners.forEach(p=>{if(p in pick.cPl)S.cPl[p]=pick.cPl[p]});S.case.seeds.forEach(s=>{if(s in pick.cSeed)S.cSeed[s]=pick.cSeed[s]})}  // 전체 비교에서 고른 planner·seed 필터를 이 case에도 유지
+ S.case=S.run.cases.find(c=>c.id===id);S.detail=detail;S.detailKey=key;$('caseSel').value=id;S.cmp=null;S.ra=S.rb=null;S.cPl={};S.cSeed={};S.on={};planners().forEach(p=>S.on[p]=true);
+ if(pick&&pick.cPl){planners().forEach(p=>{if(p in pick.cPl)S.cPl[p]=pick.cPl[p]});S.case.seeds.forEach(s=>{if(s in pick.cSeed)S.cSeed[s]=pick.cSeed[s]})}  // 전체 비교에서 고른 planner·seed 필터를 이 case에도 유지
  S.seed=S.case.seeds[0];$('seedSel').innerHTML=S.case.seeds.map(s=>`<option value="${esc(s)}">seed ${esc(s)}</option>`).join('');
- S.sel=(eps().find(e=>group(e.failure_class)!=='ok')||eps()[0]||{}).planner??S.case.planners[0];
- if(pick&&S.case.planners.includes(pick.planner))S.sel=pick.planner;
- const first=eps().find(e=>e.planner===S.sel&&group(e.failure_class)!=='ok')||eps().find(e=>e.planner===S.sel);if(first)S.seed=first.simulation_seed;
+ S.sel=(eps().find(e=>group(e.failure_class)!=='ok')||eps()[0]||{}).unit??planners()[0];
+ if(pick&&planners().includes(pick.planner))S.sel=pick.planner;
+ const first=eps().find(e=>e.unit===S.sel&&group(e.failure_class)!=='ok')||eps().find(e=>e.unit===S.sel);if(first)S.seed=first.simulation_seed;
  if(pick&&S.case.seeds.includes(pick.seed))S.seed=pick.seed;
  if(want)applyCaseWant(want);$('seedSel').value=String(S.seed);
  const ends=Object.values(detail.traces).filter(t=>t.valid).map(t=>t.t[t.t.length-1]);S.tMax=Math.max(1,...ends);S.t=S.tMax;
@@ -358,16 +372,16 @@ $('cov').onclick=e=>{if(!S.run||S.loading)return;if(e.target.closest('#covCsv'))
  else if(e.target.closest('#htmlExp')){const b=e.target.closest('#htmlExp');b.disabled=true;b.textContent='만드는 중…';
   download('/api/export/report.html?'+new URLSearchParams({run:S.run.id}),'리포트').finally(()=>{b.disabled=false;b.textContent='리포트 ↓'})}};
 
-function renderGrid(){$('grid').innerHTML=planners().map(p=>`<div class="slot ${S.all||S.on[p]?'':'off'} ${S.sel===p?'sel':''}" data-p="${esc(p)}"><div class="num" style="background-color:${color(p)}">${badge(p)}</div><div><b>${esc(p)}</b><small>${S.all?'전체 합계 보기':S.on[p]?'트랙 표시 중':'트랙에서 숨김'}</small></div></div>`).join('')}
+function renderGrid(){$('grid').innerHTML=planners().map(p=>`<div class="slot ${S.all||S.on[p]?'':'off'} ${S.sel===p?'sel':''}" data-p="${esc(p)}"><div class="num" style="background-color:${color(p)}">${badge(p)}</div><div><b>${esc(uLabel(p))}</b><small>${S.all?'전체 합계 보기':S.on[p]?'트랙 표시 중':'트랙에서 숨김'}</small></div></div>`).join('')}
 $('grid').onclick=e=>{const s=e.target.closest('.slot');if(s){S.sel=s.dataset.p;if(S.view==='cmp'&&S.panel==='replay'&&S.sel!==S.ra)S.rb=S.sel;renderAll()}};  // 재생 중 고른 planner는 B가 된다
 
 /* 리더보드: 현재 지도의 전체 seed */
 function renderLeaderboard(){if(S.all){renderAllLeaderboard();return}if(!S.case){$('lb').innerHTML='';$('lbNote').textContent='';return}
- const rows=planners().map(p=>{const a=eps().filter(e=>e.planner===p),ok=a.filter(e=>e.failure_class==='reached'),c={ok:0,col:0,to:0,pe:0};a.forEach(e=>c[group(e.failure_class)]++);
+ const rows=planners().map(p=>{const a=eps().filter(e=>e.unit===p),ok=a.filter(e=>e.failure_class==='reached'),c={ok:0,col:0,to:0,pe:0};a.forEach(e=>c[group(e.failure_class)]++);
   return{p,a,c,rate:a.length?ok.length/a.length:0,rmse:median(ok.map(e=>e.tracking_rmse_m)),ms:median(a.map(e=>e.runner_planning_time_ms??e.planning_time_ms))}}).sort((x,y)=>y.rate-x.rate||(x.rmse??1e9)-(y.rmse??1e9));
  $('lbNote').textContent='정렬: 도달률 높은 순 → 추종 오차 작은 순 · seed '+S.case.seeds.length+'개';
  $('lb').innerHTML='<div class="lb"><span></span><span class="hd">#</span><span class="hd">planner · 결과 구성(막대 색)</span><span class="hd r" title="도달한 에피소드의 추종 오차 RMSE 중앙값 (m), 작을수록 좋음">추종 오차 (m)</span><span class="hd r" title="계획 시간 중앙값 (ms), 실측값이 있으면 실측">계획 시간 (ms)</span>'+rows.map(r=>{const n=r.a.length||1;
-  return `<div class="row" data-p="${esc(r.p)}"><input type="checkbox" data-p="${esc(r.p)}" ${S.on[r.p]?'checked':''} title="트랙에 표시" aria-label="${esc(r.p)} 트랙에 표시"><div class="num" style="background-color:${color(r.p)}">${badge(r.p)}</div><div style="min-width:0"><b>${esc(r.p)}</b> <small>${r.c.ok}/${r.a.length} 도달</small><div class="bar">${[['ok','teal'],['col','red'],['to','amb'],['pe','vio']].map(([k,v])=>`<i style="width:${r.c[k]/n*100}%;background:var(--${v})"></i>`).join('')}</div></div><span class="r" style="font-weight:700">${r.rmse===null?'n/a':r.rmse.toFixed(3)}</span><span class="r">${fmt(r.ms,2)}</span></div>`}).join('')+'</div>'}
+  return `<div class="row" data-p="${esc(r.p)}"><input type="checkbox" data-p="${esc(r.p)}" ${S.on[r.p]?'checked':''} title="트랙에 표시" aria-label="${esc(uLabel(r.p))} 트랙에 표시"><div class="num" style="background-color:${color(r.p)}">${badge(r.p)}</div><div style="min-width:0"><b>${esc(uLabel(r.p))}</b> <small>${r.c.ok}/${r.a.length} 도달</small><div class="bar">${[['ok','teal'],['col','red'],['to','amb'],['pe','vio']].map(([k,v])=>`<i style="width:${r.c[k]/n*100}%;background:var(--${v})"></i>`).join('')}</div></div><span class="r" style="font-weight:700">${r.rmse===null?'n/a':r.rmse.toFixed(3)}</span><span class="r">${fmt(r.ms,2)}</span></div>`}).join('')+'</div>'}
 $('lb').onchange=e=>{if(e.target.type==='checkbox'){S.on[e.target.dataset.p]=e.target.checked;buildStatic();renderAll()}};
 $('lb').onclick=e=>{if(e.target.type==='checkbox')return;const r=e.target.closest('.row');if(r){S.sel=r.dataset.p;renderAll()}};
 /* 전체 보기 리더보드: 서버가 검증된 case 원본 행으로 계산한 합계(suite summary.csv와 같은 정의). 포함 범위를 제목에 밝힌다 */
@@ -376,25 +390,25 @@ function renderAllLeaderboard(){const ov=S.ov,done=ov.coverage.filter(c=>c.statu
  $('lbNote').textContent=`${done}/${ov.coverage.length} case 합계 · ${rec}/${exp??'?'} 기록 · 정렬: 도달률 → 추종 오차`;
  $('lb').innerHTML='<div class="lb"><span></span><span class="hd">#</span><span class="hd">planner · 결과 구성 (전체 case)</span><span class="hd r" title="도달한 에피소드의 추종 오차 RMSE 중앙값 (m), 작을수록 좋음">추종 오차 (m)</span><span class="hd r" title="도달한 에피소드의 완료 시간 중앙값 (s), 작을수록 좋음">완료 시간 (s)</span>'+rows.map(r=>{const n=r.episodes_recorded||1,c={ok:0,col:0,to:0,pe:0};Object.entries(r.outcomes).forEach(([k,v])=>{if(k)c[group(k)]+=v});
   /* 줄 안에는 도달 수만(1280×720에서 planner 5개가 한 화면에 들어가게). 실패 구성은 막대 색과 제목(마우스)에 있다 */
-  const detail=`충돌 ${r.collisions} · 시간 초과 ${r.timeouts} · 계획 실패 ${r.planning_failures}${r.planning_errors?` (오류 ${r.planning_errors})`:''}`;
-  return `<div class="row" data-p="${esc(r.planner)}" title="${esc(r.planner+' — '+r.reached+'/'+r.episodes_recorded+' 도달 · '+detail)}"><span></span><div class="num" style="background-color:${color(r.planner)}">${badge(r.planner)}</div><div style="min-width:0"><b>${esc(r.planner)}</b> <small>${r.reached}/${r.episodes_recorded} 도달</small><div class="bar">${[['ok','teal'],['col','red'],['to','amb'],['pe','vio']].map(([k,v])=>`<i style="width:${c[k]/n*100}%;background:var(--${v})"></i>`).join('')}</div></div><span class="r" style="font-weight:700">${r.success_median_tracking_rmse_m===null?'n/a':r.success_median_tracking_rmse_m.toFixed(3)}</span><span class="r">${fmt(r.success_median_completion_time_s,2)}</span></div>`}).join('')+'</div>'}
+  const detail=`충돌 ${r.collisions} · 시간 초과 ${r.timeouts} · 계획 실패 ${r.planning_failures}${r.planning_errors?` (오류 ${r.planning_errors})`:''}${r.tracker_errors?` · 추종기 오류 ${r.tracker_errors}`:''}`;
+  return `<div class="row" data-p="${esc(r.unit)}" title="${esc(r.label+' — '+r.reached+'/'+r.episodes_recorded+' 도달 · '+detail)}"><span></span><div class="num" style="background-color:${color(r.unit)}">${badge(r.unit)}</div><div style="min-width:0"><b>${esc(r.label)}</b> <small>${r.reached}/${r.episodes_recorded} 도달</small><div class="bar">${[['ok','teal'],['col','red'],['to','amb'],['pe','vio']].map(([k,v])=>`<i style="width:${c[k]/n*100}%;background:var(--${v})"></i>`).join('')}</div></div><span class="r" style="font-weight:700">${r.success_median_tracking_rmse_m===null?'n/a':r.success_median_tracking_rmse_m.toFixed(3)}</span><span class="r">${fmt(r.success_median_completion_time_s,2)}</span></div>`}).join('')+'</div>'}
 
 /* 에피소드 표 */
 const COLS=[['planner','planner',0,'planner 이름'],['simulation_seed','seed',0,'주행 잡음 seed'],['failure_class','결과',0,'도달·충돌·시간 초과·계획 실패'],['tracking_rmse_m','추종 오차<br>(m)',1,'계획 경로에서 벗어난 정도(RMSE), 작을수록 좋음'],['completion_time_s','완료 시간<br>(s)',1,'목표 도달까지 걸린 시간, 작을수록 좋음'],['driving_min_sampled_clearance_m','최소 여유<br>(m)',1,'주행 중 차체와 장애물 사이 가장 가까운 거리(clearance), 클수록 안전']];
-const CASE_COL=['case','case',0];
+const CASE_COL=['case','case',0],TRACKER_COL=['tracker','추종기',0,'경로 추종기(조향 규칙)'];
 function renderTable(){const eb=$('epCsv'),can=!!S.case||S.all&&eps().length>0;eb.disabled=!can;
  eb.title=!can?'완료된 case가 없습니다':S.all?`모든 완료 case의 에피소드 CSV — ${FILTER_LABEL[S.filter]}, 첫 열 case_id (case 순서·저장 값 그대로, 화면 정렬과 무관)`:`에피소드 CSV — ${FILTER_LABEL[S.filter]}, 일치하는 모든 행 (저장 순서·저장 값 그대로, 화면 정렬과 무관)`;eb.setAttribute('aria-label',eb.title);
  if(!S.case&&!S.all){$('tnote').innerHTML='';$('table').innerHTML=S.run?`<div class="empty">표시할 완료 case가 없습니다</div>`:'';return}
  if(S.all&&!eps().length){$('tnote').innerHTML='';$('table').innerHTML='<div class="empty">완료된 case가 없어 에피소드가 없습니다.\n상단 coverage에서 이유를 보세요</div>';return}
- const cols=S.all?[CASE_COL,...COLS]:COLS,{key,dir}=S.sort;let rows=eps().filter(e=>S.filter==='all'||(S.filter==='ok')===(e.failure_class==='reached'));
+ const cols=[...(S.all?[CASE_COL]:[]),COLS[0],...(multiT()?[TRACKER_COL]:[]),...COLS.slice(1)],{key,dir}=S.sort;let rows=eps().filter(e=>S.filter==='all'||(S.filter==='ok')===(e.failure_class==='reached'));
  rows=[...rows].sort((a,b)=>{const x=a[key],y=b[key],nx=x===null||x===undefined,ny=y===null||y===undefined;if(nx!==ny)return nx?1:-1;  // 값 없음은 방향과 무관하게 끝
   if(!nx){if(x<y)return -dir;if(x>y)return dir}return (a.case??'').localeCompare(b.case??'')||a.simulation_seed-b.simulation_seed});
  /* 선택이 표 필터에 가려지면 숨긴 행을 끼워 넣지 않고(CSV 범위와 같게) 알린다 */
- const hidden=!S.all&&!!ep(S.sel,S.seed)&&!rows.some(e=>e.planner===S.sel&&e.simulation_seed===S.seed);
+ const hidden=!S.all&&!!ep(S.sel,S.seed)&&!rows.some(e=>e.unit===S.sel&&e.simulation_seed===S.seed);
  $('tnote').innerHTML=`<span>표시 <b>${rows.length}</b> / 전체 ${eps().length}행${S.all?` · ${S.ov.cases.length} case`:''}</span>`+(hidden?`<span class="hid" title="${esc(`선택 ${S.sel} / seed ${S.seed} — '${FILTER_LABEL[S.filter]}' 필터로 숨김`)}">· 선택 행 숨김('${FILTER_LABEL[S.filter]}')</span><button class="lnk" id="showAll">전체 보기로 전환</button>`:'')+(S.all?'<span class="hid">· 행을 누르면 그 case의 지도로 들어갑니다</span>':'');
  const top=$('table').scrollTop;
  $('table').innerHTML=`<table><thead><tr>${cols.map(([k,l,n,tip])=>`<th class="${n?'n':''}" data-k="${k}" title="${esc((tip||l)+' · 눌러서 정렬')}">${l}${k===key?(dir>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(e=>{const g=group(e.failure_class);
-  return `<tr class="${!S.all&&e.planner===S.sel&&e.simulation_seed===S.seed?'sel':''}" data-p="${esc(e.planner)}" data-s="${e.simulation_seed}"${S.all?` data-c="${esc(e.case)}"`:''}>${S.all?`<td class="pl" title="${esc(e.case)}">${esc(e.case)}</td>`:''}<td class="pl" title="${esc(e.planner)}"><span class="dot" style="background:${color(e.planner)}"></span>${esc(e.planner)}</td><td>${e.simulation_seed}</td><td><span class="tag ${OUT[g][0]}">${esc(outLabel(e.failure_class))}</span></td><td class="n">${fmt(e.tracking_rmse_m)}</td><td class="n">${fmt(e.completion_time_s,2)}</td><td class="n">${fmt(e.driving_min_sampled_clearance_m)}</td></tr>`}).join('')}</tbody></table>`;$('table').scrollTop=top;
+  return `<tr class="${!S.all&&e.unit===S.sel&&e.simulation_seed===S.seed?'sel':''}" data-p="${esc(e.unit)}" data-s="${e.simulation_seed}"${S.all?` data-c="${esc(e.case)}"`:''}>${S.all?`<td class="pl" title="${esc(e.case)}">${esc(e.case)}</td>`:''}<td class="pl" title="${esc(e.planner)}"><span class="dot" style="background:${color(e.unit)}"></span>${esc(e.planner)}</td>${multiT()?`<td class="pl" title="${esc(e.tracker)}">${esc(trLabel(e.tracker))}</td>`:''}<td>${e.simulation_seed}</td><td><span class="tag ${OUT[g][0]}">${esc(outLabel(e.failure_class))}</span></td><td class="n">${fmt(e.tracking_rmse_m)}</td><td class="n">${fmt(e.completion_time_s,2)}</td><td class="n">${fmt(e.driving_min_sampled_clearance_m)}</td></tr>`}).join('')}</tbody></table>`;$('table').scrollTop=top;
  /* 선택·필터가 바뀌었을 때만(표가 보일 때) 선택 행을 고정 헤더 아래로 보이게 한다. 일반 재렌더는 스크롤을 건드리지 않는다 */
  const sk=`${S.run.id}|${S.case?S.case.id:'*'}|${S.sel}|${S.seed}|${S.filter}`,tw=$('table'),row=tw.querySelector('tbody tr.sel');
  if(S.view==='explore'&&sk!==S.tableKey){S.tableKey=sk;if(row){const head=tw.querySelector('thead').getBoundingClientRect().height,rr=row.getBoundingClientRect(),y=rr.top-tw.getBoundingClientRect().top+tw.scrollTop;
@@ -416,12 +430,12 @@ function mapLayers(paths){const g=S.detail.grid,m=Math.max(W(),H())/60;
  return s+`<text x="${PX(go.x)}" y="${PY(go.y)-(tol||m)-m*.5}" font-size="${m*1.4}" font-weight="700" fill="#1c1c1e" text-anchor="middle">GOAL</text>`}
 const planLine=(id,c)=>S.detail.paths[id]?`<polyline points="${S.detail.paths[id].map(q=>PX(q[0])+','+PY(q[1])).join(' ')}" fill="none" stroke="${c}" stroke-opacity=".55" stroke-dasharray="5 4" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`:'';
 function buildStatic(){$('track').setAttribute('viewBox',`0 0 ${W()} ${H()}`);let paths='';
- planners().forEach(p=>{if(!S.on[p])return;const e=eps().find(x=>x.planner===p&&S.detail.paths[x.plan_id]);if(e)paths+=planLine(e.plan_id,color(p))});
+ const drawn=new Set();planners().forEach(p=>{if(!S.on[p])return;const e=eps().find(x=>x.unit===p&&S.detail.paths[x.plan_id]);if(e&&!drawn.has(e.plan_id)){drawn.add(e.plan_id);paths+=planLine(e.plan_id,color(p))}});  // 추종기끼리는 같은 계획 경로를 쓴다
  $('trStatic').innerHTML=mapLayers(paths)}
 function indexAt(ts,t){let lo=0,hi=ts.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(ts[mid]<=t)lo=mid;else hi=mid-1}return lo}
 /* 실제 궤적(0..n 표본)과 차량 표시; crash면 마지막 위치에 충돌 링 */
 function vehicle(p,tr,n,sel,crash){const m=Math.max(W(),H())/60,pts=[];for(let i=0;i<=n;i++)pts.push(PX(tr.x[i])+','+PY(tr.y[i]));const cx=PX(tr.x[n]),cy=PY(tr.y[n]),c=color(p);
- return `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-width="${sel?4:2.5}" stroke-linecap="round" stroke-linejoin="round" opacity="${sel?1:.75}" vector-effect="non-scaling-stroke"/>`+
+ return `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-width="${sel?4:2.5}" stroke-linecap="round" stroke-linejoin="round" opacity="${sel?1:.75}"${tDash(p)?` stroke-dasharray="${tDash(p)}"`:''} vector-effect="non-scaling-stroke"/>`+
   `<g transform="translate(${cx},${cy})"><rect x="${-m}" y="${-m*.8}" width="${m*2}" height="${m*1.6}" rx="${m*.4}" fill="${c}" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/><text y="${m*.42}" text-anchor="middle" font-size="${m*1.15}" font-weight="700" fill="#fff">${badge(p)}</text></g>`+
   (crash?`<circle cx="${cx}" cy="${cy}" r="${m*1.7}" fill="none" stroke="#ff3b30" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`:'')}
 function drawDyn(){if(!S.detail){$('trDyn').innerHTML='';return}let s='';
@@ -437,8 +451,8 @@ function renderMatrix(){const on=S.all&&!!S.ov;$('matrix').hidden=!on;$('track')
  const cell=(c,p)=>{const x=(ov.matrix[c.case_id]||{})[p];
   if(c.status!=='complete')return `<td class="na" title="${esc(`${c.case_id}: ${c.status}${c.error?' — '+c.error:''}`)}">—</td>`;
   if(!x)return '<td class="na" title="이 case에 없는 planner">·</td>';const r=x.episodes_recorded?x.reached/x.episodes_recorded:0;
-  return `<td class="c ${S.sel===p?'sel':''}" data-c="${esc(c.case_id)}" data-p="${esc(p)}" tabindex="0" role="button" style="background:rgba(52,199,89,${(.08+r*.42).toFixed(2)})" title="${esc(`${p} · ${c.case_id}: 도달 ${x.reached}/${x.episodes_recorded} · 충돌 ${x.collisions} · 시간 초과 ${x.timeouts} · 계획 실패 ${x.planning_failures} — 눌러서 이 case 열기`)}">${x.reached}/${x.episodes_recorded}</td>`};
- $('matrix').innerHTML=pager+`<table><thead><tr><th>planner</th>${cov.map(c=>`<th class="${c.status==='complete'?'':'bad'}" data-c="${esc(c.case_id)}" title="${esc(c.case_id)}">${esc(c.case_id)}<small>${c.status==='complete'?`${c.included}/${c.expected??'?'} 기록`:esc(c.status)}</small></th>`).join('')}</tr></thead><tbody>${planners().map(p=>`<tr><th data-p="${esc(p)}" class="${S.sel===p?'sel':''}"><span class="dot" style="background:${color(p)}"></span>${esc(p)}</th>${cov.map(c=>cell(c,p)).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<td class="c ${S.sel===p?'sel':''}" data-c="${esc(c.case_id)}" data-p="${esc(p)}" tabindex="0" role="button" style="background:rgba(52,199,89,${(.08+r*.42).toFixed(2)})" title="${esc(`${uLabel(p)} · ${c.case_id}: 도달 ${x.reached}/${x.episodes_recorded} · 충돌 ${x.collisions} · 시간 초과 ${x.timeouts} · 계획 실패 ${x.planning_failures}${x.tracker_errors?` · 추종기 오류 ${x.tracker_errors}`:''} — 눌러서 이 case 열기`)}">${x.reached}/${x.episodes_recorded}</td>`};
+ $('matrix').innerHTML=pager+`<table><thead><tr><th>planner</th>${cov.map(c=>`<th class="${c.status==='complete'?'':'bad'}" data-c="${esc(c.case_id)}" title="${esc(c.case_id)}">${esc(c.case_id)}<small>${c.status==='complete'?`${c.included}/${c.expected??'?'} 기록`:esc(c.status)}</small></th>`).join('')}</tr></thead><tbody>${planners().map(p=>`<tr><th data-p="${esc(p)}" class="${S.sel===p?'sel':''}"><span class="dot" style="background:${color(p)}"></span>${esc(uLabel(p))}</th>${cov.map(c=>cell(c,p)).join('')}</tr>`).join('')}</tbody></table>`;
  $('trk').textContent=`${all.length} case`}
 function matrixPick(t){if(t.matches('td.c'))drill(t.dataset.c,t.dataset.p,null);else if(t.matches('thead th[data-c]'))drill(t.dataset.c,S.sel,null);else if(t.matches('tbody th[data-p]')){S.sel=t.dataset.p;renderAll()}}
 $('matrix').onclick=e=>{const g=e.target.closest('.mpg');if(g){S.mPage+=+g.dataset.d;renderMatrix();return}const t=e.target.closest('td.c,th[data-c],th[data-p]');if(t)matrixPick(t)};
@@ -448,7 +462,7 @@ $('matrix').onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.targe
 function renderLanes(){$('play').hidden=S.all;if(S.all){$('lanes').innerHTML='<div class="empty">전체 보기에는 공통 시간축이 없습니다. 재생하려면 상단에서 case를 고르세요(행렬 칸·표 행을 눌러도 됩니다)</div>';$('axis').innerHTML='';return}
  if(!S.case){$('lanes').innerHTML='<div class="empty"></div>';return}
  $('lanes').innerHTML=planners().filter(p=>S.on[p]).map(p=>{const e=ep(p,S.seed);if(!e)return'';const g=group(e.failure_class),tr=trace(e),o=OUT[g],has=tr&&tr.t.length,end=has?tr.t[tr.t.length-1]:0;
-  return `<div class="lane"><div class="lab" data-p="${esc(p)}"><div class="num" style="background-color:${color(p)}">${badge(p)}</div><b>${esc(p)}</b></div><div class="rl" data-end="${end}">${has?`<div class="fillb" style="background-color:${color(p)}"></div><div class="ev" style="left:${end/S.tMax*100}%;color:${o[2]};border-color:${o[2]}" title="${esc(outLabel(e.failure_class))} ${end.toFixed(2)} s">${o[1]}</div>`:`<div class="ev" style="left:1.2em;color:${o[2]};border-color:${o[2]}">${o[1]}</div><span class="nodrive-l" style="left:2.4em">${badTrace(e)?'궤적 데이터 오류':esc(outLabel(e.failure_class))+' — 주행 없음'}</span>`}</div></div>`}).join('');tick()}
+  return `<div class="lane"><div class="lab" data-p="${esc(p)}"><div class="num" style="background-color:${color(p)}">${badge(p)}</div><b>${esc(uLabel(p))}</b></div><div class="rl" data-end="${end}">${has?`<div class="fillb" style="background-color:${color(p)}"></div><div class="ev" style="left:${end/S.tMax*100}%;color:${o[2]};border-color:${o[2]}" title="${esc(outLabel(e.failure_class))} ${end.toFixed(2)} s">${o[1]}</div>`:`<div class="ev" style="left:1.2em;color:${o[2]};border-color:${o[2]}">${o[1]}</div><span class="nodrive-l" style="left:2.4em">${badTrace(e)?'궤적 데이터 오류':esc(outLabel(e.failure_class))+' — 주행 없음'}</span>`}</div></div>`}).join('');tick()}
 $('lanes').onclick=e=>{const l=e.target.closest('.lab');if(l){S.sel=l.dataset.p;renderAll()}};
 function tick(){if(replayOn()){drawReplayDyn();sparkCursor();return}
  $('scr').value=S.t;$('scrub').style.left=S.t/S.tMax*100+'%';$('scrub').dataset.t=S.t.toFixed(1)+' s';
@@ -474,28 +488,30 @@ function sparkCursor(){const box=$('sparks');if(!box)return;const tr=trace(ep(S.
 function deltaCell(v,better,digits){if(v===null||v===undefined)return '<span class="d">—</span>';const r=+v.toFixed(digits),good=better==='low'?r<0:r>0,bad=better==='low'?r>0:r<0;
  return `<span class="d ${good?'up':bad?'dn':''}">${r>0?'+':r<0?'−':''}${Math.abs(r).toFixed(digits)}</span>`}
 /* 전체 보기 Inspector: case 포함 범위, 저장 집계와의 대조 결과, 고른 planner의 합계. 궤적·시계열은 case에서만 */
-function renderAllInspector(){const ov=S.ov,chk=ov.summary_check,l=ov.leaderboard.find(r=>r.planner===S.sel);
+function renderAllInspector(){const ov=S.ov,chk=ov.summary_check,l=ov.leaderboard.find(r=>r.unit===S.sel);
  const check=chk.status==='match'?'<div class="ichk ok">✔ 저장 집계(summary.csv·case_summary.csv)와 일치</div>':
   chk.status==='mismatch'?`<div class="ichk bad">✕ 저장 집계와 ${chk.count}곳 다름 — 화면은 검증된 case 기록 기준입니다<br>${chk.differences.slice(0,4).map(d=>esc(`${d.file} ${d.row}${d.field?' · '+d.field+': 저장 '+d.saved+' / 계산 '+d.computed:' · 행 '+(d.saved===null?'없음(저장)':'없음(계산)')}`)).join('<br>')}</div>`:
   chk.status==='missing'?`<div class="ichk bad">저장 집계 파일을 읽지 못했습니다 — ${esc(chk.message)}</div>`:`<div class="ichk">suite 상태가 ${esc(chk.suite_status)}라 저장 집계와 대조하지 않았습니다</div>`;
  /* suite가 시작 전에 기록한 사용자 플래너 파일 해시와 case가 실제로 실행한 해시: 다르면 실행 중에 파일이 저장된 것 */
  const pv=ov.planner_versions,ver=!pv||!pv.checked?'':pv.mismatches.length?`<div class="ichk bad">✕ 플래너 파일 버전이 다른 case ${new Set(pv.mismatches.map(m=>m.case)).size}개 — 실행 중에 파일이 저장됐습니다. 이 수치는 suite 기록(${esc(pv.mismatches[0].recorded)})이 아닌 버전(${esc(pv.mismatches[0].ran)})의 결과가 섞여 있습니다<br>${pv.mismatches.slice(0,4).map(m=>esc(`${m.case} · ${m.planner}`)).join('<br>')}</div>`:'<div class="ichk ok">✔ 모든 case가 suite가 기록한 플래너 파일 버전으로 실행</div>';
  const cov=`<div class="icov">${ov.coverage.map(c=>`<span title="${esc(c.case_id)}">${esc(c.case_id)}</span><span class="${c.status==='complete'?'':'bad'}" title="${esc(c.error||'')}">${c.status==='complete'?`${c.included}/${c.expected??'?'}`:esc(c.status)}</span>`).join('')}</div>`;
- const mine=l?`<div style="display:flex;align-items:center;gap:.6em;flex:none"><div class="num" style="background-color:${color(l.planner)}">${badge(l.planner)}</div><div style="min-width:0;flex:1"><b style="font-size:1.1em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.planner)}</b><small style="color:var(--mut)">전체 ${ov.coverage.filter(c=>c.status==='complete').length} case 합계</small></div><span class="tag t-ok">${l.reached}/${l.episodes_recorded} 도달</span></div>
-  <div class="mt"><span></span><span class="h">값</span><span class="h"></span>${[['충돌',l.collisions],['시간 초과',l.timeouts],['계획 실패',l.planning_failures+(l.planning_errors?` (오류 ${l.planning_errors})`:'')],['도달 시 추종 오차',fmt(l.success_median_tracking_rmse_m)+' m'],['도달 시 완료 시간',fmt(l.success_median_completion_time_s,2)+' s']].map(([k,v])=>`<span class="k" title="${k==='도달 시 추종 오차'||k==='도달 시 완료 시간'?'도달한 에피소드의 중앙값':''}">${k}</span><span class="v">${v}</span><span class="d"></span>`).join('')}</div>`:'';
+ const mine=l?`<div style="display:flex;align-items:center;gap:.6em;flex:none"><div class="num" style="background-color:${color(l.unit)}">${badge(l.unit)}</div><div style="min-width:0;flex:1"><b style="font-size:1.1em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.label)}</b><small style="color:var(--mut)">전체 ${ov.coverage.filter(c=>c.status==='complete').length} case 합계</small></div><span class="tag t-ok">${l.reached}/${l.episodes_recorded} 도달</span></div>
+  <div class="mt"><span></span><span class="h">값</span><span class="h"></span>${[['충돌',l.collisions],['시간 초과',l.timeouts],['계획 실패',l.planning_failures+(l.planning_errors?` (오류 ${l.planning_errors})`:'')],...(l.tracker_errors?[['추종기 오류',l.tracker_errors]]:[]),['도달 시 추종 오차',fmt(l.success_median_tracking_rmse_m)+' m'],['도달 시 완료 시간',fmt(l.success_median_completion_time_s,2)+' s']].map(([k,v])=>`<span class="k" title="${k==='도달 시 추종 오차'||k==='도달 시 완료 시간'?'도달한 에피소드의 중앙값':''}">${k}</span><span class="v">${v}</span><span class="d"></span>`).join('')}</div>`:'';
  $('insp').innerHTML=`${mine}<div class="il"><span>case 포함 범위</span><span>${ov.coverage.filter(c=>c.status==='complete').length}/${ov.coverage.length}</span></div>${cov}<div class="il"><span>집계 검증</span><span></span></div>${check}${ver}<div class="nodrive">궤적·시계열은 case를 고른 뒤 보입니다</div>`}
 function renderInspector(){if(S.all){renderAllInspector();return}if(!S.case){$('insp').innerHTML='';return}const e=ep(S.sel,S.seed);if(!e){$('insp').innerHTML='<div class="empty">이 조합의 에피소드가 없습니다</div>';return}
- const g=group(e.failure_class),o=OUT[g],tr=trace(e),base=S.case.baseline,pair=S.case.pairs.find(x=>x.planner===S.sel&&x.simulation_seed===S.seed),isBase=S.sel===base;
+ const g=group(e.failure_class),o=OUT[g],tr=trace(e),base=S.case.baseline,pair=S.case.pairs.find(x=>x.unit===S.sel&&(x.pairing||'planner')==='planner'&&x.simulation_seed===S.seed),isBase=plOf(S.sel)===base;
+ const baseName=base?(multiT()?uLabel(`${base}:${e.tracker}`):base):'',trNote=!multiT()&&e.tracker&&e.tracker!=='pure_pursuit'?` · 추종기 ${trLabel(e.tracker)}`:'';
  const row=(k,v,d)=>`<span class="k">${k}</span><span class="v">${v}</span>${d}`,dash='<span class="d">—</span>',cell=(f,b,n)=>pair?deltaCell(pair[f],b,n):dash;
  let fail='';const hasTr=tr&&tr.t.length;
  if(g==='col'&&hasTr){const n=tr.t.length-1;fail=`<div class="fail col"><b>✕ ${esc(outLabel(e.failure_class))} · ${tr.t[n].toFixed(2)} s</b>마지막 위치 (${fmt(tr.x[n],2)}, ${fmt(tr.y[n],2)}) m · 최소 clearance ${fmt(e.driving_min_sampled_clearance_m)} m</div>`}
  if(g==='to'&&hasTr){const n=tr.t.length-1;fail=`<div class="fail to"><b>⏱ 시간 초과 · ${tr.t[n].toFixed(2)} s</b>마지막 위치 (${fmt(tr.x[n],2)}, ${fmt(tr.y[n],2)}) m · 목표까지 ${fmt(e.goal_distance_m,2)} m</div>`}
- if(g==='pe'){const loc=/^File "(.+)", line (\d+)/.exec(e.planning_error_location||''),canEdit=!!(S.ro&&S.ro.editor&&S.ro.editor.enabled&&TOKEN);
-  fail=`<div class="fail pe"><b>! ${esc(outLabel(e.failure_class))}${e.planning_error_type?' · '+esc(e.planning_error_type):''}</b>${esc(e.planning_error_message||e.planning_status)}${loc?`<small class="eloc" title="${esc(e.planning_error_location)}">${esc(edName(loc[1]))} ${loc[2]}행${canEdit?` <button class="csvb edgo" data-file="${esc(loc[1])}" data-line="${loc[2]}">편집기에서 열기</button>`:''}</small>`:''}</div>`}
+ if(g==='pe'){const te=e.failure_class==='tracker_error',etype=te?e.tracker_error_type:e.planning_error_type,ewhere=te?e.tracker_error_location:e.planning_error_location;
+  const loc=/^File "(.+)", line (\d+)/.exec(ewhere||''),canEdit=!!(S.ro&&S.ro.editor&&S.ro.editor.enabled&&TOKEN);
+  fail=`<div class="fail pe"><b>! ${esc(outLabel(e.failure_class))}${etype?' · '+esc(etype):''}</b>${esc((te?e.tracker_error_message||e.simulation_status:e.planning_error_message||e.planning_status))}${te?` · 추종기 ${esc(trLabel(e.tracker))}`:''}${loc?`<small class="eloc" title="${esc(ewhere)}">${esc(edName(loc[1]))} ${loc[2]}행${canEdit?` <button class="csvb edgo" data-file="${esc(loc[1])}" data-line="${loc[2]}">편집기에서 열기</button>`:''}</small>`:''}</div>`}
  const body=hasTr?`<div class="sparks" id="sparks">${SERIES.filter(s=>tr[s[1]]).map(s=>`<div class="spk" data-i="${SERIES.indexOf(s)}"><div class="sph"><span>${s[0]}</span><b></b></div>${spark(tr,s,color(S.sel))}</div>`).join('')}</div>`:`<div class="nodrive">${badTrace(e)?'궤적 데이터 오류로 시계열을 표시하지 않습니다':'주행이 없어 시계열이 없습니다'}</div>`;
  const cmd=S.case.reproduce?S.case.reproduce.map(a=>/\s/.test(a)?`"${a}"`:a).join(' '):null;
- $('insp').innerHTML=`<div style="display:flex;align-items:center;gap:.6em;flex:none"><div class="num" style="background-color:${color(S.sel)}">${badge(S.sel)}</div><div style="min-width:0;flex:1"><b style="font-size:1.1em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.sel)}</b><small style="color:var(--mut)" title="${esc(S.case.map_label||S.case.map)}">${esc(S.case.id==='batch'?S.case.map_label||S.case.map:S.case.id)} · seed ${e.simulation_seed}</small></div><span class="tag ${o[0]}">${o[1]} ${esc(outLabel(e.failure_class))}</span></div>
- <div class="mt"><span></span><span class="h">값</span><span class="h">${isBase?'기준':esc(base?base+' 대비':'')}</span>
+ $('insp').innerHTML=`<div style="display:flex;align-items:center;gap:.6em;flex:none"><div class="num" style="background-color:${color(S.sel)}">${badge(S.sel)}</div><div style="min-width:0;flex:1"><b style="font-size:1.1em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(uLabel(S.sel))}</b><small style="color:var(--mut)" title="${esc(S.case.map_label||S.case.map)}">${esc(S.case.id==='batch'?S.case.map_label||S.case.map:S.case.id)} · seed ${e.simulation_seed}${esc(trNote)}</small></div><span class="tag ${o[0]}">${o[1]} ${esc(outLabel(e.failure_class))}</span></div>
+ <div class="mt"><span></span><span class="h">값</span><span class="h">${isBase?'기준':esc(baseName?baseName+' 대비':'')}</span>
  ${row('추종 오차 RMSE',fmt(e.tracking_rmse_m)+' m',cell('delta_tracking_rmse_m','low',3))}${row('완료 시간',fmt(e.completion_time_s,2)+' s',cell('delta_completion_time_s','low',2))}${row('최소 여유(clearance)',fmt(e.driving_min_sampled_clearance_m)+' m',cell('delta_driving_min_sampled_clearance_m','high',3))}${row('계획 시간',fmt(e.runner_planning_time_ms??e.planning_time_ms,2)+' ms',dash)}</div>
  ${fail}<div class="il"><span>시계열</span><span>타임라인과 연동</span></div>${body}
  ${diffHtml()}<div class="il"><span>Provenance</span><span style="color:var(--teal)">✔ 저장 입력 검증 통과</span></div>${cmd?`${S.ro&&S.ro.frozen?'<div class="il"><span>다시 실행</span><span>Python 설치판용 명령 · exe에는 없음</span></div>':''}<div class="cmd" title="새 출력 폴더로 다시 실행하는 명령">${esc(cmd)}</div>`:''}`;sparkCursor()}
@@ -514,7 +530,7 @@ function renderAll(){if(S.cmp&&(S.case||S.all))drawCompare();else renderCompare(
  writeUrl()}
 
 /* 비교 분석: 집계(분모·제외 사유)는 서버가 저장 결과에서 계산한다 */
-Object.assign(S,{view:'explore',panel:'delta',metric:'rmse',xsrc:'reported',cOut:'all',cPl:{},cSeed:{},cmp:null,ctoken:0,ra:null,rb:null,rspeed:1});
+Object.assign(S,{view:'explore',panel:'delta',metric:'rmse',xsrc:'reported',cOut:'all',cPl:{},cSeed:{},cmp:null,ctoken:0,ra:null,rb:null,rspeed:1,pairing:'planner'});
 const REASON={missing_pair:'짝 없음',filtered_outcome:'결과 필터',condition:'조건 미충족',no_delta:'Δ 없음'};
 const METRIC={rmse:['추종 오차 RMSE Δ','m',3,'양쪽 도달 쌍'],time:['완료 시간 Δ','s',2,'양쪽 도달 쌍'],clearance:['최소 여유(clearance) Δ','m',3,'양쪽 주행 쌍']};
 const enc=encodeURIComponent;
@@ -527,7 +543,9 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.
 /* 실행 비교: 지금 연 실행(B)과 기준 실행(A, 비우면 같은 조건의 직전 실행)을 저장값으로 짝지어 비교한다.
    응답 하나(두 실행 각각의 한 시점)로 머리말·합계·상세를 모두 그린다. 분모(전체·짝·Δ의 n)는 따로 보인다 */
 const NOISE_TXT={none:'없음',some:'있음',mixed:'혼합',unknown:'미상'},RC_METRIC={rmse:['추종 오차 RMSE','m',3,-1],time:['완료 시간','s',2,-1],clearance:['최소 여유(clearance)','m',3,1]};
-function condText(m){if(!m)return'';const s=m.seeds;return `${m.cases_complete}/${m.cases_total} case · seed ${s.length>3?`${s[0]}–${s[s.length-1]} (${s.length}개)`:s.join(' ')} · 노이즈 ${NOISE_TXT[m.noise]||m.noise}`}
+function condText(m){if(!m)return'';const s=m.seeds,t=trText(m);return `${m.cases_complete}/${m.cases_total} case · seed ${s.length>3?`${s[0]}–${s[s.length-1]} (${s.length}개)`:s.join(' ')} · 노이즈 ${NOISE_TXT[m.noise]||m.noise}${t?' · '+t:''}`}
+/* 실행 비교의 행 이름: 추종기가 여럿인 실행끼리는 planner · 추종기 */
+const rcName=p=>p.tracker?`${p.planner} · ${trLabel(p.tracker)}`:p.planner;
 async function renderRunCompare(a){if(S.view!=='runs')return;const box=$('rcBody'),gen=S.rcGen=(S.rcGen||0)+1;S.rcA=a||'';
  if(!S.run||!S.run.cases){S.rc=null;$('rcCtl').innerHTML='';box.innerHTML='<div class="empty">실행을 고르세요</div>';return}
  box.classList.add('busy');$('rcCtl').inert=false;$('rcCtl').classList.remove('busy');box.inert=false;
@@ -547,16 +565,17 @@ function drawRunCompare(){const d=S.rc,box=$('rcBody');if(!d)return;const res=d.
  const NOTE={none:'같은 조건(case 입력 해시·조건·seed·planner·엔진·런타임)의 이전 완료 실행이 없습니다.',not_ready:'이 실행은 직전 실행을 자동으로 고를 수 없습니다(미완료, 플래너 버전 혼합, 기록이 부족한 case, 또는 완료 시각 없음).',changed_on_load:'직전 실행으로 찾은 실행이 불러와 보니 조건이 달라 쓰지 않았습니다.'};
  if(!res){box.innerHTML=head+`<div class="empty">${esc(NOTE[d.note]||'비교할 실행이 없습니다.')}\nA를 직접 고르세요</div>`;return}
  const cc=res.case_counts,cases=res.cases.filter(c=>c.status!=='compared');
- const caseLine=`case 짝 <b>${cc.compared||0}</b>/${res.cases.length}${['a_only','b_only','condition_changed','no_common_seed','ambiguous','no_evidence'].filter(k=>cc[k]).map(k=>` · ${{a_only:'A에만',b_only:'B에만',condition_changed:'조건 다름',no_common_seed:'공통 seed 없음',ambiguous:'모호',no_evidence:'기록 부족'}[k]} ${cc[k]}`).join('')}${d.suggested?' · A는 같은 조건의 직전 실행':''}${res.scope==='none'?' · <span class="bad">짝지은 에피소드 없음</span>':''}`;
+ const tc=res.tracker_change,tcSet=tc?tc.changed.filter(k=>k!=='kind'):[];
+ const caseLine=`case 짝 <b>${cc.compared||0}</b>/${res.cases.length}${['a_only','b_only','condition_changed','no_common_seed','ambiguous','no_evidence'].filter(k=>cc[k]).map(k=>` · ${{a_only:'A에만',b_only:'B에만',condition_changed:'조건 다름',no_common_seed:'공통 seed 없음',ambiguous:'모호',no_evidence:'기록 부족'}[k]} ${cc[k]}`).join('')}${d.suggested?' · A는 같은 조건의 직전 실행':''}${res.scope==='none'?' · <span class="bad">짝지은 에피소드 없음</span>':''}${tc?` · 조건 차이: <b>추종기 ${esc(tc.a.label)} → ${esc(tc.b.label)}</b>${tcSet.length?` (설정 ${esc(tcSet.join(', '))})`:''} — 이것만 달라 planner·seed끼리 짝지었습니다`:''}`;
  const warn=[...res.issues.map(esc),...cases.slice(0,4).map(c=>esc(`${[...c.case_a,...c.case_b].join(' / ')}: ${c.reason}`))];
  const dcell=(k,v)=>{const [, ,dig,dir]=RC_METRIC[k],c=v===null||v===undefined||v===0?'':v*dir>0?'good':'worse';return `<span class="${c}">${fmtD(v,dig)}</span>`};  // 좋아진 쪽 초록, 나빠진 쪽 빨강
  const rows=res.planners.map(p=>{const t=p.totals,pc=p.paired_change,ch=pc===null?'—':`<span class="${pc>0?'good':pc<0?'worse':''}">${fmtD(pc,0)}</span>`;  // 변화 = 짝 안에서 B만 도달 − A만 도달
-  return `<tr tabindex="0" data-p="${esc(p.planner)}" class="${S.rcSel===p.planner?'sel':''}"><td class="pl"><span class="dot" style="background:${color(p.planner)}"></span>${esc(p.planner)}${p.in_a&&p.in_b?'':' <small class="bad">'+(p.in_a?'A에만':'B에만')+'</small>'}</td>
+  return `<tr tabindex="0" data-p="${esc(p.unit)}" class="${S.rcSel===p.unit?'sel':''}"><td class="pl"><span class="dot" style="background:${color(p.planner)}"></span>${esc(rcName(p))}${p.in_a&&p.in_b?'':' <small class="bad">'+(p.in_a?'A에만':'B에만')+'</small>'}</td>
    <td class="n gs">${t.a.reached}/${t.a.recorded}</td><td class="n">${t.b.reached}/${t.b.recorded}</td><td class="n"><b>${ch}</b></td>
    <td class="n gs">${p.paired}</td><td class="n">${p.pairs.both}</td><td class="n">${p.pairs.a_only}</td><td class="n">${p.pairs.b_only}</td><td class="n">${p.pairs.neither}</td>
    ${Object.keys(RC_METRIC).map((k,i)=>{const x=p.deltas[k];return `<td class="n${i?'':' gs'}" title="${esc(`둘 다 도달한 짝 ${x.n}개의 B − A 중앙값${x.excluded?` · 값이 없어 뺀 짝 ${x.excluded}개`:''}`)}">${dcell(k,x.median)} <small>(${x.n})</small></td>`}).join('')}</tr>`}).join('');
- const sel=res.planners.find(p=>p.planner===S.rcSel);
- const detail=sel?`<div class="rcdet"><b>${esc(sel.planner)}</b> 짝 ${sel.paired}개${sel.pairs.missing?` · 한쪽 기록 없음 ${sel.pairs.missing}`:''}<div class="tw"><table><thead><tr><th>case</th><th>seed</th><th>A 결과</th><th>B 결과</th>${Object.values(RC_METRIC).map(([n,u,,dir])=>`<th class="n" title="B − A, ${dir<0?'작을수록':'클수록'} 좋음">${n} 변화 (${u}) ${dir<0?'↓':'↑'}</th>`).join('')}</tr></thead><tbody>${sel.rows.map(r=>`<tr><td title="${esc(r.case_a+' → '+r.case_b)}">${esc(r.case_b)}</td><td>${esc(r.seed)}</td><td><span class="tag ${OUT[group(r.outcome_a)][0]}">${esc(outLabel(r.outcome_a))}</span></td><td><span class="tag ${OUT[group(r.outcome_b)][0]}">${esc(outLabel(r.outcome_b))}</span></td>${Object.keys(RC_METRIC).map(k=>`<td class="n">${dcell(k,r.deltas[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`:'<div class="rcdet mut">planner 행을 누르면 짝지은 case·seed별 결과가 아래에 보입니다</div>';
+ const sel=res.planners.find(p=>p.unit===S.rcSel);
+ const detail=sel?`<div class="rcdet"><b>${esc(rcName(sel))}</b> 짝 ${sel.paired}개${sel.pairs.missing?` · 한쪽 기록 없음 ${sel.pairs.missing}`:''}<div class="tw"><table><thead><tr><th>case</th><th>seed</th><th>A 결과</th><th>B 결과</th>${Object.values(RC_METRIC).map(([n,u,,dir])=>`<th class="n" title="B − A, ${dir<0?'작을수록':'클수록'} 좋음">${n} 변화 (${u}) ${dir<0?'↓':'↑'}</th>`).join('')}</tr></thead><tbody>${sel.rows.map(r=>`<tr><td title="${esc(r.case_a+' → '+r.case_b)}">${esc(r.case_b)}</td><td>${esc(r.seed)}</td><td><span class="tag ${OUT[group(r.outcome_a)][0]}">${esc(outLabel(r.outcome_a))}</span></td><td><span class="tag ${OUT[group(r.outcome_b)][0]}">${esc(outLabel(r.outcome_b))}</span></td>${Object.keys(RC_METRIC).map(k=>`<td class="n">${dcell(k,r.deltas[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`:'<div class="rcdet mut">planner 행을 누르면 짝지은 case·seed별 결과가 아래에 보입니다</div>';
  const th=(label,tip,cls='n')=>`<th class="${cls}" title="${esc(tip)}">${label}</th>`;
  box.innerHTML=head+`<div class="rcsum">${caseLine}</div>${warn.length?`<div class="rcwarn">${warn.map(w=>`<div>⚠ ${w}</div>`).join('')}</div>`:''}
   <div class="tw rctab"><table><thead>
@@ -568,25 +587,29 @@ function drawRunCompare(){const d=S.rc,box=$('rcBody');if(!d)return;const res=d.
  tb.onclick=e=>pick(e.target.closest('tr'));tb.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e.target.closest('tr'))}}}
 /* 전체 보기의 기준: case마다 저장된 기준이 모두 같으면 그 이름, 다르면 없음(차선이 기준별로 나뉜다) */
 const cmpBase=()=>S.case?S.case.baseline:S.ov&&S.ov.cases.length&&S.ov.cases.every(c=>c.baseline===S.ov.cases[0].baseline)?S.ov.cases[0].baseline:null;
+/* Paired Δ 짝: 추종기가 여럿인 실행에서만 "추종기 비교(같은 planner)"를 고를 수 있다 */
+const pairing=()=>multiT()&&S.pairing==='tracker'?'tracker':'planner';
+const cmpBaseTracker=()=>S.case?S.case.baseline_tracker:S.ov&&S.ov.cases.length?S.ov.cases[0].baseline_tracker:null;
+const isRef=p=>pairing()==='tracker'?(unitOf(p)||{}).tracker===cmpBaseTracker():plOf(p)===cmpBase();
 function cmpQuery(){const keys=(k,list)=>list.length?list.map(v=>k+'='+enc(v)):[k+'='],pl=planners().filter(p=>S.cPl[p]!==false),sd=allSeeds().filter(s=>S.cSeed[s]!==false);
  let q=[...keys('planners',pl),...keys('seeds',sd)];
  if(S.cOut==='reached')q=q.concat(keys('outcomes',['reached']));else if(S.cOut==='fail')q=q.concat(keys('outcomes',[...new Set(eps().map(e=>e.failure_class).filter(c=>c!=='reached'))]));
  return q.join('&')}
 function renderCmpCtl(){const opt=(v,l,cur)=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`;
  const tabs=`<div class="tabs" id="panelTabs">${[['delta','Paired Δ'],['scatter','산점도'],['replay','나란히 재생']].map(([v,l])=>`<button data-v="${v}" class="${S.panel===v?'on':''}">${l}</button>`).join('')}</div>`;
- if(S.panel==='replay'){const ps=planners(),po=(v,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}${v===S.case.baseline?' (기준)':''}</option>`;
+ if(S.panel==='replay'){const ps=planners(),po=(v,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(uLabel(v))}${v===baseUnit()?' (기준)':''}</option>`;
   $('cmpCtl').innerHTML=tabs+(ps.length<2?'':`<div class="grp"><span class="lbl">A</span><select class="pill" id="rA">${ps.map(p=>po(p,S.ra)).join('')}</select><span class="lbl">B</span><select class="pill" id="rB">${ps.filter(p=>p!==S.ra).map(p=>po(p,S.rb)).join('')}</select></div>
   <div class="grp"><span class="lbl">속도</span><select class="pill" id="rSpd">${[0.5,1,2,4].map(v=>opt(v,v+'×',S.rspeed)).join('')}</select><span class="lbl">seed ${esc(S.seed)} (상단에서 변경)</span></div>`);return}
  $('cmpCtl').innerHTML=tabs+`
- <div class="grp">${S.panel==='delta'?`<span class="lbl">지표</span><select class="pill" id="cMetric">${Object.entries(METRIC).map(([k,m])=>opt(k,m[0],S.metric)).join('')}</select>`:`<span class="lbl">X 계획시간</span><select class="pill" id="cX">${opt('reported','보고값 (planning_time_ms)',S.xsrc)}${opt('runner','실측 (runner_planning_time_ms)',S.xsrc)}</select>`}
+ <div class="grp">${S.panel==='delta'&&multiT()?`<span class="lbl">짝</span><select class="pill" id="cPair">${opt('planner','planner 비교 (같은 추종기)',pairing())}${opt('tracker','추종기 비교 (같은 planner)',pairing())}</select>`:''}${S.panel==='delta'?`<span class="lbl">지표</span><select class="pill" id="cMetric">${Object.entries(METRIC).map(([k,m])=>opt(k,m[0],S.metric)).join('')}</select>`:`<span class="lbl">X 계획시간</span><select class="pill" id="cX">${opt('reported','보고값 (planning_time_ms)',S.xsrc)}${opt('runner','실측 (runner_planning_time_ms)',S.xsrc)}</select>`}
  <span class="lbl">결과</span><select class="pill" id="cOut">${opt('all','전체',S.cOut)}${opt('reached','도달만',S.cOut)}${opt('fail','실패만',S.cOut)}</select></div>
- <div class="grp"><span class="lbl">planner</span>${planners().map(p=>`<button class="chip ${S.cPl[p]!==false?'on':''}" aria-pressed="${S.cPl[p]!==false}" data-p="${esc(p)}"><span class="dot" style="background:${color(p)}"></span>${esc(p)}${p===cmpBase()?' (기준)':''}</button>`).join('')}</div>
+ <div class="grp"><span class="lbl">planner</span>${planners().map(p=>`<button class="chip ${S.cPl[p]!==false?'on':''}" aria-pressed="${S.cPl[p]!==false}" data-p="${esc(p)}"><span class="dot" style="background:${color(p)}"></span>${esc(uLabel(p))}${S.panel==='delta'&&isRef(p)?' (기준)':S.panel!=='delta'&&p===cmpBase()?' (기준)':''}</button>`).join('')}</div>
  <div class="grp"><span class="lbl">seed</span>${allSeeds().map(s=>`<button class="chip ${S.cSeed[s]!==false?'on':''}" aria-pressed="${S.cSeed[s]!==false}" data-s="${s}">${s}</button>`).join('')}</div>`}
 $('cmpCtl').onclick=e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.v){stop();if(t.dataset.v==='replay'&&S.panel!=='replay'&&S.sel&&S.sel!==S.ra)S.rb=S.sel;S.panel=t.dataset.v}else if(t.dataset.p)S.cPl[t.dataset.p]=S.cPl[t.dataset.p]===false;else if(t.dataset.s)S.cSeed[t.dataset.s]=S.cSeed[t.dataset.s]===false;else return;focusSel=t.dataset.v?'#panelTabs [data-v="'+t.dataset.v+'"]':t.dataset.p?'#cmpCtl [data-p="'+CSS.escape(t.dataset.p)+'"]':'#cmpCtl [data-s="'+t.dataset.s+'"]';renderCompare()};
 $('cmpCtl').onchange=e=>{const id=e.target.id,v=e.target.value;
  if(id==='rA'||id==='rB'){if(id==='rA'){S.ra=v;if(S.rb===v)S.rb=null}else S.rb=v;const pair=replayPair();if(pair&&!pair.includes(S.sel))S.sel=pair[1];focusSel='#'+id;renderAll();return}
- if(id==='cMetric')S.metric=v;else if(id==='cX')S.xsrc=v;else if(id==='cOut')S.cOut=v;else if(id==='rSpd'){S.rspeed=+v;writeUrl();return}else return;focusSel='#'+id;renderCompare()};
+ if(id==='cPair')S.pairing=v;else if(id==='cMetric')S.metric=v;else if(id==='cX')S.xsrc=v;else if(id==='cOut')S.cOut=v;else if(id==='rSpd'){S.rspeed=+v;writeUrl();return}else return;focusSel='#'+id;renderCompare()};
 async function renderCompare(){if(S.view!=='cmp'||S.loading)return;  // 전환 중에는 이전 범위로 요청하지 않는다(끝나면 renderAll이 다시 부른다)
  $('cmpCtl').classList.remove('busy');$('cmpCtl').inert=$('cmpBody').inert=false;if(S.panel==='replay'||!S.case&&!S.all)$('cmpBody').classList.remove('busy');
  if(!S.case&&!S.all){S.ctoken++;S.cmp=null;$('cmpCtl').innerHTML='';$('cmpSum').innerHTML='';$('cmpBody').innerHTML='<div class="empty">표시할 완료 case가 없습니다</div>';return}
@@ -602,7 +625,7 @@ async function renderCompare(){if(S.view!=='cmp'||S.loading)return;  // 전환 �
   $('cmpSum').innerHTML='';$('cmpBody').innerHTML='<div class="empty">재생 데이터를 불러오는 중입니다</div>'}
  else{S.pendingT=null;renderCmpCtl();closePicker(false);$('cmpBody').classList.add('busy');  // 새 응답 전에는 이전 점을 고를 수 없고, 이전 상태줄·분모도 보이지 않는다
   $('cmpSum').innerHTML='<div class="selnote hid">비교 데이터를 불러오는 중입니다 — 분모와 선택 상태는 응답 뒤에 다시 씁니다</div>';
-  url=`/api/compare/${panel==='delta'?'delta?metric='+S.metric:'scatter?x='+S.xsrc}&run=${enc(S.run.id)}&${S.all?'scope=all':'case='+enc(S.case.id)}&${cmpQuery()}`}
+  url=`/api/compare/${panel==='delta'?'delta?metric='+S.metric+(pairing()==='tracker'?'&pairing=tracker':''):'scatter?x='+S.xsrc}&run=${enc(S.run.id)}&${S.all?'scope=all':'case='+enc(S.case.id)}&${cmpQuery()}`}
  writeUrl();const token=++S.ctoken;
  try{const d=await api(url);if(token!==S.ctoken)return;
   /* 전체 보기가 읽은 뒤 case가 더 완료됐으면 점과 화면 목록이 다른 시점이다: 전체 보기를 새 시점으로 다시 읽는다(필터 유지).
@@ -623,7 +646,8 @@ function drawCompare(){const box=$('cmpBody'),d=S.cmp;if(!d||S.view!=='cmp'||S.c
  const txt=(x,y,t,a='start',c='#6e6e73',z=.88,wt=400)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${fs*z}" fill="${c}" font-weight="${wt}">${esc(t)}</text>`;
  if(S.panel==='delta'){const [name,unit,dig,cond]=METRIC[S.metric],lanes=d.lanes;
   const reasons=Object.entries(d.excluded).filter(([,n])=>n).map(([k,n])=>`${REASON[k]} ${n}`).join(' · ');
-  const multi=d.scope==='all'&&d.baselines.length>1,baseTxt=d.scope==='all'?(d.baselines.length?d.baselines.join(', '):null):d.baseline,scope=d.scope==='all'?` · <b>${d.case_ids.length}/${d.cases_listed}</b> case 모음`:'';
+  const trk=d.pairing==='tracker',same=multiT()?' (같은 추종기)':'',multi=d.scope==='all'&&d.baselines.length>1,scope=d.scope==='all'?` · <b>${d.case_ids.length}/${d.cases_listed}</b> case 모음`:'';
+  const baseTxt=trk?'추종기 '+(d.scope==='all'?d.baselines.map(trLabel).join(', '):trLabel(d.baseline_tracker))+' (같은 planner)':d.scope==='all'?(d.baselines.length?d.baselines.join(', ')+same:null):d.baseline===null?null:d.baseline+same;
   const filtered=d.excluded_pairs.filter(p=>p.reason==='filtered_planner'||p.reason==='filtered_seed').length;  // planner·seed 필터로 후보에서 뺀 쌍(분모 밖)
   sum=selNote(d)+(baseTxt===null?`<span class="warnx">저장된 기준 planner가 없어 Δ를 표시하지 않습니다${scope?` (${d.case_ids.length}/${d.cases_listed} case 모음)`:''}.</span>`:`기준 <b>${esc(baseTxt)}</b>(case마다 저장된 값)${scope} · 후보 쌍 <b>${d.candidate}</b> · 표시 <b>${d.plotted}</b> · 제외 <b>${d.candidate-d.plotted}</b>${reasons?' ('+reasons+')':''}${filtered?` · planner·seed 필터로 뺀 쌍 ${filtered}`:''} · ${cond}만 그리며 제외 쌍은 0에 찍지 않습니다.`)+(d.cases_without_baseline&&d.cases_without_baseline.length?` <span class="warnx">기준 없는 case ${esc(d.cases_without_baseline.join(', '))}는 뺐습니다.</span>`:'');
   if(!lanes.length){box.innerHTML='<div class="empty">비교할 planner가 없습니다.\n기준 planner는 비교 대상에서 빠집니다.</div>';$('cmpSum').innerHTML=sum;$('cmpNote').textContent='';return}
@@ -633,15 +657,15 @@ function drawCompare(){const box=$('cmpBody'),d=S.cmp;if(!d||S.view!=='cmp'||S.c
   s+=`<line x1="${X(0)}" x2="${X(0)}" y1="${m.t}" y2="${h-m.b}" stroke="#1c1c1e" stroke-width="1.5" stroke-dasharray="4 3"/>`;
   const good=d.better==='lower';s+=txt(good?m.l:w-m.r,h-fs*.4,(good?'← 개선 (작을수록 좋음) · ':'개선 → (클수록 좋음) · ')+name+' ('+unit+') · 0 = 기준과 같음',good?'start':'end');
   lanes.forEach((l,i)=>{const y0=m.t+i*lh,cy=y0+lh/2,ex=Object.values(l.excluded).reduce((a,b)=>a+b,0);
-   s+=`<rect x="0" y="${y0}" width="${w}" height="${lh}" fill="${i%2?'rgba(118,118,128,.05)':'transparent'}"/><circle cx="${fs*.9}" cy="${cy-fs*.5}" r="${fs*.45}" fill="${color(l.planner)}"/>`+txt(fs*1.7,cy-fs*.2,l.planner+(multi?' vs '+l.baseline:''),'start','#1c1c1e',.95,600)+txt(fs*1.7,cy+fs*1.05,`표시 ${l.points.length}/${l.candidate} · 제외 ${ex}`,'start',ex?'#c9281e':'#6e6e73',.82)+(ex?txt(fs*1.7,cy+fs*2,Object.entries(l.excluded).filter(([,n])=>n).map(([k,n])=>REASON[k]+' '+n).join(' · '),'start','#6e6e73',.76):'');
-   if(l.median!==null)s+=`<line x1="${X(l.median)}" x2="${X(l.median)}" y1="${cy-lh*.38}" y2="${cy+lh*.38}" stroke="${color(l.planner)}" stroke-width="3" stroke-linecap="round" opacity=".55"/>`+txt(X(l.median),y0+fs*.9,'중앙값 '+l.median.toFixed(dig),'middle',color(l.planner),.78,600);
+   s+=`<rect x="0" y="${y0}" width="${w}" height="${lh}" fill="${i%2?'rgba(118,118,128,.05)':'transparent'}"/><circle cx="${fs*.9}" cy="${cy-fs*.5}" r="${fs*.45}" fill="${color(l.unit)}"/>`+txt(fs*1.7,cy-fs*.2,uLabel(l.unit)+(trk||multiT()?' vs '+uLabel(l.baseline_unit):multi?' vs '+l.baseline:''),'start','#1c1c1e',.95,600)+txt(fs*1.7,cy+fs*1.05,`표시 ${l.points.length}/${l.candidate} · 제외 ${ex}`,'start',ex?'#c9281e':'#6e6e73',.82)+(ex?txt(fs*1.7,cy+fs*2,Object.entries(l.excluded).filter(([,n])=>n).map(([k,n])=>REASON[k]+' '+n).join(' · '),'start','#6e6e73',.76):'');
+   if(l.median!==null)s+=`<line x1="${X(l.median)}" x2="${X(l.median)}" y1="${cy-lh*.38}" y2="${cy+lh*.38}" stroke="${color(l.unit)}" stroke-width="3" stroke-linecap="round" opacity=".55"/>`+txt(X(l.median),y0+fs*.9,'중앙값 '+l.median.toFixed(dig),'middle',color(l.unit),.78,600);
    /* 같은 Δ의 쌍은 한 표식(×N)으로 묶고 눌러서 seed를 고른다. 값이 다른 점만 지터로 벌린다 */
    const byDelta=new Map();l.points.forEach(p=>{const k=String(p.delta);if(!byDelta.has(k))byDelta.set(k,[]);byDelta.get(k).push(p)});
-   [...byDelta.values()].forEach((g,j)=>{const p=g[0],px=X(p.delta),py=cy+Math.min(lh*.22,fs*.9)*((j%3)-1),sel=!S.all&&S.sel===l.planner&&g.some(q=>q.seed===S.seed),dl=q=>`${q.case?q.case+' · ':''}${l.planner} seed ${q.seed} · Δ ${q.delta.toFixed(dig)} ${unit} · ${outLabel(q.outcome)}`,dc=q=>q.case?` data-c="${esc(q.case)}"`:'';
-    if(g.length===1){s+=`<g class="pt" tabindex="0" role="button" data-p="${esc(l.planner)}" data-s="${p.seed}"${dc(p)} aria-label="${esc(dl(p))}"><title>${esc(dl(p))}</title>${pointShape(px,py,fs*.55,color(l.planner),p.outcome,sel)}</g>`;return}
-    const key='d:'+l.planner+'|'+l.baseline+'|'+p.delta,outs=new Set(g.map(q=>q.outcome)),label=`같은 Δ의 쌍 ${g.length}개 · ${S.all?'case·':''}seed 선택 — `+g.map(q=>(q.case?q.case+' ':'')+'seed '+q.seed+' '+outLabel(q.outcome)).join(', ');
-    S.groups[key]=g.map(q=>({planner:l.planner,seed:q.seed,case:q.case,text:dl(q)}));
-    s+=`<g class="pt" tabindex="0" role="button" aria-haspopup="dialog" data-g="${esc(key)}" aria-label="${esc(label)}"><title>${esc(label)}</title>${pointShape(px,py,fs*.55,color(l.planner),outs.size>1?'mixed':p.outcome,sel)}${txt(px+fs*.7,py-fs*.5,'×'+g.length,'start','#1c1c1e',.82,700)}</g>`})});
+   [...byDelta.values()].forEach((g,j)=>{const p=g[0],px=X(p.delta),py=cy+Math.min(lh*.22,fs*.9)*((j%3)-1),sel=!S.all&&S.sel===l.unit&&g.some(q=>q.seed===S.seed),dl=q=>`${q.case?q.case+' · ':''}${uLabel(l.unit)} seed ${q.seed} · Δ ${q.delta.toFixed(dig)} ${unit} · ${outLabel(q.outcome)}`,dc=q=>q.case?` data-c="${esc(q.case)}"`:'';
+    if(g.length===1){s+=`<g class="pt" tabindex="0" role="button" data-p="${esc(l.unit)}" data-s="${p.seed}"${dc(p)} aria-label="${esc(dl(p))}"><title>${esc(dl(p))}</title>${pointShape(px,py,fs*.55,color(l.unit),p.outcome,sel)}</g>`;return}
+    const key='d:'+l.unit+'|'+l.baseline_unit+'|'+p.delta,outs=new Set(g.map(q=>q.outcome)),label=`같은 Δ의 쌍 ${g.length}개 · ${S.all?'case·':''}seed 선택 — `+g.map(q=>(q.case?q.case+' ':'')+'seed '+q.seed+' '+outLabel(q.outcome)).join(', ');
+    S.groups[key]=g.map(q=>({planner:l.unit,seed:q.seed,case:q.case,text:dl(q)}));
+    s+=`<g class="pt" tabindex="0" role="button" aria-haspopup="dialog" data-g="${esc(key)}" aria-label="${esc(label)}"><title>${esc(label)}</title>${pointShape(px,py,fs*.55,color(l.unit),outs.size>1?'mixed':p.outcome,sel)}${txt(px+fs*.7,py-fs*.5,'×'+g.length,'start','#1c1c1e',.82,700)}</g>`})});
   $('cmpNote').textContent=(S.all?'모든 case 모음 · 점을 누르면 그 case로 · ':'')+'점 = 같은 case·seed의 한 쌍 · 사각형 = 도달하지 못한 에피소드 · 마름모 = 결과가 섞인 묶음 · ×N = 같은 Δ, 눌러서 seed 선택'}
  else{const pts=d.points;
   const filtered=d.excluded.filter(e=>String(e.reason).startsWith('filtered_')).length;  // planner·seed·결과 필터로 뺀 기록(분모 밖)
@@ -656,25 +680,25 @@ function drawCompare(){const box=$('cmpBody'),d=S.cmp;if(!d||S.view!=='cmp'||S.c
   s+=txt(w/2,h-fs*.4,(S.xsrc==='runner'?'실측 계획시간 runner_planning_time_ms':'보고 계획시간 planning_time_ms')+' (ms, 로그축) · 세로: 추적 RMSE (m)','middle');
   /* 원본 (x, y)가 같은 점은 planner가 달라도 한 표식으로 묶는다(반올림으로 묶지 않음) */
   const groups=new Map();pts.forEach(p=>{const k=p.x+'|'+p.y;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)});
-  groups.forEach((g,k)=>{g.sort((a,b)=>pIndex(a.planner)-pIndex(b.planner)||(a.case??'').localeCompare(b.case??'')||a.seed-b.seed);const p=g[0],sx=X(p.x),sy=Y(p.y),sel=!S.all&&g.some(q=>q.planner===S.sel&&q.seed===S.seed),one=new Set(g.map(q=>q.planner)).size===1;
-   const sl=q=>`${q.case?q.case+' · ':''}${q.planner} seed ${q.seed} · 계획 ${q.x.toFixed(2)} ms · RMSE ${q.y.toFixed(3)} m · 도달`;
-   if(g.length===1){s+=`<g class="pt" tabindex="0" role="button" data-p="${esc(p.planner)}" data-s="${p.seed}"${p.case?` data-c="${esc(p.case)}"`:''} aria-label="${esc(sl(p))}"><title>${esc(sl(p))}</title>${pointShape(sx,sy,fs*.6,color(p.planner),'reached',sel)}</g>`;return}
-   const key='sc:'+k,label=`같은 좌표의 에피소드 ${g.length}개 · ${S.all?'case·':''}seed 선택 — `+g.map(q=>(q.case?q.case+' ':'')+q.planner+' seed '+q.seed).join(', ');
-   S.groups[key]=g.map(q=>({planner:q.planner,seed:q.seed,case:q.case,text:sl(q)}));
-   s+=`<g class="pt" tabindex="0" role="button" aria-haspopup="dialog" data-g="${esc(key)}" aria-label="${esc(label)}"><title>${esc(label)}</title>${pointShape(sx,sy,fs*.6,one?color(p.planner):'#8e8e93','reached',sel)}${txt(sx+fs*.8,sy-fs*.5,'×'+g.length,'start','#1c1c1e',.82,700)}</g>`})}
+  groups.forEach((g,k)=>{g.sort((a,b)=>pIndex(a.unit)-pIndex(b.unit)||(a.case??'').localeCompare(b.case??'')||a.seed-b.seed);const p=g[0],sx=X(p.x),sy=Y(p.y),sel=!S.all&&g.some(q=>q.unit===S.sel&&q.seed===S.seed),one=new Set(g.map(q=>q.unit)).size===1;
+   const sl=q=>`${q.case?q.case+' · ':''}${uLabel(q.unit)} seed ${q.seed} · 계획 ${q.x.toFixed(2)} ms · RMSE ${q.y.toFixed(3)} m · 도달`;
+   if(g.length===1){s+=`<g class="pt" tabindex="0" role="button" data-p="${esc(p.unit)}" data-s="${p.seed}"${p.case?` data-c="${esc(p.case)}"`:''} aria-label="${esc(sl(p))}"><title>${esc(sl(p))}</title>${pointShape(sx,sy,fs*.6,color(p.unit),'reached',sel)}</g>`;return}
+   const key='sc:'+k,label=`같은 좌표의 에피소드 ${g.length}개 · ${S.all?'case·':''}seed 선택 — `+g.map(q=>(q.case?q.case+' ':'')+uLabel(q.unit)+' seed '+q.seed).join(', ');
+   S.groups[key]=g.map(q=>({planner:q.unit,seed:q.seed,case:q.case,text:sl(q)}));
+   s+=`<g class="pt" tabindex="0" role="button" aria-haspopup="dialog" data-g="${esc(key)}" aria-label="${esc(label)}"><title>${esc(label)}</title>${pointShape(sx,sy,fs*.6,one?color(p.unit):'#8e8e93','reached',sel)}${txt(sx+fs*.8,sy-fs*.5,'×'+g.length,'start','#1c1c1e',.82,700)}</g>`})}
  box.innerHTML=`<svg id="cmpSvg" width="${w}" height="${h}">${s}</svg>`}
 /* 선택 한 건이 차트에 왜 보이는지/안 보이는지: 서버가 준 excluded·excluded_pairs 사유를 그대로 쓴다 */
 const XREASON={filtered_planner:'planner 필터로 제외',filtered_seed:'seed 필터로 제외',filtered_outcome:'결과 필터로 제외',no_value:'계획시간 또는 RMSE 값 없음',log_axis:'로그축 불가(X≤0)',missing_pair:'저장된 짝 없음',no_delta:'저장된 Δ 없음'};
 function selNote(d){if(!S.case||S.sel==null||!ep(S.sel,S.seed))return '';const e=ep(S.sel,S.seed);let text,hid=true;
- if(S.panel==='delta'){const lane=d.lanes.find(l=>l.planner===S.sel),pt=lane&&lane.points.find(p=>p.seed===S.seed);
-  if(d.baseline===null)text='저장된 기준이 없어 Δ 점이 없습니다';
-  else if(S.sel===d.baseline)text='기준 planner라 자기 Δ 점이 없습니다';
+ if(S.panel==='delta'){const lane=d.lanes.find(l=>l.unit===S.sel),pt=lane&&lane.points.find(p=>p.seed===S.seed),trk=d.pairing==='tracker';
+  if(!trk&&d.baseline===null)text='저장된 기준이 없어 Δ 점이 없습니다';
+  else if(trk?(unitOf(S.sel)||{}).tracker===d.baseline_tracker:plOf(S.sel)===d.baseline)text=trk?'기준 추종기라 자기 Δ 점이 없습니다':'기준 planner라 자기 Δ 점이 없습니다';
   else if(pt){hid=false;const n=lane.points.filter(p=>p.delta===pt.delta).length;text=`점 표시 · Δ ${pt.delta.toFixed(METRIC[S.metric][2])} ${d.unit}${n>1?` · 같은 Δ ${n}개 묶음(눌러서 seed 선택)`:''}`}
-  else{const x=d.excluded_pairs.find(r=>r.planner===S.sel&&r.seed===S.seed);text='점 없음 — '+(!x?'비교 대상 아님':x.reason==='condition'?`${METRIC[S.metric][3]}이 아님(${outLabel(e.failure_class)})`:x.reason==='filtered_outcome'?`결과 필터로 제외(${outLabel(e.failure_class)})`:XREASON[x.reason])}}
- else{const pt=d.points.find(p=>p.planner===S.sel&&p.seed===S.seed);
+  else{const x=d.excluded_pairs.find(r=>r.unit===S.sel&&r.seed===S.seed);text='점 없음 — '+(!x?'비교 대상 아님':x.reason==='condition'?`${METRIC[S.metric][3]}이 아님(${outLabel(e.failure_class)})`:x.reason==='filtered_outcome'?`결과 필터로 제외(${outLabel(e.failure_class)})`:XREASON[x.reason])}}
+ else{const pt=d.points.find(p=>p.unit===S.sel&&p.seed===S.seed);
   if(pt){hid=false;const n=d.points.filter(p=>p.x===pt.x&&p.y===pt.y).length;text=`점 표시${n>1?` · 같은 좌표 ${n}개 묶음(눌러서 seed 선택)`:''}`}
-  else{const x=d.excluded.find(r=>r.planner===S.sel&&r.seed===S.seed);text='점 없음 — '+(!x?'저장된 에피소드 없음':x.reason==='not_reached'?`미도달(${outLabel(e.failure_class)})`:x.reason==='filtered_outcome'?`결과 필터로 제외(${outLabel(e.failure_class)})`:XREASON[x.reason])}}
- return `<div class="selnote${hid?' hid':''}">선택 <b>${esc(S.sel)}</b> · seed <b>${esc(S.seed)}</b> — ${esc(text)}</div>`}
+  else{const x=d.excluded.find(r=>r.unit===S.sel&&r.seed===S.seed);text='점 없음 — '+(!x?'저장된 에피소드 없음':x.reason==='not_reached'?`미도달(${outLabel(e.failure_class)})`:x.reason==='filtered_outcome'?`결과 필터로 제외(${outLabel(e.failure_class)})`:XREASON[x.reason])}}
+ return `<div class="selnote${hid?' hid':''}">선택 <b>${esc(uLabel(S.sel))}</b> · seed <b>${esc(S.seed)}</b> — ${esc(text)}</div>`}
 let focusSel=null;
 function restoreFocus(){if(!focusSel)return;const el=document.querySelector(focusSel);focusSel=null;if(el)el.focus()}
 function pickPoint(g,kb){if(S.loading)return;if(g.dataset.c){drill(g.dataset.c,g.dataset.p,+g.dataset.s);return}  // 전체 보기의 점: 그 case의 같은 비교 화면으로
@@ -712,7 +736,7 @@ const RREASON={missing_episode:'에피소드 미저장',no_samples:'궤적 표�
 const replayOn=()=>S.view==='cmp'&&S.panel==='replay'&&!!S.cmp&&S.cmpPanel==='replay';
 const clockMax=()=>replayOn()?S.cmp.duration_s:S.tMax;
 function replayPair(){const ps=planners();if(ps.length<2)return null;
- const a=ps.includes(S.ra)?S.ra:ps.includes(S.case.baseline)?S.case.baseline:ps[0];
+ const a=ps.includes(S.ra)?S.ra:ps.includes(baseUnit())?baseUnit():ps[0];
  const b=ps.includes(S.rb)&&S.rb!==a?S.rb:ps.includes(S.sel)&&S.sel!==a?S.sel:ps.find(p=>p!==a);
  S.ra=a;S.rb=b;return [a,b]}
 function sideState(side,t){let st=side.events[0][1];for(const [at,s] of side.events)if(t>=at)st=s;return st}
@@ -721,14 +745,14 @@ function sideLabel(side,st){
  if(st==='waiting')return ['t-wait',`첫 표본 대기 · 시작 ${side.start_s.toFixed(2)} s`];
  if(st==='driving')return ['t-drv','주행 중'];
  const o=OUT[group(side.outcome)];return [o[0],`${o[1]} 종료 · ${outLabel(side.outcome)} · ${side.end_s.toFixed(2)} s`]}
-function drawReplay(box,d){if(d.seed!==S.seed||d.a.planner!==S.ra||d.b.planner!==S.rb){renderCompare();return}
+function drawReplay(box,d){if(d.seed!==S.seed||d.a.unit!==S.ra||d.b.unit!==S.rb){renderCompare();return}
  const dur=d.duration_s,pos=v=>(dur?v/dur*100:0)+'%',vb=`0 0 ${W()} ${H()}`;
  if(S.pendingT&&S.pendingT.url===S.cmpUrl){const v=S.pendingT.t;S.pendingT=null;if(v>dur+.005)linkWarn(`시각 t ${v} s가 재생 시간축(0–${dur.toFixed(2)} s)을 넘어 끝으로 맞췄습니다`);S.t=Math.min(v,dur)}
- const side=k=>{const sd=d[k],p=sd.planner;return `<div class="rps"><div class="rph ${S.sel===p?'sel':''}" data-p="${esc(p)}" role="button" tabindex="0" title="Inspector에 표시"><span class="rk">${k.toUpperCase()}</span><div class="num" style="background-color:${color(p)}">${badge(p)}</div><b>${esc(p)}</b><span class="tag" id="rpSt${k}"></span></div>`+
-  `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(p)} 재생"><g>${mapLayers(sd.plan_id?planLine(sd.plan_id,color(p)):'')}</g><g id="rpDyn${k}"></g></svg>${sd.end_s===null?'<div class="rpno">주행 기록 없음</div>':''}</div>`};
+ const side=k=>{const sd=d[k],p=sd.unit;return `<div class="rps"><div class="rph ${S.sel===p?'sel':''}" data-p="${esc(p)}" role="button" tabindex="0" title="Inspector에 표시"><span class="rk">${k.toUpperCase()}</span><div class="num" style="background-color:${color(p)}">${badge(p)}</div><b>${esc(uLabel(p))}</b><span class="tag" id="rpSt${k}"></span></div>`+
+  `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(uLabel(p))} 재생"><g>${mapLayers(sd.plan_id?planLine(sd.plan_id,color(p)):'')}</g><g id="rpDyn${k}"></g></svg>${sd.end_s===null?'<div class="rpno">주행 기록 없음</div>':''}</div>`};
  const lane=k=>{const sd=d[k],o=sd.outcome?OUT[group(sd.outcome)]:null;
-  return `<div class="rpl"><span class="lab"><div class="num" style="background-color:${color(sd.planner)}">${badge(sd.planner)}</div><b>${esc(sd.planner)}</b></span><div class="rtk">${sd.end_s===null?`<span class="rnone">주행 기록 없음</span>`:
-   `<i class="rseg" style="left:${pos(sd.start_s)};width:${dur?(sd.end_s-sd.start_s)/dur*100:0}%;background:${color(sd.planner)}"></i><i class="ev" style="left:${pos(sd.end_s)};color:${o[2]};border-color:${o[2]}" title="${esc(outLabel(sd.outcome))} ${sd.end_s.toFixed(2)} s">${o[1]}</i>`}<i class="rcur"></i></div><span class="r">${sd.end_s===null?'—':sd.start_s.toFixed(2)+' – '+sd.end_s.toFixed(2)+' s'}</span></div>`};
+  return `<div class="rpl"><span class="lab"><div class="num" style="background-color:${color(sd.unit)}">${badge(sd.unit)}</div><b>${esc(uLabel(sd.unit))}</b></span><div class="rtk">${sd.end_s===null?`<span class="rnone">주행 기록 없음</span>`:
+   `<i class="rseg" style="left:${pos(sd.start_s)};width:${dur?(sd.end_s-sd.start_s)/dur*100:0}%;background:${color(sd.unit)}"></i><i class="ev" style="left:${pos(sd.end_s)};color:${o[2]};border-color:${o[2]}" title="${esc(outLabel(sd.outcome))} ${sd.end_s.toFixed(2)} s">${o[1]}</i>`}<i class="rcur"></i></div><span class="r">${sd.end_s===null?'—':sd.start_s.toFixed(2)+' – '+sd.end_s.toFixed(2)+' s'}</span></div>`};
  box.innerHTML=`<div class="rp">${side('a')}${side('b')}</div>`;
  const c=d.counts;$('cmpNote').textContent='같은 시간축 · 같은 지도 범위·축척 · 저장된 표본만 재생';
  $('cmpSum').innerHTML=`<div class="rpt">${lane('a')}${lane('b')}<div class="rpl"><span class="lab"><button class="play" id="rPlay">▶ 재생</button></span><input type="range" id="rScr" min="0" max="${dur}" step="any" value="${Math.min(S.t,dur)}" aria-label="재생 시각 (←→ 0.1 s, Home/End 처음·끝)"><span class="r" id="rT"></span></div></div>`+
@@ -736,7 +760,7 @@ function drawReplay(box,d){if(d.seed!==S.seed||d.a.planner!==S.ra||d.b.planner!=
  playText();drawReplayDyn()}
 function drawReplayDyn(){const d=S.cmp,dur=d.duration_s;
  for(const k of ['a','b']){const sd=d[k],st=sideState(sd,S.t),el=$('rpDyn'+k);if(!el)return;let s='';
-  if(st==='driving'||st==='ended'){const tr=S.detail.traces[sd.episode_id],n=st==='ended'?tr.t.length-1:indexAt(tr.t,S.t);s=vehicle(sd.planner,tr,n,st==='driving',st==='ended'&&group(sd.outcome)==='col')}
+  if(st==='driving'||st==='ended'){const tr=S.detail.traces[sd.episode_id],n=st==='ended'?tr.t.length-1:indexAt(tr.t,S.t);s=vehicle(sd.unit,tr,n,st==='driving',st==='ended'&&group(sd.outcome)==='col')}
   el.innerHTML=s;const [cls,text]=sideLabel(sd,st),tag=$('rpSt'+k);tag.className='tag '+cls;tag.textContent=text}
  const p=(dur?Math.min(S.t,dur)/dur*100:0)+'%';document.querySelectorAll('#cmpSum .rcur').forEach(c=>c.style.left=p);
  $('rScr').value=S.t;$('rT').textContent=`${S.t.toFixed(2)} / ${dur.toFixed(2)} s`}
@@ -747,7 +771,7 @@ $('cmpSum').onkeydown=e=>{if(e.target.id!=='rScr'||!replayOn())return;const dur=
 
 /* URL 상태: 새로고침·링크 공유·뒤로/앞으로. 목록은 비교 API처럼 키 반복(키 없음 = 전체, 빈 값 = 선택 없음).
    시각 t만 바뀌면 replaceState, 나머지 변경은 pushState. 복원 중에는 쓰지 않고, 링크 값이 맞지 않으면 기본값으로 대체하며 S.lw로 알린다 */
-const VIEWS=['explore','cmp','runs'],PANELS=['delta','scatter','replay'],FILTERS=['all','fail','ok'],COUTS=['all','reached','fail'],XS=['reported','runner'],SPEEDS=[0.5,1,2,4];
+const VIEWS=['explore','cmp','runs'],PANELS=['delta','scatter','replay'],FILTERS=['all','fail','ok'],COUTS=['all','reached','fail'],XS=['reported','runner'],SPEEDS=[0.5,1,2,4],PAIRINGS=['planner','tracker'];
 Object.assign(S,{restoring:0,rgen:0,loading:0,pendingT:null,lw:[],rwarn:null,urlBase:null});
 function urlState(){const q=new URLSearchParams();if(!S.run)return q;q.set('run',S.run.id);
  const list=(k,chosen,all)=>{if(chosen.length===all.length)return;if(!chosen.length)q.append(k,'');else chosen.forEach(v=>q.append(k,v))};
@@ -755,7 +779,7 @@ function urlState(){const q=new URLSearchParams();if(!S.run)return q;q.set('run'
  else if(S.all){q.set('scope','all');if(S.sel!=null)q.set('planner',S.sel)}
  if(S.view!=='explore')q.set('view',S.view);if(S.panel!=='delta')q.set('panel',S.panel);if(S.filter!=='all')q.set('filter',S.filter);
  if(S.sort.key!=='planner')q.set('sort',S.sort.key);if(S.sort.dir<0)q.set('dir','desc');
- if(S.metric!=='rmse')q.set('metric',S.metric);if(S.xsrc!=='reported')q.set('x',S.xsrc);if(S.cOut!=='all')q.set('out',S.cOut);
+ if(S.metric!=='rmse')q.set('metric',S.metric);if(S.xsrc!=='reported')q.set('x',S.xsrc);if(S.cOut!=='all')q.set('out',S.cOut);if(pairing()==='tracker')q.set('pairing','tracker');
  if(S.all){const ps=planners(),sd=allSeeds();list('planners',ps.filter(p=>S.cPl[p]!==false),ps);list('seeds',sd.filter(s=>S.cSeed[s]!==false),sd)}
  if(S.case){const ps=planners(),sd=S.case.seeds;list('track',ps.filter(p=>S.on[p]),ps);list('planners',ps.filter(p=>S.cPl[p]!==false),ps);list('seeds',sd.filter(s=>S.cSeed[s]!==false),sd);
   if(S.ra)q.set('a',S.ra);if(S.rb)q.set('b',S.rb)}
@@ -799,7 +823,8 @@ async function restore(){const q=new URLSearchParams(location.search),my=++S.rge
  S.view=one(q,warn,'view',v=>VIEWS.includes(v),'화면 view')??'explore';S.panel=one(q,warn,'panel',v=>PANELS.includes(v),'비교 패널 panel')??'delta';
  S.metric=one(q,warn,'metric',v=>Object.hasOwn(METRIC,v),'Δ 지표 metric')??'rmse';S.xsrc=one(q,warn,'x',v=>XS.includes(v),'산점도 X축 x')??'reported';
  S.cOut=one(q,warn,'out',v=>COUTS.includes(v),'비교 결과 필터 out')??'all';S.filter=one(q,warn,'filter',v=>FILTERS.includes(v),'표 필터 filter')??'all';
- const key=one(q,warn,'sort',v=>v==='case'||COLS.some(c=>c[0]===v),'표 정렬 sort'),dir=one(q,warn,'dir',v=>v==='asc'||v==='desc','정렬 방향 dir');S.sort={key:key??'planner',dir:dir==='desc'?-1:1};
+ S.pairing=one(q,warn,'pairing',v=>PAIRINGS.includes(v),'Paired Δ 짝 pairing')??'planner';
+ const key=one(q,warn,'sort',v=>v==='case'||v==='tracker'||COLS.some(c=>c[0]===v),'표 정렬 sort'),dir=one(q,warn,'dir',v=>v==='asc'||v==='desc','정렬 방향 dir');S.sort={key:key??'planner',dir:dir==='desc'?-1:1};
  const speed=one(q,warn,'speed',v=>SPEEDS.includes(+v),'재생 속도 speed');S.rspeed=speed===undefined?1:+speed;
  $('filter').value=S.filter;viewDom();
  try{if(!q.has('run')){const pick=S.runs.find(r=>r.status==='complete')||S.runs[0];await openRun(pick.id,want)}
@@ -854,17 +879,19 @@ const KIND_LABEL={offset_islands:'흩어진 섬',staggered_windows:'엇갈린 �
 const intOf=s=>{s=String(s).trim();return /^\d+$/.test(s)?Number(s):NaN};
 function formValues(){const scen=[...document.querySelectorAll('.rdS:checked')].map(c=>c.value),planners=[...document.querySelectorAll('.rdP:checked')].map(c=>c.value),
   custom=$('rdCustom').value.split('\n').map(s=>s.trim()).filter(Boolean),raw=$('rdSeeds').value.trim(),seeds=raw?raw.split(/[\s,]+/).filter(Boolean).map(Number):[],
+  trackers=[...document.querySelectorAll('.rdT:checked')].map(c=>c.value),ctrack=$('rdCTrack').value.split('\n').map(s=>s.trim()).filter(Boolean),
   noise=Object.fromEntries([...document.querySelectorAll('.rdN')].map(i=>[i.dataset.n,i.value.trim()===''?0:Number(i.value)])),
   gen=!!document.querySelector('input[name=rdMode][value=gen]:checked'),first=intOf($('rdFirst').value),last=intOf($('rdLast').value),
   params=Object.fromEntries([...document.querySelectorAll('.rdG')].map(i=>[i.dataset.n,intOf(i.value)])),
   maps=gen?(Number.isSafeInteger(first)&&Number.isSafeInteger(last)&&last>=first?last-first+1:0):scen.length;
- return {scen,planners,custom,seeds,noise,base:$('rdBase').value,gen,first,last,params,kind:$('rdKind').value,maps}}
-function sizeOf(v){const lim=S.ro.limits||{},np=v.planners.length+v.custom.length,pairs=v.maps*v.seeds.length,eps=pairs*np;
- return {np,pairs,eps,over:pairs>lim.scenario_seeds||eps>lim.episodes||v.maps>lim.scenarios}}
+ return {scen,planners,custom,trackers,ctrack,baseT:$('rdBaseT').value,seeds,noise,base:$('rdBase').value,gen,first,last,params,kind:$('rdKind').value,maps}}
+/* 에피소드 = 지도 × seed × planner × 추종기 */
+function sizeOf(v){const lim=S.ro.limits||{},np=v.planners.length+v.custom.length,nt=v.trackers.length+v.ctrack.length,pairs=v.maps*v.seeds.length,eps=pairs*np*nt;
+ return {np,nt,pairs,eps,over:pairs>lim.scenario_seeds||eps>lim.episodes||v.maps>lim.scenarios}}
 function renderPlan(){const v=formValues(),lim=S.ro.limits||{},noisy=Object.values(v.noise).some(x=>x>0),badN=Object.values(v.noise).some(x=>!Number.isFinite(x)||x<0),
-  suite=v.gen||v.maps>1||noisy,{np,eps,over}=sizeOf(v);
- $('rdScnN').textContent=v.scen.length;$('rdWarn').hidden=!v.custom.length;$('rdWatchL').hidden=v.gen;
- $('rdPlan').innerHTML=`<b>${suite?'suite로 실행':'단일 비교로 실행'}</b> — ${v.gen?'생성 지도':'시나리오'} ${v.maps} × seed ${v.seeds.length} × planner ${np} = 에피소드 <b>${eps}</b>${suite?' · 결과는 "전체 N case" 보기로 열립니다':''}`+
+  suite=v.gen||v.maps>1||noisy,{np,nt,eps,over}=sizeOf(v);
+ $('rdScnN').textContent=v.scen.length;$('rdWarn').hidden=!v.custom.length&&!v.ctrack.length;$('rdWatchL').hidden=v.gen;
+ $('rdPlan').innerHTML=`<b>${suite?'suite로 실행':'단일 비교로 실행'}</b> — ${v.gen?'생성 지도':'시나리오'} ${v.maps} × seed ${v.seeds.length} × planner ${np}${nt!==1?` × 추종기 ${nt}`:''} = 에피소드 <b>${eps}</b>${suite?' · 결과는 "전체 N case" 보기로 열립니다':''}`+
   (over?`<br><span class="over">너무 큽니다: ${v.gen?'생성 지도':'시나리오'} ≤ ${esc(lim.scenarios)}, 지도×seed ≤ ${esc(lim.scenario_seeds)}, 에피소드 ≤ ${esc(lim.episodes)}</span>`:'')+
   (badN?'<br><span class="over">노이즈는 0 이상의 숫자여야 합니다</span>':'')+
   (!noisy&&v.seeds.length>1?'<br><span class="hint">노이즈가 모두 0이면 같은 지도·planner의 주행 결과는 seed마다 같습니다(seed 행은 그대로 저장됩니다)</span>':'')}
@@ -887,10 +914,16 @@ function renderForm(){const ro=S.ro,sc=ro.scenarios||[],lim=ro.limits||{},d=$('d
  </div><div class="col">
   <div class="f">내장 planner (1개 이상)<div>${ro.planners.map(p=>`<label class="ck"><input type="checkbox" class="rdP" value="${esc(p)}" ${p==='astar'?'checked':''}>${esc(p)}</label>`).join('')}</div></div>
   <label class="f">기준 planner<select id="rdBase"><option value="">자동 (astar, 없으면 첫 내장 planner)</option>${ro.planners.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select></label>
+  <div class="f">추종기 (1개 이상 · 여럿이면 planner × 추종기마다 주행)<div>${(ro.trackers||[]).map(t=>`<label class="ck" title="${esc(t.unavailable?'이 환경에서 쓸 수 없음: '+t.unavailable:t.description)}"><input type="checkbox" class="rdT" value="${esc(t.kind)}" ${t.kind===(ro.default_tracker||'pure_pursuit')&&!t.unavailable?'checked':''} ${t.unavailable?'disabled':''}>${esc(t.label)}${t.unavailable?` <small>(쓸 수 없음: ${esc(t.unavailable)})</small>`:''}</label>`).join('')}</div></div>
+  <label class="f">기준 추종기 (추종기 비교의 기준)<select id="rdBaseT"><option value="">자동 (첫 추종기)</option>${(ro.trackers||[]).filter(t=>!t.unavailable).map(t=>`<option value="${esc(t.kind)}">${esc(t.label)}</option>`).join('')}</select></label>
   <div class="f"><span>사용자 플래너 파일 — 경로를 넣고 클래스를 고르세요 (파일을 읽기만 하고 실행하지 않습니다)</span>
    <div class="frow"><input type="text" id="rdFile" placeholder="C:\\…\\my_planner.py" spellcheck="false" aria-label="사용자 플래너 파일 경로"><button class="btn" id="rdFind" type="button">클래스 찾기</button></div>
    <div class="scl small" id="rdCls"></div><div class="meta" id="rdClsNote"></div></div>
   <label class="f"><span>실행할 사용자 플래너 — 한 줄에 하나 <code>FILE.py:CLASS</code> (직접 적어도 됩니다)</span><textarea id="rdCustom" rows="2" placeholder="examples/my_planner.py:MyPlanner" spellcheck="false"></textarea></label>
+  <div class="f"><span>사용자 추종기(조향 규칙) 파일 — SteeringLaw 하위 클래스를 고르세요 (파일을 읽기만 하고 실행하지 않습니다)</span>
+   <div class="frow"><input type="text" id="rdTFile" placeholder="C:\\…\\my_steering.py" spellcheck="false" aria-label="사용자 추종기 파일 경로"><button class="btn" id="rdTFind" type="button">클래스 찾기</button></div>
+   <div class="scl small" id="rdTCls"></div><div class="meta" id="rdTClsNote"></div></div>
+  <label class="f"><span>실행할 사용자 추종기 — 한 줄에 하나 <code>FILE.py:CLASS</code></span><textarea id="rdCTrack" rows="2" placeholder="examples/my_steering.py:MySteering" spellcheck="false"></textarea></label>
   <div class="warnbox" id="rdWarn" hidden><b>사용자 플래너 파일의 파이썬 코드가 이 컴퓨터에서 그대로 실행됩니다.</b><span>GUI 서버와 다른 프로세스에서 시간 제한을 두고 돌지만, 파일·네트워크 접근은 막지 않습니다. 신뢰하는 파일만 실행하세요.</span><label class="ck"><input type="checkbox" id="rdTrust">이 파일들을 신뢰합니다</label>
   <label class="ck" id="rdWatchL"><input type="checkbox" id="rdWatch">파일을 저장할 때마다 같은 조건으로 다시 실행 (watch) — 결과가 저장마다 새 폴더로 쌓이고, 실행 중에 저장하면 그 실행은 취소됩니다</label></div>
  </div></div>
@@ -903,23 +936,25 @@ function renderForm(){const ro=S.ro,sc=ro.scenarios||[],lim=ro.limits||{},d=$('d
  $('rdGen').addEventListener('input',renderPlan);
  if($('rdScnQ'))$('rdScnQ').oninput=e=>{const q=e.target.value.trim().toLowerCase();$('rdScl').querySelectorAll('label').forEach(l=>{l.hidden=!!q&&!l.textContent.toLowerCase().includes(q)})};
  $('rdSeeds').oninput=()=>{$('rdSeeds').dataset.touched='1';renderPlan()};
- d.querySelectorAll('.rdN,.rdP').forEach(i=>{i.addEventListener('input',renderPlan);i.addEventListener('change',renderPlan)});
+ d.querySelectorAll('.rdN,.rdP,.rdT').forEach(i=>{i.addEventListener('input',renderPlan);i.addEventListener('change',renderPlan)});
  $('rdNoiseR').onclick=()=>{d.querySelectorAll('.rdN').forEach(i=>{i.value=RESEARCH_NOISE[i.dataset.n]??0});renderPlan()};
  $('rdNoise0').onclick=()=>{d.querySelectorAll('.rdN').forEach(i=>{i.value=0});renderPlan()};
- $('rdCustom').oninput=()=>{syncClassChecks();renderPlan()};
- $('rdFind').onclick=findClasses;$('rdFile').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findClasses()}};
- $('rdCls').onchange=e=>{const c=e.target;if(!c.classList.contains('rdC'))return;const lines=$('rdCustom').value.split('\n').map(s=>s.trim()).filter(Boolean),spec=c.value;
-  $('rdCustom').value=(c.checked?[...lines.filter(l=>l!==spec),spec]:lines.filter(l=>l!==spec)).join('\n');renderPlan()};
+ $('rdCustom').oninput=()=>{syncClassChecks('planner');renderPlan()};$('rdCTrack').oninput=()=>{syncClassChecks('tracker');renderPlan()};
+ for(const kind of ['planner','tracker']){const c=CLS[kind];$(c.find).onclick=()=>findClasses(kind);$(c.file).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findClasses(kind)}};
+  $(c.box).onchange=e=>{const x=e.target;if(!x.classList.contains(c.check))return;const lines=$(c.list).value.split('\n').map(s=>s.trim()).filter(Boolean),spec=x.value;
+   $(c.list).value=(x.checked?[...lines.filter(l=>l!==spec),spec]:lines.filter(l=>l!==spec)).join('\n');renderPlan()}}
  $('rdClose').onclick=closeDialog;$('rdGo').onclick=startJob;renderPlan();(d.querySelector('.rdS')||$('rdClose')).focus();
  if(S.startErr){$('rdErr').textContent=S.startErr;S.startErr=null}}  // 대화상자를 닫은 사이에 온 거절(예: 생성 지도 422)
-/* 파일의 Planner 하위 클래스를 서버가 ast로 찾는다(가져오기·실행 없음). 체크 = 아래 목록에 FILE.py:CLASS 한 줄 */
-async function findClasses(){const note=$('rdClsNote'),box=$('rdCls'),file=$('rdFile').value.trim(),gen=S.clsGen=(S.clsGen||0)+1;if(!file){note.textContent='파일 경로를 넣으세요';return}
+/* 파일의 Planner(또는 SteeringLaw) 하위 클래스를 서버가 ast로 찾는다(가져오기·실행 없음). 체크 = 아래 목록에 FILE.py:CLASS 한 줄 */
+const CLS={planner:{file:'rdFile',find:'rdFind',box:'rdCls',note:'rdClsNote',list:'rdCustom',check:'rdC',base:'Planner'},
+ tracker:{file:'rdTFile',find:'rdTFind',box:'rdTCls',note:'rdTClsNote',list:'rdCTrack',check:'rdTC',base:'SteeringLaw'}};
+async function findClasses(kind='planner'){const c=CLS[kind],note=$(c.note),box=$(c.box),file=$(c.file).value.trim(),gen=S.clsGen=(S.clsGen||0)+1;if(!file){note.textContent='파일 경로를 넣으세요';return}
  note.textContent='찾는 중…';box.innerHTML='';
- try{const r=await post('/api/planner-classes',{file});if(gen!==S.clsGen||!$('rdCls'))return;  // 늦게 온 이전 경로의 답은 버린다
-  box.innerHTML=r.planners.map(c=>`<label class="ck"><input type="checkbox" class="rdC" value="${esc(r.file+':'+c.name)}"><span>${esc(c.name)}<small>${esc(c.base)} · ${esc(c.line)}행</small></span></label>`).join('');
-  note.textContent=(r.planners.length?`Planner 클래스 ${r.planners.length}개`:'Planner 하위 클래스를 찾지 못했습니다')+(r.other.length?` · 그 밖의 클래스 ${r.other.length}개(${r.other.map(c=>c.name).join(', ')}) — 다른 모듈을 거쳐 상속하면 직접 적으세요`:'');syncClassChecks()}
- catch(e){if(gen===S.clsGen&&$('rdClsNote'))note.textContent='클래스를 찾지 못했습니다: '+tokenHint(e.message)}}
-function syncClassChecks(){const lines=new Set($('rdCustom').value.split('\n').map(s=>s.trim()));document.querySelectorAll('.rdC').forEach(c=>{c.checked=lines.has(c.value)})}
+ try{const r=await post('/api/planner-classes',{file,kind});if(gen!==S.clsGen||!$(c.box))return;const found=r[kind+'s'];  // 늦게 온 이전 경로의 답은 버린다
+  box.innerHTML=found.map(x=>`<label class="ck"><input type="checkbox" class="${c.check}" value="${esc(r.file+':'+x.name)}"><span>${esc(x.name)}<small>${esc(x.base)} · ${esc(x.line)}행</small></span></label>`).join('');
+  note.textContent=(found.length?`${c.base} 클래스 ${found.length}개`:`${c.base} 하위 클래스를 찾지 못했습니다`)+(r.other.length?` · 그 밖의 클래스 ${r.other.length}개(${r.other.map(x=>x.name).join(', ')}) — 다른 모듈을 거쳐 상속하면 직접 적으세요`:'');syncClassChecks(kind)}
+ catch(e){if(gen===S.clsGen&&$(c.note))note.textContent='클래스를 찾지 못했습니다: '+tokenHint(e.message)}}
+function syncClassChecks(kind='planner'){const c=CLS[kind],lines=new Set($(c.list).value.split('\n').map(s=>s.trim()));document.querySelectorAll('.'+c.check).forEach(x=>{x.checked=lines.has(x.value)})}
 async function startJob(){const err=$('rdErr'),v=formValues();
  if(v.gen){const lim=S.ro.limits||{};
   if(!Number.isSafeInteger(v.first)||!Number.isSafeInteger(v.last)||v.last<v.first){err.textContent='지도 seed는 0 이상의 정수로, 처음 ≤ 끝이어야 합니다.';$('rdFirst').focus();return}
@@ -929,12 +964,14 @@ async function startJob(){const err=$('rdErr'),v=formValues();
  if(!v.planners.length){err.textContent='내장 planner를 하나 이상 고르세요. 분석 기준이 내장 planner여야 합니다.';return}
  if(!v.seeds.length||v.seeds.some(s=>!Number.isSafeInteger(s)||s<0)){err.textContent='seed는 0 이상의 정수를 공백이나 쉼표로 구분해 적으세요.';$('rdSeeds').focus();return}
  if(Object.values(v.noise).some(x=>!Number.isFinite(x)||x<0)){err.textContent='노이즈는 0 이상의 숫자여야 합니다.';return}
- if(v.custom.length&&!$('rdTrust').checked){err.textContent='사용자 플래너를 실행하려면 "이 파일들을 신뢰합니다"를 체크하세요.';$('rdTrust').focus();return}
+ if(!v.trackers.length){err.textContent='추종기를 하나 이상 고르세요.';return}
+ if((v.custom.length||v.ctrack.length)&&!$('rdTrust').checked){err.textContent='사용자 플래너·추종기를 실행하려면 "이 파일들을 신뢰합니다"를 체크하세요.';$('rdTrust').focus();return}
  if(v.base&&!v.planners.includes(v.base)){err.textContent='기준 planner는 고른 내장 planner 중 하나여야 합니다.';return}
- if(sizeOf(v).over){err.textContent='너무 큽니다: 아래 계획의 한도를 넘었습니다. 지도·seed·planner 수를 줄이세요.';return}
+ if(v.baseT&&!v.trackers.includes(v.baseT)){err.textContent='기준 추종기는 고른 추종기 중 하나여야 합니다.';return}
+ if(sizeOf(v).over){err.textContent='너무 큽니다: 아래 계획의 한도를 넘었습니다. 지도·seed·planner·추종기 수를 줄이세요.';return}
  const go=$('rdGo');go.disabled=true;err.textContent='';  // 요청 중 대화상자가 닫혀도 이 요소들만 만진다(분리된 요소는 화면에 영향 없음)
- const where=v.gen?{generate:{kind:v.kind,first:v.first,last:v.last,params:v.params}}:{scenarios:v.scen},
-  body={...where,planners:v.planners,custom_planners:v.custom,seeds:v.seeds,baseline:v.base||null,noise:v.noise,...(v.custom.length?{trust_user_code:true}:{})},watching=!v.gen&&v.custom.length>0&&$('rdWatch').checked;
+ const where=v.gen?{generate:{kind:v.kind,first:v.first,last:v.last,params:v.params}}:{scenarios:v.scen},user=v.custom.length+v.ctrack.length>0,
+  body={...where,planners:v.planners,custom_planners:v.custom,trackers:v.trackers,...(v.ctrack.length?{custom_trackers:v.ctrack}:{}),...(v.baseT?{baseline_tracker:v.baseT}:{}),seeds:v.seeds,baseline:v.base||null,noise:v.noise,...(user?{trust_user_code:true}:{})},watching=!v.gen&&user&&$('rdWatch').checked;
  try{if(watching){const r=await post('/api/watch',body);S.watchGen++;S.watch=r.watch;S.job=r.job;pollWatch()}else S.job=await post('/api/jobs',body);
   renderJobPill();S.jobShown=null;renderJob(true);pollJob()}
  catch(e){const msg='실행을 시작하지 못했습니다: '+tokenHint(e.message),box=$('rdErr');go.disabled=false;
@@ -954,10 +991,11 @@ function renderJob(force){const j=S.job,d=$('dlg');if($('dlgbg').hidden||(!force
  renderWatchBar();
  const wf=j.workflow,su=j.suite,names=custom=>custom.map(c=>c.split(/[\\/]/).pop()),sc=j.scenarios||[],noisy=Object.entries(j.noise||{}).filter(([,x])=>x>0);
  const g=j.generate,where=g?`생성 지도 ${KIND_LABEL[g.kind]||g.kind} · 지도 seed ${g.first}–${g.last}`:j.kind==='suite'?`suite · 시나리오 ${sc.length}개`:sc[0];
- $('jbMeta').textContent=`${where} · ${[...j.planners,...names(j.custom_planners)].join(', ')} · seed ${j.seeds.join(' ')}${noisy.length?' · 노이즈 '+noisy.map(([k,x])=>(NOISE_LABEL[k]||k)+' '+x).join(', '):''} · ${Math.round(j.elapsed_s)} / ${j.timeout_s} s`;
+ const trk=[...(j.trackers||[]).map(k=>((S.ro&&S.ro.trackers||[]).find(t=>t.kind===k)||{label:k}).label),...names(j.custom_trackers||[])],trkTxt=trk.length===1&&(j.trackers||[])[0]==='pure_pursuit'?'':' · 추종기 '+trk.join(', ');
+ $('jbMeta').textContent=`${where} · ${[...j.planners,...names(j.custom_planners)].join(', ')}${trkTxt} · seed ${j.seeds.join(' ')}${noisy.length?' · 노이즈 '+noisy.map(([k,x])=>(NOISE_LABEL[k]||k)+' '+x).join(', '):''} · ${Math.round(j.elapsed_s)} / ${j.timeout_s} s`;
  const phases=['experiment','analysis','report'].map(n=>{const st=(wf&&wf.phases&&wf.phases[n])||'pending';return `<span class="ph ${esc(st)}">${PHASE_LABEL[n]} · ${esc(PHASE_STATE[st]||st)}</span>`}).join('');
  const pv=j.planner_versions,aggregating=j.status==='running'&&su&&su.phase==='aggregation',
-  expected=su?(su.coverage?su.coverage.expected_episode_count:(j.planners.length+j.custom_planners.length)*j.seeds.length*su.total):0;  // 첫 case 전에도 분모를 보인다
+  expected=su?(su.coverage?su.coverage.expected_episode_count:(j.planners.length+j.custom_planners.length)*j.seeds.length*su.total*(((j.trackers||[]).length||1)+(j.custom_trackers||[]).length)):0;  // 첫 case 전에도 분모를 보인다
  $('jbPh').innerHTML=j.kind!=='suite'?phases:!su?'<span class="ph">suite 준비 중</span>':
   `<span class="ph ${su.current||aggregating?'running':''}">${aggregating?'합계 쓰는 중':`case ${su.current?`${esc(su.current_index)}/${esc(su.total)} ${esc(su.current)}`:`${esc(su.total)}개`}`}</span><span class="ph">완료 ${esc(su.counts.complete||0)} · 실패 ${esc(su.counts.failed||0)} · 미실행 ${esc((su.counts.pending||0)+(su.counts.not_run||0))} · 에피소드 ${esc(su.coverage?su.coverage.included_episode_count:0)}/${esc(expected)}</span>${su.current?phases:''}`+
   (su.failed.length?`<div class="meta" style="flex-basis:100%">${su.failed.map(f=>`<div>✗ ${esc(f.case_id)} — ${esc(f.failed_phase||'')} ${esc(f.message||'')}</div>`).join('')}${(su.counts.failed||0)>su.failed.length?`<div>… 실패 case ${esc(su.counts.failed)}개 중 ${su.failed.length}개만 표시 — 전체는 coverage CSV</div>`:''}</div>`:'')+

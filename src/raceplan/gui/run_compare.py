@@ -3,12 +3,14 @@
 Only saved results are read; nothing is planned, simulated or recomputed from trajectories. A case of run A and a case
 of run B are the same case when their saved scenario file and map files have the same hashes (the comparison manifest
 records them); case ids, paths and names are only shown. Two such cases are compared only when everything else that
-decides an episode is the same too (experiment revision, noise, vehicle, tracker, simulation, inflation, collision grid
-and the settings of the built-in planners); a user planner's file version is exactly what may differ. A case whose
-manifest does not carry this evidence in the expected form is never paired. Episodes are paired by planner name and
-simulation seed within compared cases; deltas (B - A) only exist where both episodes reached the goal. Totals over each
-whole run, the paired counts and the per-metric sample counts are always given separately, and a change in reached
-episodes is only stated over real pairs, so a different denominator is never read as a change.
+decides an episode is the same too (experiment revision, noise, vehicle, trackers, simulation, inflation, collision
+grid and the settings of the built-in planners); a user planner's file version is exactly what may differ. The one
+exception is the tracker: two cases that each drove exactly one tracker and differ only in that tracker (kind,
+settings or user steering law file) are compared as a tracker change (``tracker_change``). A case whose manifest does
+not carry this evidence in the expected form is never paired. Episodes are paired by planner name (and tracker, when
+a run drove several) and simulation seed within compared cases; deltas (B - A) only exist where both episodes reached
+the goal. Totals over each whole run, the paired counts and the per-metric sample counts are always given separately,
+and a change in reached episodes is only stated over real pairs, so a different denominator is never read as a change.
 """
 from __future__ import annotations
 
@@ -20,7 +22,9 @@ import re
 
 import numpy as np
 
-CONDITION_FIELDS = ('experiment_revision', 'noise', 'noise_model', 'vehicle', 'tracker', 'simulation', 'inflation_radius_m',
+from raceplan.trackers_meta import display_tracker_labels, manifest_trackers, row_tracker
+
+CONDITION_FIELDS = ('experiment_revision', 'noise', 'noise_model', 'vehicle', 'simulation', 'inflation_radius_m',
                     'collision_grid')
 METRICS = {'rmse': ('tracking_rmse_m', 'm'), 'time': ('completion_time_s', 's'),
            'clearance': ('driving_min_sampled_clearance_m', 'm')}
@@ -66,11 +70,45 @@ def _custom(manifest):
     return sources if isinstance(sources, dict) else {}
 
 
+def tracker_settings(manifest):
+    """[[kind, {'config', 'source'}]] in driving order: what decides how each tracker drove (a user steering law's file
+    content and class included). A manifest from before trackers drove pure pursuit with its ``tracker`` settings."""
+    saved = manifest.get('trackers') if isinstance(manifest.get('trackers'), dict) else {}
+    sources = manifest.get('custom_tracker_sources') if isinstance(manifest.get('custom_tracker_sources'), dict) else {}
+    settings = []
+    for kind in manifest_trackers(manifest):
+        entry = saved.get(kind) if isinstance(saved.get(kind), dict) else {}
+        source = sources.get(kind) if isinstance(sources.get(kind), dict) else None
+        settings.append([kind, {'config': entry.get('config', manifest.get('tracker') if not saved else None),
+                                'source': {key: source.get(key) for key in ('sha256', 'class')} if source else None}])
+    return settings
+
+
 def condition(manifest):
     """Everything besides the user planners' own code that decides an episode of this case."""
     planners = manifest.get('planners') if isinstance(manifest.get('planners'), dict) else {}
     builtin = {name: planners[name] for name in sorted(planners) if name not in _custom(manifest)}
-    return {**{field: manifest.get(field) for field in CONDITION_FIELDS}, 'builtin_planners': builtin}
+    return {**{field: manifest.get(field) for field in CONDITION_FIELDS}, 'trackers': tracker_settings(manifest),
+            'builtin_planners': builtin}
+
+
+def _tracker_change(first, second):
+    """{'a': ..., 'b': ...} when two cases each drove one tracker and those differ; None otherwise."""
+    left, right = tracker_settings(first), tracker_settings(second)
+    if len(left) != 1 or len(right) != 1 or left == right:
+        return None
+    labels = {**display_tracker_labels(first), **display_tracker_labels(second)}
+    change = {side: {'kind': kind, 'label': labels.get(kind, kind), **settings}
+              for side, (kind, settings) in (('a', left[0]), ('b', right[0]))}
+    if left[0][0] != right[0][0]:
+        changed = ['kind']
+    else:  # Same kind: name the settings that differ.
+        configs = [item['config'] if isinstance(item['config'], dict) else {} for item in (change['a'], change['b'])]
+        changed = sorted(key for key in set(configs[0]) | set(configs[1]) if configs[0].get(key) != configs[1].get(key))
+    if left[0][1]['source'] != right[0][1]['source']:
+        changed.append('source')
+    change.update(changed=changed, text=f'{change["a"]["label"]} → {change["b"]["label"]}')
+    return change
 
 
 def _engine_files(manifest):
@@ -117,9 +155,15 @@ def run_meta(manifests, total_cases, finished_at, watch):
     keys = [case_key(manifest) for _, manifest in usable]
     # A run that repeats the same saved inputs in two cases cannot be paired case by case (they would be ambiguous).
     complete = bool(usable) and len(usable) == len(manifests) == total_cases and len(set(keys)) == len(keys)
+    trackers = {}
+    for _, manifest in manifests:
+        if isinstance(manifest, dict):
+            for kind, label in display_tracker_labels(manifest).items():
+                trackers.setdefault(kind, label)
     return {'cases_total': total_cases, 'cases_complete': len(manifests), 'cases_without_evidence': len(manifests) - len(usable),
             'seeds': seeds, 'noise': 'unknown' if not noise else 'some' if all(noise) else 'none' if not any(noise) else 'mixed',
-            'planners': planners, 'versions': found, 'mixed_versions': sorted(name for name, items in found.items() if len(items) > 1),
+            'planners': planners, 'trackers': [{'kind': kind, 'label': label} for kind, label in trackers.items()],
+            'versions': found, 'mixed_versions': sorted(name for name, items in found.items() if len(items) > 1),
             'finished_at': finished_at, 'watch': watch, 'fingerprint': _digest(per_case) if complete else None}
 
 
@@ -131,11 +175,16 @@ def _number(text):
     return value if isfinite(value) else None
 
 
-def _rows(case):
-    """(planner, seed) -> saved episode row; a repeated pair is an error, never a silent pick."""
+def _unit(row, multi):
+    return f'{row["planner"]}:{row_tracker(row)}' if multi else row['planner']
+
+
+def _rows(case, multi):
+    """(unit, seed) -> saved episode row; a repeated pair is an error, never a silent pick. A unit is the planner,
+    with its tracker when a run drove several."""
     rows = {}
     for row in case['episodes']:
-        key = (row['planner'], str(row['simulation_seed']))
+        key = (_unit(row, multi), str(row['simulation_seed']))
         if key in rows:
             raise ValueError(f'case {case["id"]}: {key[0]} seed {key[1]} appears twice in its saved episodes')
         if row['failure_class'] == 'reached':
@@ -175,15 +224,18 @@ def _match_cases(a, b, issues):
         else:
             first, second = left[0]['manifest'], right[0]['manifest']
             changed = [field for field, value in condition(first).items() if condition(second).get(field) != value]
+            change = _tracker_change(first, second) if changed == ['trackers'] else None
             seeds_a, seeds_b = [str(seed) for seed in first['simulation_seeds']], [str(seed) for seed in second['simulation_seeds']]
             common = [seed for seed in seeds_a if seed in seeds_b]
-            if changed:
+            if changed and change is None:
                 entry.update(status='condition_changed', reason='different ' + ', '.join(changed), changed=changed)
             elif not common:
                 entry.update(status='no_common_seed', reason='no simulation seed in common')
             else:
                 entry.update(status='compared', seeds=common, seeds_a_only=[s for s in seeds_a if s not in seeds_b],
                              seeds_b_only=[s for s in seeds_b if s not in seeds_a])
+                if change is not None:
+                    entry['tracker_change'] = change
                 compared.append((left[0], right[0], common))
             for name, source in _custom(first).items():
                 other = _custom(second).get(name)
@@ -213,11 +265,18 @@ def _match_cases(a, b, issues):
 
 def compare(a, b):
     """a, b: {'id', 'complete', 'cases': [{'id', 'manifest', 'episodes'}]} of the completed cases of each run (one
-    loaded snapshot each). Returns case matching, warnings and, per planner, whole-run totals, paired counts, the change
-    in reached episodes over the pairs and deltas B - A."""
+    loaded snapshot each). Returns case matching, warnings and, per unit (planner, with its tracker when a run drove
+    several), whole-run totals, paired counts, the change in reached episodes over the pairs and deltas B - A.
+    ``tracker_change`` says which tracker A and B each drove when that is the one condition that differs."""
     issues = []
     cases, compared = _match_cases(a, b, issues)
-    rows = {side: {case['id']: _rows(case) for case in run['cases']} for side, run in (('a', a), ('b', b))}
+    multi = any(len(manifest_trackers(case['manifest'])) > 1 for run in (a, b) for case in run['cases']
+                if isinstance(case['manifest'], dict))
+    changes = [entry['tracker_change'] for entry in cases if entry.get('tracker_change')]
+    tracker_change = changes[0] if changes else None
+    if any(change != tracker_change for change in changes):
+        issues.append('the tracker changed differently in different cases; the header shows the first case\'s change')
+    rows = {side: {case['id']: _rows(case, multi) for case in run['cases']} for side, run in (('a', a), ('b', b))}
     names = {side: {key[0] for case_rows in rows[side].values() for key in case_rows} for side in rows}
     planners, total_pairs = [], 0
     for name in sorted(names['a'] | names['b']):
@@ -254,7 +313,9 @@ def compare(a, b):
                 pairs.append(pair)
         paired = sum(counts[kind] for kind in ('both', 'a_only', 'b_only', 'neither'))
         total_pairs += paired
-        planners.append({'planner': name, 'in_a': name in names['a'], 'in_b': name in names['b'], 'totals': totals,
+        planner, _, tracker = name.partition(':')
+        planners.append({'planner': planner, 'tracker': tracker or None, 'unit': name,
+                         'in_a': name in names['a'], 'in_b': name in names['b'], 'totals': totals,
                          'pairs': {kind: counts[kind] for kind in ('both', 'a_only', 'b_only', 'neither', 'missing')},
                          'paired': paired, 'paired_change': counts['b_only'] - counts['a_only'] if paired else None,
                          'deltas': {metric: {'n': len(values), 'median': _median(values), 'excluded': excluded[metric]}
@@ -262,11 +323,12 @@ def compare(a, b):
                          'rows': pairs})
     only = sorted(names['a'] ^ names['b'])
     if only:
-        issues.append('planners in only one run: ' + ', '.join(only))
+        issues.append(('planner/tracker units' if multi else 'planners') + ' in only one run: ' + ', '.join(only))
     statuses = Counter(entry['status'] for entry in cases)
     full = (total_pairs and statuses['compared'] == len(cases) and not only and a.get('complete', True) and b.get('complete', True)
             and not any(entry.get('seeds_a_only') or entry.get('seeds_b_only') for entry in cases)
             and not any(item['pairs']['missing'] for item in planners))
     return {'scope': 'none' if not total_pairs else 'full' if full else 'overlap', 'cases': cases,
             'case_counts': dict(statuses), 'issues': list(dict.fromkeys(issues)), 'planners': planners,
+            'multi_tracker': multi, 'tracker_change': tracker_change,
             'metrics': {metric: unit for metric, (_, unit) in METRICS.items()}}

@@ -12,6 +12,7 @@ import numpy as np
 
 from raceplan.common import Pose2D, VehicleGeometry, inflate_obstacles, load_occupancy_map
 from raceplan.metrics import Clearance, path_metrics, trajectory_clearance
+from raceplan.trackers_meta import manifest_trackers, with_tracker
 
 
 def _hash(path):
@@ -38,6 +39,8 @@ def failure_class(row):
             return 'planning_error'
         return 'planning_' + row['planning_status']
     status = row['simulation_status']
+    if status == 'tracker_error':
+        return 'tracker_error'
     if status == 'collision':
         return 'initial_collision' if float(row['completion_time_s']) == 0 else 'driving_collision'
     if status in {'timeout', 'reached'}:
@@ -51,6 +54,7 @@ def main(argv=None):
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--spacing', type=float, default=0.1)
     parser.add_argument('--baseline', default='dijkstra')
+    parser.add_argument('--baseline-tracker', help='tracker kind for tracker pairing; defaults to the first tracker')
     args = parser.parse_args(argv)
     if not np.isfinite(args.spacing) or args.spacing <= 0:
         parser.error('spacing must be finite and positive')
@@ -100,16 +104,18 @@ def main(argv=None):
         'min_sampled_footprint_clearance_m', 'min_sampled_footprint_clearance_vehicle_widths',
         'min_sampled_reference_clearance_m', 'local_clearance_diameter_proxy_vehicle_widths',
     )
-    episodes = _read(summary)
+    # Legacy batches have no tracker column; they drove pure pursuit only.
+    episodes = [with_tracker(row) for row in _read(summary)]
     if not episodes:
         raise ValueError('empty batch')
-    seen_ids, seen_pairs = set(), set()
+    trackers = manifest_trackers(manifest)
+    seen_ids, seen_keys = set(), set()
     for row in episodes:
-        pair = (row['planner'], int(row['simulation_seed']))
-        if row['episode_id'] in seen_ids or pair in seen_pairs:
-            raise ValueError('duplicate episode or planner/seed pair')
+        key = (row['planner'], row['tracker'], int(row['simulation_seed']))
+        if row['episode_id'] in seen_ids or key in seen_keys:
+            raise ValueError('duplicate episode or planner/tracker/seed combination')
         seen_ids.add(row['episode_id'])
-        seen_pairs.add(pair)
+        seen_keys.add(key)
         if row['planning_status'] == 'success' and row['plan_id'] not in plan_metrics:
             raise ValueError('successful plan has no saved waypoints')
         row.update({name: None for name in metric_names})
@@ -119,9 +125,10 @@ def main(argv=None):
         row['inflated_obstacle_density'] = float(grid.occupied.mean())
         row['tracking_rmse_vehicle_widths'] = (
             float(row['tracking_rmse_m']) / vehicle.width if row['tracking_rmse_m'] else None)
-    expected = {(planner, seed) for planner in manifest['planners'] for seed in manifest['simulation_seeds']}
-    if seen_pairs != expected:
-        raise ValueError('episode planner/seed coverage does not match manifest')
+    expected = {(planner, tracker, seed) for planner in manifest['planners'] for tracker in trackers
+                for seed in manifest['simulation_seeds']}
+    if seen_keys != expected:
+        raise ValueError('episode planner/tracker/seed coverage does not match manifest')
     trajectories = defaultdict(list)
     for sample in _read(trajectory_file):
         if sample['episode_id'] not in seen_ids:
@@ -135,9 +142,9 @@ def main(argv=None):
                    driving_min_clearance_time_s=None,
                    driving_minus_plan_min_clearance_m=None)
         samples = trajectories.get(row['episode_id'], [])
-        if row['planning_status'] != 'success':
+        if row['planning_status'] != 'success' or row['simulation_status'] == 'tracker_error':
             if samples:
-                raise ValueError('failed planning episode has a trajectory')
+                raise ValueError('episode without driving has a trajectory')
             continue
         if not samples:
             raise ValueError('driven episode has no trajectory')
@@ -165,19 +172,23 @@ def main(argv=None):
                                      | {'footprint_clearance_m': value})
     groups = defaultdict(list)
     for row in episodes:
-        groups[row['planner']].append(row)
-    if args.baseline not in groups:
+        groups[(row['planner'], row['tracker'])].append(row)
+    if args.baseline not in manifest['planners']:
         raise ValueError('baseline planner is absent from this batch')
+    baseline_tracker = trackers[0] if args.baseline_tracker is None else args.baseline_tracker
+    if baseline_tracker not in trackers:
+        raise ValueError('baseline tracker is absent from this batch')
     aggregates = []
-    for planner, rows in groups.items():
+    for (planner, tracker), rows in groups.items():
         counts = Counter(row['failure_class'] for row in rows)
         successes = [row for row in rows if row['failure_class'] == 'reached']
-        aggregate = dict(planner=planner, episodes=len(rows), reached=len(successes),
+        aggregate = dict(planner=planner, tracker=tracker, episodes=len(rows), reached=len(successes),
                          reach_rate=len(successes) / len(rows),
                          planning_failures=sum(v for k, v in counts.items() if k.startswith('planning_')),
                          planning_errors=counts['planning_error'],
                          initial_collisions=counts['initial_collision'],
-                         driving_collisions=counts['driving_collision'], timeouts=counts['timeout'])
+                         driving_collisions=counts['driving_collision'], timeouts=counts['timeout'],
+                         tracker_errors=counts['tracker_error'])
         # One saved plan is reused across the seeds in this single-scenario batch.
         # Do not turn duplicated per-seed durations into independent timing samples.
         aggregate['planning_calls'] = len({row['plan_id'] for row in rows})
@@ -195,14 +206,20 @@ def main(argv=None):
         for label, q in [('min', 0.0), ('q10', 0.1), ('median', 0.5)]:
             aggregate[f'all_driven_min_clearance_m_{label}'] = (
                 float(np.quantile(driving_values, q)) if driving_values else None)
-    baseline = {row['simulation_seed']: row for row in groups[args.baseline]}
+    by_key = {(row['planner'], row['tracker'], row['simulation_seed']): row for row in episodes}
+    # planner pairing: other planners vs the baseline planner under the same tracker.
+    # tracker pairing: other trackers vs the baseline tracker for the same planner.
+    comparisons = [('planner', row, (args.baseline, row['tracker'], row['simulation_seed']))
+                   for row in episodes if row['planner'] != args.baseline]
+    if len(trackers) > 1:
+        comparisons += [('tracker', row, (row['planner'], baseline_tracker, row['simulation_seed']))
+                        for row in episodes if row['tracker'] != baseline_tracker]
     pairs = []
-    for row in episodes:
-        if row['planner'] == args.baseline:
-            continue
-        reference = baseline[row['simulation_seed']]
+    for pairing, row, reference_key in comparisons:
+        reference = by_key[reference_key]
         both_reached = row['failure_class'] == reference['failure_class'] == 'reached'
-        pair = dict(planner=row['planner'], baseline=args.baseline,
+        pair = dict(planner=row['planner'], tracker=row['tracker'],
+                    baseline=reference['planner'], baseline_tracker=reference['tracker'], pairing=pairing,
                     simulation_seed=row['simulation_seed'],
                     planner_outcome=row['failure_class'], baseline_outcome=reference['failure_class'],
                     both_reached=both_reached)
@@ -220,21 +237,28 @@ def main(argv=None):
     _write(args.output_dir / 'paired.csv', pairs)
     _write(args.output_dir / 'clearance_samples.csv', clearance_samples)
     provenance = {
-        'analysis_schema_version': 2, 'summary': str(summary),
+        'analysis_schema_version': 3, 'summary': str(summary),
         'input_sha256': {str(path): _hash(path) for path in (summary, manifest_path, path_file, trajectory_file)},
-        'source_sha256': {name: _hash(Path(__file__).with_name(name)) for name in ('analyze.py', 'metrics.py')},
+        'source_sha256': {name: _hash(Path(__file__).with_name(name))
+                          for name in ('analyze.py', 'metrics.py', 'trackers_meta.py')},
         'numpy': np.__version__, 'requested_spacing_m': args.spacing, 'baseline': args.baseline,
+        'baseline_tracker': baseline_tracker, 'trackers': trackers,
         'clearance_grid': 'inflated grid, matching batch planning and driving',
         'curvature': 'absolute change in resampled XY segment heading / arc-length spacing',
         'clearance': 'minimum sampled footprint distance; zero for overlap or contact; not swept clearance',
         'diameter_proxy': 'twice minimum reference-point clearance / width; NOT map bottleneck width',
-        'aggregation': 'one batch only; all failures counted; continuous quantiles on reached episodes only',
+        'aggregation': 'one batch only; one row per planner and tracker; all failures counted; '
+                       'continuous quantiles on reached episodes only',
         'planning_errors': 'planning_error is a custom plan exception or invalid result data contract; included in planning_failures',
-        'planning_times': 'one reported/runner duration per plan, reused across seeds; missing runner timing in legacy batches is null, not zero',
-        'pair_delta': 'planner minus baseline, continuous metrics only when both reached',
+        'tracker_errors': 'tracker_error is a custom steering law exception or non-finite steering; the episode did not drive; '
+                          'not a planning failure',
+        'planning_times': 'one reported/runner duration per plan, reused across seeds and trackers; missing runner timing in legacy batches is null, not zero',
+        'pairing': 'planner: planner minus baseline planner under the same tracker and seed; '
+                   'tracker (only with several trackers): tracker minus baseline_tracker for the same planner and seed',
+        'pair_delta': 'row minus its baseline, continuous metrics only when both reached',
         'driving_clearance': 'all recorded true poses including failures; no temporal resampling or swept guarantee',
         'driving_clearance_aggregation': 'all driven episodes including collision and timeout; lower tail q10',
-        'driving_clearance_pair_delta': 'planner minus baseline when both drove, including failures',
+        'driving_clearance_pair_delta': 'row minus its baseline when both drove, including failures',
         'plan_comparison_limit': 'different sampling, endpoint coverage and yaw; delta is descriptive, not pointwise loss',
     }
     (args.output_dir / 'analysis.json').write_text(json.dumps(provenance, indent=2), encoding='utf-8')

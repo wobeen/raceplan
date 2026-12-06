@@ -36,9 +36,9 @@ jobs:
           fetch-depth: 0  # the research runner tests read earlier commits (git rev-parse HEAD~1)
       - uses: astral-sh/setup-uv@v10.4.0  # setup-uv publishes no moving major tag (v10) since v8
       - name: Install (locked)
-        run: uv sync --locked --python ${{ matrix.python }} --extra dev
+        run: uv sync --locked --python ${{ matrix.python }} --extra dev --extra mpc
       - name: Test
-        run: uv run --locked --python ${{ matrix.python }} --extra dev python -m pytest -q -p no:cacheprovider
+        run: uv run --locked --python ${{ matrix.python }} --extra dev --extra mpc python -m pytest -q -p no:cacheprovider
 
   exe:
     name: RacePlan.exe (Windows x64)
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
       - name: Build (checks bundled sources against the checkout)
-        run: uv run --locked --python 3.13 --extra exe python packaging/windows/build.py
+        run: uv run --locked --python 3.13 --extra exe --extra mpc python packaging/windows/build.py
       - uses: actions/upload-artifact@v7
         with:
           name: RacePlan-windows-x64

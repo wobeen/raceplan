@@ -31,6 +31,7 @@ import time
 import yaml
 
 from raceplan import experiment, suite, workflow
+from raceplan.controllers import DEFAULT_TRACKER, TRACKERS, tracker_options
 from raceplan.common import load_scenario
 from raceplan import seed_maps
 from raceplan.gui import suite_view
@@ -45,6 +46,7 @@ LOG_LINE_CHARS = 2000
 READ_LIMIT = 64 * 1024  # One read never holds more than this, even if a planner prints without newlines.
 KEEP_FINISHED = 20
 MAX_CUSTOM_PLANNERS = 8
+MAX_CUSTOM_TRACKERS = 8
 MAX_SEEDS = 50
 MAX_CASES = 16
 MAX_CASE_SEEDS = 200  # scenarios x seeds
@@ -52,7 +54,7 @@ MAX_EPISODES = 1000  # scenarios x seeds x planners
 SEED_LIMIT = 2**31 - 1
 NOISE_FIELDS = tuple(field.name for field in fields(NoiseConfig))
 FIELDS = {'scenario', 'scenarios', 'generate', 'planners', 'custom_planners', 'seeds', 'baseline', 'noise',
-          'trust_user_code'}
+          'trackers', 'custom_trackers', 'baseline_tracker', 'trust_user_code'}
 GENERATED_FOLDER = 'generated'  # Seeded map families made for runs, next to gui-runs (never inside the engine output).
 RESERVED_IDS = {'con', 'prn', 'aux', 'nul'} | {f'{prefix}{index}' for prefix in ('com', 'lpt') for index in range(1, 10)}
 FINISH_WAIT_S = 15.0
@@ -273,18 +275,30 @@ def _rewrite_running(path, change):
     return str(error)
 
 
-def _custom_spec(text):
+def _custom_spec(text, what='planner'):
     if not isinstance(text, str) or not text.strip():
-        raise JobError('each user planner must be FILE.py:CLASS')
+        raise JobError(f'each user {what} must be FILE.py:CLASS')
     filename, separator, classname = text.strip().rpartition(':')
     if not separator or not filename or not classname.isidentifier():
-        raise JobError(f'user planner must be FILE.py:CLASS: {text}')
+        raise JobError(f'user {what} must be FILE.py:CLASS: {text}')
     if filename.startswith(('\\\\', '//')):
-        raise JobError('user planner files must be on this computer, not a network share')
+        raise JobError(f'user {what} files must be on this computer, not a network share')
     path = Path(filename).expanduser().resolve()
     if path.suffix.lower() != '.py' or not path.is_file():
-        raise JobError(f'user planner file not found or not Python: {path}')
+        raise JobError(f'user {what} file not found or not Python: {path}')
     return f'{path}:{classname}'
+
+
+def _tracker_keys(spec):
+    """Tracker settings of a run for the workflow or suite: nothing for the default single tracker, so such runs are
+    asked for exactly as before trackers existed."""
+    trackers, custom = spec.get('trackers') or [DEFAULT_TRACKER], spec.get('custom_trackers') or []
+    keys = {} if trackers == [DEFAULT_TRACKER] and not custom else {'trackers': list(trackers)}
+    if custom:
+        keys['custom_trackers'] = list(custom)
+    if spec.get('baseline_tracker'):
+        keys['baseline_tracker'] = spec['baseline_tracker']
+    return keys
 
 
 class Job:
@@ -351,7 +365,7 @@ def _fingerprint(paths, cache):
 
 
 class Watch:
-    """Re-run one comparison when a user planner file changes. A change counts once the file content has been the
+    """Re-run one comparison when a user planner or tracker file changes. A change counts once the file content has been the
     same for two polls in a row, so a half-written save never starts a run; a running watch run is cancelled first."""
 
     def __init__(self, spec, files, interval_s):
@@ -391,7 +405,8 @@ class Jobs:
                 'planners': list(experiment.PLANNER_FACTORIES), 'timeout_s': self.timeout_s,
                 'output_folder': OUTPUT_FOLDER, 'current_job': current, 'watch': watch, 'noise_fields': list(NOISE_FIELDS),
                 'limits': {'scenarios': MAX_CASES, 'seeds': MAX_SEEDS, 'scenario_seeds': MAX_CASE_SEEDS,
-                           'episodes': MAX_EPISODES, 'user_planners': MAX_CUSTOM_PLANNERS},
+                           'episodes': MAX_EPISODES, 'user_planners': MAX_CUSTOM_PLANNERS, 'user_trackers': MAX_CUSTOM_TRACKERS},
+                'trackers': tracker_options(), 'default_tracker': DEFAULT_TRACKER,
                 'generators': {kind: {name: list(bounds) for name, bounds in params.items()}
                                for kind, params in seed_maps.PARAMS.items()}}
 
@@ -434,6 +449,29 @@ class Jobs:
         if (not isinstance(seeds, list) or not 1 <= len(seeds) <= MAX_SEEDS
                 or any(type(seed) is not int or not 0 <= seed <= SEED_LIMIT for seed in seeds) or len(set(seeds)) != len(seeds)):
             raise JobError(f'seeds must be 1-{MAX_SEEDS} unique integers from 0 to {SEED_LIMIT}')
+        trackers = body.get('trackers', [DEFAULT_TRACKER])
+        builtin = {kind: spec for kind, spec in TRACKERS.items() if spec.source is None}
+        if (not isinstance(trackers, list) or not trackers or not all(isinstance(kind, str) for kind in trackers)
+                or len(set(trackers)) != len(trackers) or any(kind not in builtin for kind in trackers)):
+            raise JobError(f'trackers must be unique kinds from: {", ".join(builtin)}')
+        for kind in trackers:
+            reason = builtin[kind].unavailable()
+            if reason:
+                raise JobError(f'tracker {kind} cannot run here: {reason}')
+        custom_trackers = body.get('custom_trackers', [])
+        if not isinstance(custom_trackers, list) or len(custom_trackers) > MAX_CUSTOM_TRACKERS:
+            raise JobError(f'at most {MAX_CUSTOM_TRACKERS} user trackers')
+        custom_trackers = [_custom_spec(text, 'tracker') for text in custom_trackers]
+        if len(set(custom_trackers)) != len(custom_trackers):
+            raise JobError('user trackers must be unique')
+        if custom_trackers and body.get('trust_user_code') is not True:
+            raise JobError('running user tracker files needs trust_user_code: true (their code runs on this computer)')
+        baseline_tracker = body.get('baseline_tracker')
+        # A user steering law is named by its class, known only once loaded; the comparison process checks that name.
+        if baseline_tracker is not None and (not isinstance(baseline_tracker, str) or (
+                baseline_tracker not in trackers and (not custom_trackers or baseline_tracker in builtin
+                                                      or not baseline_tracker.strip() or ':' in baseline_tracker))):
+            raise JobError('baseline_tracker must be one of the selected trackers')
         baseline = body.get('baseline')
         if baseline is not None and (not isinstance(baseline, str) or baseline not in planners):
             raise JobError('baseline must be one of the selected built-in planners')
@@ -451,10 +489,12 @@ class Jobs:
                 raise JobError(f'noise {name} must be a finite number of at least 0')
             values[name] = float(value)
         pairs = count * len(seeds)
-        if pairs > MAX_CASE_SEEDS or pairs * (len(planners) + len(custom)) > MAX_EPISODES:
+        units = (len(planners) + len(custom)) * (len(trackers) + len(custom_trackers))
+        if pairs > MAX_CASE_SEEDS or pairs * units > MAX_EPISODES:
             raise JobError(f'too large: scenarios x seeds must be at most {MAX_CASE_SEEDS} and scenarios x seeds x '
-                           f'planners at most {MAX_EPISODES} episodes (asked {pairs} and {pairs * (len(planners) + len(custom))})')
-        common = {'planners': planners, 'custom_planners': custom, 'seeds': seeds, 'baseline': baseline, 'noise': values}
+                           f'planners x trackers at most {MAX_EPISODES} episodes (asked {pairs} and {pairs * units})')
+        common = {'planners': planners, 'custom_planners': custom, 'seeds': seeds, 'baseline': baseline, 'noise': values,
+                  'trackers': trackers, 'custom_trackers': custom_trackers, 'baseline_tracker': baseline_tracker}
         if generate is not None:  # Always a suite: the maps are made when the run starts (see _generated).
             return {'kind': 'suite', 'scenario': None, 'scenarios': [], 'generate': generate, **common}
         self._scenario_paths(scenarios)
@@ -554,7 +594,8 @@ class Jobs:
                             zip(spec.get('case_ids') or case_ids(spec['scenarios']),
                                 self._scenario_paths(spec['scenarios'], spec.get('scenario_root')))],
                   'planners': planners, 'custom_planners': spec['custom_planners'], 'simulation_seeds': spec['seeds'],
-                  'noise': spec['noise'], 'baseline': spec['baseline'] or ('astar' if 'astar' in planners else planners[0])}
+                  'noise': spec['noise'], 'baseline': spec['baseline'] or ('astar' if 'astar' in planners else planners[0]),
+                  **_tracker_keys(spec)}
         folder = self._own_folder(OUTPUT_FOLDER, SUITE_INPUTS)
         path = folder / f'pending-{secrets.token_hex(6)}.yaml'
         with path.open('x', encoding='utf-8') as stream:
@@ -619,6 +660,12 @@ class Jobs:
                         '--simulation-seeds', *map(str, spec['seeds'])]
                 if spec['baseline']:
                     args += ['--baseline', spec['baseline']]
+                tracker = _tracker_keys(spec)
+                if 'trackers' in tracker:
+                    args += ['--trackers', *tracker['trackers']]
+                args += [f'--custom-tracker={item}' for item in tracker.get('custom_trackers', [])]
+                if 'baseline_tracker' in tracker:
+                    args += ['--baseline-tracker', tracker['baseline_tracker']]
             command = workflow_command([*args, START_SIGNAL])
             if watch is not None:
                 watch.runs += 1
@@ -650,9 +697,10 @@ class Jobs:
         spec = self.validate(body)
         if spec.get('generate'):
             raise JobError('watch does not generate maps; generate them once, then watch with those scenarios')
-        if not spec['custom_planners']:
-            raise JobError('watch needs at least one user planner file to watch')
-        files = list(dict.fromkeys(Path(item.rpartition(':')[0]) for item in spec['custom_planners']))  # One file, many classes.
+        if not spec['custom_planners'] and not spec['custom_trackers']:
+            raise JobError('watch needs at least one user planner or tracker file to watch')
+        files = list(dict.fromkeys(Path(item.rpartition(':')[0])  # One file, many classes.
+                                   for item in spec['custom_planners'] + spec['custom_trackers']))
         with self.lock:
             if self.watcher is not None and self.watcher.active:
                 raise Busy('a watch is already running')
@@ -664,7 +712,7 @@ class Jobs:
         if refused or None in baseline:
             with self.lock:
                 watch.active = False
-            raise JobError(refused or 'a watched planner file is missing or unreadable')
+            raise JobError(refused or 'a watched planner or tracker file is missing or unreadable')
         try:
             job = self._launch(spec, 'start', watch)
         except Exception:
@@ -805,7 +853,8 @@ class Jobs:
         problem = _rewrite_running(job.output / name, stop_suite if name == 'suite.json' else stop_workflow)
         if problem == 'missing' and name == 'suite.json' and job.output.is_dir():
             # The suite had made its folder but not yet its state: record what was asked and that nothing ran.
-            per_case = (len(job.spec['planners']) + len(job.spec['custom_planners'])) * len(job.spec['seeds'])
+            per_case = ((len(job.spec['planners']) + len(job.spec['custom_planners'])) * len(job.spec['seeds'])
+                        * (len(job.spec.get('trackers') or [DEFAULT_TRACKER]) + len(job.spec.get('custom_trackers') or [])))
             state = {'schema_version': 1, 'status': 'interrupted', 'phase': 'cases', 'created_at_utc': _now(),
                      'finished_at_utc': _now(), 'error': error,
                      'cases': {case_id: {'case_id': case_id, 'status': 'not_run', 'expected_episode_count': per_case,
