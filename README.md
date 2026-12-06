@@ -12,30 +12,16 @@ Dijkstra, A*, Hybrid A*와 직접 만든 플래너를 한 번에 돌리고, 계�
 ![RacePlan 탐색기: 리더보드, 지도 위 동시 주행, Inspector](docs/images/guide/04-results.webp)
 
 > 라이선스는 [MIT](LICENSE)입니다. 참고한 논문과 사용한 오픈소스는
-> [11. 참고자료와 사용한 오픈소스](#11-참고자료와-사용한-오픈소스)에 모두 적었습니다.
-> ▶ 표시가 있는 줄은 눌러서 펼치는 자세한 내용입니다.
+> 아래 11절에 모두 적었습니다.
+> 아래 항목을 누르면 내용이 펼쳐집니다.
 
-## 목차
-
-- [1. 프로젝트 소개](#1-프로젝트-소개)
-- [2. 빠른 시작](#2-빠른-시작)
-- [3. 사용 방법 (화면 순서)](#3-사용-방법-화면-순서)
-- [4. 핵심 개념과 용어](#4-핵심-개념과-용어)
-- [5. 내 플래너와 추종기](#5-내-플래너와-추종기)
-- [6. 명령줄로 쓰기](#6-명령줄로-쓰기)
-- [7. 결과를 읽을 때 주의할 점](#7-결과를-읽을-때-주의할-점)
-- [8. 프로젝트 구조](#8-프로젝트-구조)
-- [9. 개발과 기여](#9-개발과-기여)
-- [10. 연구 자료](#10-연구-자료)
-- [11. 참고자료와 사용한 오픈소스](#11-참고자료와-사용한-오픈소스)
-- [12. 라이선스](#12-라이선스)
-
-## 1. 프로젝트 소개
+<details>
+<summary><h2>1. 프로젝트 소개</h2></summary>
 
 경로계획 알고리즘 비교는 보통 planner마다 추종기·충돌 모델·종료 조건이 달라서, 차이가 **경로 때문인지 제어 때문인지**
 가르기 어렵습니다. RacePlan은 **planner만 바꾸고 나머지는 모두 고정**합니다. 같은 지도, 같은 차량(운동학 자전거 모델,
 직사각형 차체 충돌), 같은 추종기(기본 Pure Pursuit 조향 + PID 속도), 같은 잡음 seed로 폐루프 주행을 시키고 모든 결과를
-파일로 남깁니다. 거꾸로 같은 경로를 추종기만 바꿔 비교할 수도 있습니다([5.2](#52-추종기-고르기와-내-조향-규칙)).
+파일로 남깁니다. 거꾸로 같은 경로를 추종기만 바꿔 비교할 수도 있습니다(5.2절).
 
 ```mermaid
 flowchart LR
@@ -54,7 +40,10 @@ flowchart LR
 시간보다 빨리 돕니다. 운동학 모델만 있고 센서·동역학이 없어 실차로 그대로 옮겨진다는 근거는 없고, 추종기 기본 게인은
 개발용 지도에서 한 번 정한 값입니다([추종기 안내](docs/TRACKERS.md)).
 
-## 2. 빠른 시작
+</details>
+
+<details>
+<summary><h2>2. 빠른 시작</h2></summary>
 
 ### A. Python으로 설치 (권장, Windows·macOS·Linux, Python 3.11 이상)
 
@@ -72,30 +61,20 @@ python -m venv .venv
 마지막 명령이 브라우저에 탐색기를 엽니다(`Ctrl+C`로 끔). 예제 시나리오를 쓰므로 받은 폴더 안에서 실행하고, macOS·Linux에서는
 `.\.venv\Scripts\X.exe` 대신 `.venv/bin/X`를 씁니다.
 
-<details>
-<summary>실행 화면 보기 (터미널 출력과 열린 탐색기)</summary>
-
 새 폴더에서 위 명령을 차례로 실행한 실제 출력입니다(내려받기 진행 줄 등은 줄였고, 줄인 곳은 표시했습니다).
 
 ![pip 설치부터 탐색기 실행까지의 PowerShell 출력](docs/images/guide/pip-1-terminal.webp)
 
 방금 돌린 첫 비교(`comparison`)가 리더보드·에피소드 표·지도 위 주행으로 바로 보이고, 왼쪽 위 `+ 새 실행`으로 다음 비교를
-돌립니다. 이어지는 화면은 [3. 사용 방법](#3-사용-방법-화면-순서)에 있습니다.
+돌립니다. 이어지는 화면은 3절에 있습니다.
 
 ![pip으로 설치한 뒤 열린 탐색기](docs/images/guide/pip-2-explorer.webp)
-
-</details>
-
-<details>
-<summary>설치 옵션 (MPC 없이, 개발용, 소스 없이 명령만, PyPI)</summary>
 
 - `[mpc]`는 MPC 추종기용 선택 의존성(OSQP·SciPy)입니다. 빼고 `"."`만 설치하면 MPC만 이유와 함께 고를 수 없게 표시됩니다.
 - 개발·테스트까지 하려면 `".[dev,mpc]"`, 잠긴 의존성으로는 `uv sync --locked --python 3.13 --extra dev --extra mpc --no-editable`.
 - 소스를 받지 않고 명령만 설치할 수도 있습니다: `pip install "raceplan[mpc] @ git+https://github.com/wobeen/raceplan@v0.4.0"`(Git 필요).
   이때는 예제 시나리오가 없으니 자기 시나리오 파일을 쓰거나 `raceplan-generate`로 지도·시나리오를 만들어 씁니다(6.2).
 - PyPI(`pip install raceplan`)에는 아직 올리지 않았습니다(절차는 [docs/RELEASING.md](docs/RELEASING.md)).
-
-</details>
 
 ### B. Python 없이 바로 써 보기 (Windows exe)
 
@@ -107,16 +86,16 @@ python -m venv .venv
 > 못했습니다. **실행되지 않거나 오류가 나면 A(Python 설치)를 쓰세요.** 증상을 [이슈](https://github.com/wobeen/raceplan/issues)로
 > 알려 주시면 고칩니다.
 
-## 3. 사용 방법 (화면 순서)
+</details>
+
+<details>
+<summary><h2>3. 사용 방법 (화면 순서)</h2></summary>
 
 실제 화면 13장을 네 묶음으로 나눴습니다. Windows `RacePlan.exe`와 `raceplan-gui`는 같은 화면입니다.
 
 ### 3.1 첫 비교 돌리기
 
 탐색기 열기 → `+ 새 실행`에서 시나리오·planner·seed 고르기 → 실행 → 결과(리더보드·에피소드 표·지도·Inspector) 보기.
-
-<details>
-<summary>화면 1–4 보기</summary>
 
 **1. 탐색기 열기.** `RacePlan.exe`를 더블클릭하거나 `raceplan-gui`를 실행하면 브라우저에 탐색기가 열립니다. 처음에는
 저장된 실행이 없습니다. 왼쪽 위 `+ 새 실행`을 누릅니다.
@@ -140,14 +119,9 @@ python -m venv .venv
 
 ![4. 결과 탐색](docs/images/guide/04-results.webp)
 
-</details>
-
 ### 3.2 같은 실행 안에서 planner 비교하기
 
 `비교` 탭에서 같은 seed끼리 기준(A*) 대비 차이(Paired Δ·산점도)를 보고, 두 planner를 나란히 재생합니다.
-
-<details>
-<summary>화면 5–6 보기</summary>
 
 **5. 짝비교.** 위쪽 `비교` 탭의 Paired Δ는 같은 seed 쌍에서 기준(A*) 대비 지표 차이를 planner별 점으로 보여 줍니다.
 산점도 보기도 있습니다.
@@ -158,14 +132,9 @@ python -m venv .venv
 
 ![6. 나란히 재생](docs/images/guide/06-side-by-side.webp)
 
-</details>
-
 ### 3.3 플래너를 고치며 다시 비교하기
 
 편집기로 고치고 저장할 때마다 watch로 다시 실행 → `실행 비교`로 고치기 전·후 비교 → 오류가 나면 오류 행으로 바로 이동.
-
-<details>
-<summary>화면 7–10 보기</summary>
 
 **7. 편집기로 고치고 watch로 다시 실행.** 위쪽 `편집기`에서 플래너 파일을 열어 고치고 `Ctrl+S`로 저장합니다.
 `이 파일로 새 실행`에서 watch를 켜 두면 저장할 때마다 같은 조건으로 다시 실행합니다. 이 예에서는 예제 플래너가
@@ -190,14 +159,9 @@ Hybrid A*를 부르도록 바꿔 저장했습니다.
 
 ![10. 편집기에서 오류 행](docs/images/guide/10-error-editor.webp)
 
-</details>
-
 ### 3.4 실험을 넓히고 결과 공유하기
 
 시나리오 여러 개(suite)나 seed로 만든 지도로 한 번에 돌리고, `리포트 ↓`로 HTML 한 파일을 내려받아 공유합니다.
-
-<details>
-<summary>화면 11–13과 명령줄 요약 그림 보기</summary>
 
 **11. 여러 시나리오(suite).** 새 실행에서 시나리오를 2개 이상 고르면 suite로 실행되고, planner × case 도달 행렬과 전체
 합계로 열립니다. 행렬 칸을 누르면 그 case로 들어갑니다. case가 12개를 넘으면 행렬은 쪽으로 나눠 보입니다.
@@ -219,13 +183,11 @@ Hybrid A*를 부르도록 바꿔 저장했습니다.
 
 </details>
 
-## 4. 핵심 개념과 용어
+<details>
+<summary><h2>4. 핵심 개념과 용어</h2></summary>
 
 **planner**가 경로를 내고 **추종기**가 그 경로를 따라 주행합니다. planner 하나 × 추종기 하나 × 주행 seed 하나의 주행 한 번이
 **에피소드**이고, 같은 seed끼리 짝지어 비교합니다(**Paired Δ**).
-
-<details>
-<summary>용어 15개 보기</summary>
 
 | 용어 | 뜻 |
 |---|---|
@@ -247,7 +209,8 @@ Hybrid A*를 부르도록 바꿔 저장했습니다.
 
 </details>
 
-## 5. 내 플래너와 추종기
+<details>
+<summary><h2>5. 내 플래너와 추종기</h2></summary>
 
 ### 5.1 내 플래너
 
@@ -257,7 +220,6 @@ Hybrid A*를 부르도록 바꿔 저장했습니다.
 ```python
 from raceplan.planners import AStarPlanner
 from raceplan.planners.base import Planner
-
 
 class MyPlanner(Planner):
     @property
@@ -270,9 +232,6 @@ class MyPlanner(Planner):
         return AStarPlanner().plan(grid, start, goal, timeout_s=timeout_s)
 ```
 
-<details>
-<summary>명령 예와 규칙(오류 처리, 시간 제한)</summary>
-
 ```powershell
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --custom-planner examples/my_planner.py:MyPlanner --simulation-seeds 0 1 2 --output-dir results/raw/custom
 ```
@@ -283,8 +242,6 @@ class MyPlanner(Planner):
   `planning_error_location`)으로 기록되고, 나머지 비교는 계속됩니다. import·설정 오류와 내장 planner의 버그는 실행을 멈춥니다.
 - 사용자 플래너의 시간 제한(`timeout_s`)은 구현이 지켜야 적용됩니다.
 - 인터페이스·설정·실패 처리의 자세한 규칙은 [사용자 플래너 안내](docs/CUSTOM_PLANNER_COMPARISON.md)에 있습니다.
-
-</details>
 
 ### 5.2 추종기 고르기와 내 조향 규칙
 
@@ -304,9 +261,6 @@ class MyPlanner(Planner):
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --planners astar hybrid_astar --trackers pure_pursuit stanley lqr --simulation-seeds 0 1 2 --output-dir results/raw/trackers
 ```
 
-<details>
-<summary>공정성 규칙, 게인 바꾸기, 내 조향 규칙</summary>
-
 - MPC를 뺀 추종기는 조향만 다르고, 속도 제어(PID·목표 속도·접근 감속)는 같은 코드 하나를 씁니다. MPC는 같은 목표 속도를 따르되 가속을 스스로 정합니다.
 - 추종기가 둘 이상이면 짝비교를 "planner 비교(같은 추종기)"와 "추종기 비교(같은 planner, 기준은 첫 추종기 또는 `--baseline-tracker`)" 중에서 고릅니다.
 - 게인은 `--tracker-config trackers.yaml`(예: `stanley: {gain: 2.0}`)로 바꿉니다. 기본 게인과 고른 근거는 [추종기 안내](docs/TRACKERS.md)에 있습니다.
@@ -316,7 +270,8 @@ class MyPlanner(Planner):
 
 </details>
 
-## 6. 명령줄로 쓰기
+<details>
+<summary><h2>6. 명령줄로 쓰기</h2></summary>
 
 | 명령 | 하는 일 | 안내 |
 |---|---|---|
@@ -335,9 +290,6 @@ Windows exe에서는 같은 기능을 `RacePlan.exe [gui]`, `RacePlan.exe watch 
 
 새 `--output-dir`마다 `comparison.csv`, 궤적·경로 CSV, manifest, `analysis/`, `comparison.png`, `workflow.json`이 생깁니다.
 
-<details>
-<summary>옵션과 실패 처리, 다시 분석하기</summary>
-
 ```powershell
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
 ```
@@ -355,14 +307,9 @@ Windows exe에서는 같은 기능을 `RacePlan.exe [gui]`, `RacePlan.exe watch 
 .\.venv\Scripts\python.exe -m raceplan.custom_report results/raw/comparison/comparison.csv --seed 1 --output results/figures/selected_seed.png
 ```
 
-</details>
-
 ### 6.2 여러 시나리오, 지도 생성, 벤치마크
 
 suite YAML로 여러 시나리오를 돌리고, seed로 지도를 만들며, 기능용 고정 벤치마크 입력을 씁니다.
-
-<details>
-<summary>명령 예와 규칙</summary>
 
 ```powershell
 # 예제 suite 실행과 HTML 리포트
@@ -384,14 +331,9 @@ suite YAML로 여러 시나리오를 돌리고, seed로 지도를 만들며, 기
   대조합니다. 같은 조건에서 planner를 돌려 보기 위한 **기능용 고정 입력**입니다. 연구 held-out이 아니며 사전 등록·독립 검토를
   거치지 않았고, 수치는 연구 주장의 근거가 아닙니다.
 
-</details>
-
 ### 6.3 탐색기와 watch
 
 `raceplan-gui`는 `results/raw` 아래 실행들을 열고, `raceplan-watch`는 플래너·조향 규칙 파일을 저장할 때마다 다시 비교합니다.
-
-<details>
-<summary>명령 예와 보안·편집기 규칙</summary>
 
 ```powershell
 .\.venv\Scripts\raceplan-gui.exe                       # results/raw 아래 실행들(없으면 빈 폴더를 만들어 시작)
@@ -413,13 +355,11 @@ suite YAML로 여러 시나리오를 돌리고, seed로 지도를 만들며, 기
 
 </details>
 
-## 7. 결과를 읽을 때 주의할 점
+<details>
+<summary><h2>7. 결과를 읽을 때 주의할 점</h2></summary>
 
 충돌 제약은 planner마다 다르고(주행 충돌은 공통 시뮬레이터가 판정), 계획 시간은 seed별 독립 측정이 아니며, 지도 난이도는
 표시용 기준입니다.
-
-<details>
-<summary>자세히 보기</summary>
 
 - **충돌 판정**: 모든 planner와 주행은 같은 `--inflation-radius` 지도를 쓰며 기본값은 0 m입니다. Dijkstra·A\*는 점의 격자 연결성,
   Hybrid A*는 회전한 차량 footprint로 탐색하므로 탐색 단계의 충돌 제약은 서로 다릅니다. 실제 주행 충돌은 공통 시뮬레이터가 판정합니다.
@@ -432,7 +372,8 @@ suite YAML로 여러 시나리오를 돌리고, seed로 지도를 만들며, 기
 
 </details>
 
-## 8. 프로젝트 구조
+<details>
+<summary><h2>8. 프로젝트 구조</h2></summary>
 
 코드를 처음 읽는다면 이 순서를 권합니다.
 
@@ -441,9 +382,6 @@ suite YAML로 여러 시나리오를 돌리고, seed로 지도를 만들며, 기
 3. [`analyze.py`](src/raceplan/analyze.py) → [`workflow.py`](src/raceplan/workflow.py): 저장 결과만으로 지표를 계산하고 한 명령으로 묶는 부분.
 4. [`gui/server.py`](src/raceplan/gui/server.py) → [`gui/static/index.html`](src/raceplan/gui/static/index.html): 저장 결과를
    API로 내주는 서버와 화면(빌드 도구 없는 HTML/JS 한 파일).
-
-<details>
-<summary>폴더 구성</summary>
 
 ```text
 raceplan/
@@ -470,11 +408,6 @@ raceplan/
 └─ results/               # 연구 결과 기록. results/analysis/는 해시로 봉인됨(수정 금지)
 ```
 
-</details>
-
-<details>
-<summary>실행 결과 폴더의 파일</summary>
-
 | 파일 | 내용 |
 |---|---|
 | `comparison.csv` | 에피소드마다 한 행: planner·추종기·결과, 추종 오차, 완료 시간, 계획 시간, 계획·추종 오류 정보 |
@@ -485,7 +418,8 @@ raceplan/
 
 </details>
 
-## 9. 개발과 기여
+<details>
+<summary><h2>9. 개발과 기여</h2></summary>
 
 ```powershell
 uv sync --locked --extra dev --extra mpc
@@ -501,9 +435,6 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 전체 계획과 진척 |
 | [docs/FEATURE_SCOPE.md](docs/FEATURE_SCOPE.md) | 기능 범위, 연구 후보의 승격 기준 |
 
-<details>
-<summary>CI, 건드리지 않는 파일, 편집기 번들, 릴리스</summary>
-
 - **테스트와 CI**: GitHub Actions(`.github/workflows/ci.yml`)가 push·PR마다 Windows(Python 3.13)와 Ubuntu(3.11·3.13)에서 전체
   테스트, 패키지 검사를 돌리고 Windows용 `RacePlan.exe` zip을 빌드합니다(번들의 소스가 checkout과 바이트 단위로 같은지 검사).
   빌드한 exe로 `watch --once`(Pure Pursuit·Stanley·MPC·예제 조향 규칙)와 탐색기 API·리포트 내보내기를 실제로 실행해 봅니다.
@@ -515,7 +446,8 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
 
 </details>
 
-## 10. 연구 자료
+<details>
+<summary><h2>10. 연구 자료</h2></summary>
 
 효과가 확인되지 않은 후보와 버전별 실험은 기본 사용 안내에서 뺐습니다. A* 경로 후처리, 출발 lead-in 구제 같은 사용자 플래너
 후보는 `examples/`에 연구용으로 두었고, held-out 평가에서 승격 기준을 넘지 못해 기본 planner가 아닙니다. 후보 개발·평가는
@@ -523,13 +455,13 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
 선행연구와 RacePlan의 위치는 [선행연구와 연구 공백](docs/LITERATURE_GAP.md), 저장된 실험 결과는 [결과 폴더](results/README.md),
 최신 작업 상태는 [HANDOFF](docs/dev/HANDOFF.md)(내부 작업 기록)에 있습니다.
 
-## 11. 참고자료와 사용한 오픈소스
+</details>
+
+<details>
+<summary><h2>11. 참고자료와 사용한 오픈소스</h2></summary>
 
 오픈소스 12개를 의존성으로 쓰고(코드는 복사하지 않음, 편집기 번들만 빌드 결과 포함), 알고리즘·모델 문헌과 지도 형식 10개를
 참고해 직접 구현했으며, 비교 설계와 연구에 논문·자료 17개를 참고했습니다.
-
-<details>
-<summary>함께 쓰는 오픈소스 (라이선스 포함)</summary>
 
 | 이름 | 용도 | 라이선스 |
 |---|---|---|
@@ -544,11 +476,6 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
 | [OSQP](https://osqp.org/) | MPC 추종기의 QP 풀이(선택 의존성 `mpc`, exe에 포함) | Apache-2.0 |
 | [SciPy](https://scipy.org/) | OSQP가 쓰는 희소 행렬(선택 의존성 `mpc`, exe에 포함) | BSD-3-Clause |
 | [Jinja2](https://jinja.palletsprojects.com/), [MarkupSafe](https://markupsafe.palletsprojects.com/) | OSQP가 불러오는 의존성(exe에 포함) | BSD-3-Clause |
-
-</details>
-
-<details>
-<summary>알고리즘과 모델 참고문헌 (설명을 참고해 이 저장소에서 구현)</summary>
 
 - E. W. Dijkstra, "A note on two problems in connexion with graphs," *Numerische Mathematik* 1, 1959.
 - P. E. Hart, N. J. Nilsson, B. Raphael, "A Formal Basis for the Heuristic Determination of Minimum Cost Paths,"
@@ -565,11 +492,6 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
   *Mathematical Programming Computation* 12(4), 2020. (MPC의 QP 풀이)
 - R. Rajamani, *Vehicle Dynamics and Control*, Springer. (운동학 자전거 모델)
 - ROS `map_server` 지도 형식(yaml + 흑백 이미지, 점유 임계값 규칙)을 따라 지도를 읽습니다.
-
-</details>
-
-<details>
-<summary>비교 설계와 연구에 참고한 논문·자료 (코드는 가져오지 않음)</summary>
 
 비교·분석 방법과 연구 공백 정리에 참고했습니다. 자세한 비교는 [선행연구와 연구 공백](docs/LITERATURE_GAP.md)에 있습니다.
 
@@ -592,11 +514,14 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
 - Nav2 inflation layer 문서(팽창 반경 관행), https://docs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/costmap_2d/costmap_plugins/inflation ,
   navigation2 issue #4314, https://github.com/ros-navigation/navigation2/issues/4314
 
-</details>
-
 **개발 도구**: 개발에 Anthropic의 AI 코딩 보조 도구 Claude(Claude Code)를 사용했습니다. 함께 작성한 커밋에는
 `Co-Authored-By: Claude`가 표시되어 있습니다.
 
-## 12. 라이선스
+</details>
+
+<details>
+<summary><h2>12. 라이선스</h2></summary>
 
 MIT. [LICENSE](LICENSE)를 참고하세요. 함께 배포하는 제3자 고지는 위 11절과 exe의 `licenses/` 폴더에 있습니다.
+
+</details>

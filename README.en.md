@@ -13,31 +13,17 @@ driven trajectories, and compare them in a browser explorer.
 ![The RacePlan explorer: leaderboard, synchronized driving, Inspector](docs/images/guide/04-results.webp)
 
 > Licensed under [MIT](LICENSE). All referenced papers and open-source components are listed in
-> [11. References and open-source components](#11-references-and-open-source-components).
-> Lines marked ▶ expand to show details.
+> section 11 below.
+> Click a section below to expand it.
 
-## Contents
-
-- [1. About](#1-about)
-- [2. Quick start](#2-quick-start)
-- [3. How to use it (screens in order)](#3-how-to-use-it-screens-in-order)
-- [4. Concepts and terms](#4-concepts-and-terms)
-- [5. Your planner and tracker](#5-your-planner-and-tracker)
-- [6. Command line](#6-command-line)
-- [7. Reading results carefully](#7-reading-results-carefully)
-- [8. Project structure](#8-project-structure)
-- [9. Development and contributing](#9-development-and-contributing)
-- [10. Research material](#10-research-material)
-- [11. References and open-source components](#11-references-and-open-source-components)
-- [12. License](#12-license)
-
-## 1. About
+<details>
+<summary><h2>1. About</h2></summary>
 
 Planner comparisons usually differ in tracker, collision model and termination rules, so it is hard to tell whether a
 difference comes from **the path or the control**. RacePlan **changes only the planner** and keeps everything else fixed:
 the same map, vehicle (kinematic bicycle model, rectangular body collision), tracker (Pure Pursuit steering + PID speed
 by default) and noise seeds drive every planner in closed loop, and every result is saved to files. The reverse works
-too: drive the same path with different trackers ([5.2](#52-choosing-a-tracker-and-your-own-steering-law)).
+too: drive the same path with different trackers (section 5.2).
 
 ```mermaid
 flowchart LR
@@ -60,7 +46,10 @@ gives the same trajectory and outcome for the same seed, and runs faster than re
 with no sensors or dynamics, so there is no evidence that results carry over to a real vehicle, and default tracker gains
 were chosen once on development maps ([tracker guide](docs/TRACKERS.md), Korean).
 
-## 2. Quick start
+</details>
+
+<details>
+<summary><h2>2. Quick start</h2></summary>
 
 ### A. With Python (recommended; Windows, macOS, Linux; Python 3.11 or newer)
 
@@ -78,9 +67,6 @@ python -m venv .venv
 The last command opens the explorer in your browser (stop it with `Ctrl+C`). It uses the example scenarios, so run it
 inside the downloaded folder; on macOS and Linux use `.venv/bin/X` instead of `.\.venv\Scripts\X.exe`.
 
-<details>
-<summary>See what it looks like (terminal output and the opened explorer)</summary>
-
 Real output of these commands in a fresh folder (download progress and a few path lines are shortened, and each cut is
 marked):
 
@@ -88,14 +74,9 @@ marked):
 
 The first comparison you just ran (`comparison`) shows up right away in the leaderboard, episode table and on the map;
 `+ 새 실행` (new run) at the top left starts the next one. The screens that follow are in
-[3. How to use it](#3-how-to-use-it-screens-in-order).
+section 3.
 
 ![The explorer opened after installing with pip](docs/images/guide/pip-2-explorer.webp)
-
-</details>
-
-<details>
-<summary>Install options (without MPC, for development, commands only, PyPI)</summary>
 
 - `[mpc]` is the optional dependency (OSQP, SciPy) of the MPC tracker. Installing just `"."` shows MPC alone as
   unavailable with the reason.
@@ -104,8 +85,6 @@ The first comparison you just ran (`comparison`) shows up right away in the lead
 - To install only the commands without the sources: `pip install "raceplan[mpc] @ git+https://github.com/wobeen/raceplan@v0.4.0"`
   (needs Git). The example scenarios are then missing; use your own scenario files or make maps and scenarios with `raceplan-generate` (6.2).
 - The package is not on PyPI (`pip install raceplan`) yet; see [docs/RELEASING.md](docs/RELEASING.md) (Korean).
-
-</details>
 
 ### B. Try it without Python (Windows exe)
 
@@ -118,7 +97,10 @@ Download `RacePlan-<version>-windows-x64.zip` and its `.sha256` from the
 > yet on a PC without Python. **If it does not start or shows an error, use A (Python install).** Please report the
 > symptom as an [issue](https://github.com/wobeen/raceplan/issues) so it can be fixed.
 
-## 3. How to use it (screens in order)
+</details>
+
+<details>
+<summary><h2>3. How to use it (screens in order)</h2></summary>
 
 Thirteen real screens in four groups. The Windows `RacePlan.exe` and `raceplan-gui` show the same explorer (its labels
 are Korean).
@@ -127,9 +109,6 @@ are Korean).
 
 Open the explorer → pick scenarios, planners and seeds in `+ 새 실행` (new run) → run → read the results (leaderboard,
 episode table, map, Inspector).
-
-<details>
-<summary>Screens 1–4</summary>
 
 **1. Open the explorer.** Double-click `RacePlan.exe` or run `raceplan-gui`; the explorer opens in your browser. At first
 there are no saved runs. Press `+ 새 실행` (new run) at the top left.
@@ -153,15 +132,10 @@ Play or drag the timeline; pick an episode row or a planner to show it in the In
 
 ![4. Exploring results](docs/images/guide/04-results.webp)
 
-</details>
-
 ### 3.2 Comparing planners within a run
 
 The `비교` (compare) tab shows per-seed differences to the baseline (A*) as paired deltas and a scatter, and replays two
 planners side by side.
-
-<details>
-<summary>Screens 5–6</summary>
 
 **5. Paired comparison.** The `비교` (compare) tab's Paired Δ shows each planner's difference to the baseline (A*) on
 the same seeds; a scatter view is there too.
@@ -172,15 +146,10 @@ the same seeds; a scatter view is there too.
 
 ![6. Side-by-side replay](docs/images/guide/06-side-by-side.webp)
 
-</details>
-
 ### 3.3 Editing your planner and comparing again
 
 Edit in the explorer's editor and let watch rerun on every save → compare before and after in `실행 비교` (run
 comparison) → jump to the failing line when your code raises.
-
-<details>
-<summary>Screens 7–10</summary>
 
 **7. Edit and rerun with watch.** Open your planner file with `편집기` (editor), change it and save with `Ctrl+S`. With
 watch turned on from `이 파일로 새 실행` (new run with this file), every save reruns the same comparison. Here the example
@@ -206,14 +175,9 @@ research results).
 
 ![10. Editor at the failing line](docs/images/guide/10-error-editor.webp)
 
-</details>
-
 ### 3.4 Wider experiments and sharing
 
 Run several scenarios (a suite) or seeded maps at once, and share one HTML file from `리포트 ↓` (report).
-
-<details>
-<summary>Screens 11–13 and the command-line summary figure</summary>
 
 **11. Several scenarios (suite).** Picking two or more scenarios runs a suite, which opens with a planner × case reach
 matrix and totals; a cell opens that case. Matrices with more than 12 cases are paged.
@@ -236,13 +200,11 @@ On the command line, `raceplan-workflow` also writes a summary figure (`comparis
 
 </details>
 
-## 4. Concepts and terms
+<details>
+<summary><h2>4. Concepts and terms</h2></summary>
 
 A **planner** returns a path and a **tracker** drives along it. One drive of one planner × one tracker × one driving seed
 is an **episode**, and episodes with the same seed are paired for comparison (**Paired Δ**).
-
-<details>
-<summary>All 15 terms</summary>
 
 | Term | Meaning |
 |---|---|
@@ -264,7 +226,8 @@ is an **episode**, and episodes with the same seed are paired for comparison (**
 
 </details>
 
-## 5. Your planner and tracker
+<details>
+<summary><h2>5. Your planner and tracker</h2></summary>
 
 ### 5.1 Your planner
 
@@ -274,7 +237,6 @@ explorer's `+ 새 실행` (new run) or pass `--custom-planner examples/my_planne
 ```python
 from raceplan.planners import AStarPlanner
 from raceplan.planners.base import Planner
-
 
 class MyPlanner(Planner):
     @property
@@ -287,9 +249,6 @@ class MyPlanner(Planner):
         return AStarPlanner().plan(grid, start, goal, timeout_s=timeout_s)
 ```
 
-<details>
-<summary>Command example and rules (errors, time limits)</summary>
-
 ```powershell
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --custom-planner examples/my_planner.py:MyPlanner --simulation-seeds 0 1 2 --output-dir results/raw/custom
 ```
@@ -301,8 +260,6 @@ class MyPlanner(Planner):
   configuration errors and bugs in built-in planners stop the run.
 - A planner's time limit (`timeout_s`) only applies if your implementation honours it.
 - Interface, settings and failure handling are detailed in the [custom planner guide](docs/CUSTOM_PLANNER_COMPARISON.md) (Korean).
-
-</details>
 
 ### 5.2 Choosing a tracker and your own steering law
 
@@ -322,9 +279,6 @@ share that path, so differences between trackers come from driving only.
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --planners astar hybrid_astar --trackers pure_pursuit stanley lqr --simulation-seeds 0 1 2 --output-dir results/raw/trackers
 ```
 
-<details>
-<summary>Fairness rules, changing gains, your own steering law</summary>
-
 - Apart from MPC, trackers differ only in steering; speed control (PID, target speed, approach slow-down) is one shared
   implementation. MPC follows the same target speed but chooses acceleration itself.
 - With two or more trackers, paired comparisons are either "planners (same tracker)" or "trackers (same planner; baseline is
@@ -339,7 +293,8 @@ share that path, so differences between trackers come from driving only.
 
 </details>
 
-## 6. Command line
+<details>
+<summary><h2>6. Command line</h2></summary>
 
 | Command | What it does | Guide |
 |---|---|---|
@@ -358,9 +313,6 @@ The Windows exe offers the same as `RacePlan.exe [gui]`, `RacePlan.exe watch …
 
 Each new `--output-dir` gets `comparison.csv`, trajectory and path CSVs, a manifest, `analysis/`, `comparison.png` and
 `workflow.json`.
-
-<details>
-<summary>Options, failure handling, re-analysis</summary>
 
 ```powershell
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
@@ -382,14 +334,9 @@ To re-analyze saved results or draw a figure only:
 .\.venv\Scripts\python.exe -m raceplan.custom_report results/raw/comparison/comparison.csv --seed 1 --output results/figures/selected_seed.png
 ```
 
-</details>
-
 ### 6.2 Several scenarios, seeded maps, benchmark
 
 Run several scenarios from a suite YAML, make maps from seeds, and use the functional fixed benchmark inputs.
-
-<details>
-<summary>Command examples and rules</summary>
 
 ```powershell
 # Example suite and HTML report
@@ -413,15 +360,10 @@ Run several scenarios from a suite YAML, make maps from seeds, and use the funct
   under the same conditions, not a research held-out: no preregistration or independent review, and its numbers are not
   evidence for research claims.
 
-</details>
-
 ### 6.3 The explorer and watch
 
 `raceplan-gui` opens the runs under `results/raw`; `raceplan-watch` reruns a comparison every time a planner or steering
 law file is saved.
-
-<details>
-<summary>Command examples, security and editor rules</summary>
 
 ```powershell
 .\.venv\Scripts\raceplan-gui.exe                       # runs under results/raw (an empty folder is created if missing)
@@ -445,13 +387,11 @@ law file is saved.
 
 </details>
 
-## 7. Reading results carefully
+<details>
+<summary><h2>7. Reading results carefully</h2></summary>
 
 Collision constraints differ between planners (driving collisions are judged by the shared simulator), planning times
 are not independent per-seed measurements, and map difficulty is a display heuristic.
-
-<details>
-<summary>Details</summary>
 
 - **Collisions**: every planner and drive uses the same `--inflation-radius` map, 0 m by default. Dijkstra and A\* search
   point grid connectivity while Hybrid A* checks the rotated vehicle footprint, so their search constraints differ;
@@ -467,7 +407,8 @@ are not independent per-seed measurements, and map difficulty is a display heuri
 
 </details>
 
-## 8. Project structure
+<details>
+<summary><h2>8. Project structure</h2></summary>
 
 If you are reading the code for the first time, this order works well:
 
@@ -476,9 +417,6 @@ If you are reading the code for the first time, this order works well:
 3. [`analyze.py`](src/raceplan/analyze.py) → [`workflow.py`](src/raceplan/workflow.py): metrics from saved results only, and the one-command wrapper.
 4. [`gui/server.py`](src/raceplan/gui/server.py) → [`gui/static/index.html`](src/raceplan/gui/static/index.html): the server that
    serves saved results as an API, and the UI (one HTML/JS file, no build step).
-
-<details>
-<summary>Folders</summary>
 
 ```text
 raceplan/
@@ -505,11 +443,6 @@ raceplan/
 └─ results/               # research records; results/analysis/ is sealed by hashes (do not edit)
 ```
 
-</details>
-
-<details>
-<summary>Files in a run's output folder</summary>
-
 | File | Contents |
 |---|---|
 | `comparison.csv` | One row per episode: planner, tracker, outcome, tracking error, completion time, planning time, planning and tracker error details |
@@ -520,7 +453,8 @@ raceplan/
 
 </details>
 
-## 9. Development and contributing
+<details>
+<summary><h2>9. Development and contributing</h2></summary>
 
 ```powershell
 uv sync --locked --extra dev --extra mpc
@@ -536,9 +470,6 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Overall plan and progress (Korean) |
 | [docs/FEATURE_SCOPE.md](docs/FEATURE_SCOPE.md) | Feature scope and promotion rules for research candidates (Korean) |
 
-<details>
-<summary>CI, files not to edit, editor bundle, releases</summary>
-
 - **Tests and CI**: GitHub Actions (`.github/workflows/ci.yml`) runs the full test suite and a package check on every
   push and PR on Windows (Python 3.13) and Ubuntu (3.11, 3.13), then builds the Windows `RacePlan.exe` zip (checking
   that the bundled sources are byte-identical to the checkout) and runs it: `watch --once` (Pure Pursuit, Stanley, MPC,
@@ -551,7 +482,8 @@ uv run --locked --extra dev --extra mpc python -m pytest -q
 
 </details>
 
-## 10. Research material
+<details>
+<summary><h2>10. Research material</h2></summary>
 
 Candidates without confirmed benefit and versioned experiments are kept out of the basic guide. Research candidates such
 as A* path post-processing and start lead-in rescue live in `examples/`; they did not pass the promotion rules in
@@ -561,14 +493,14 @@ independent review → one run → committed results ([research process](docs/CO
 [docs/LITERATURE_GAP.md](docs/LITERATURE_GAP.md), saved experiment results in [results/](results/README.md), and the
 latest work status in [HANDOFF](docs/dev/HANDOFF.md) (internal record), all Korean.
 
-## 11. References and open-source components
+</details>
+
+<details>
+<summary><h2>11. References and open-source components</h2></summary>
 
 RacePlan uses 12 open-source projects as dependencies (no code copied in; only the editor bundle is included as a build
 output), implements its algorithms from 10 algorithm, model and map-format references, and consulted 17 papers and
 documents for the comparison design and research.
-
-<details>
-<summary>Open-source components (with licenses)</summary>
 
 | Name | Used for | License |
 |---|---|---|
@@ -583,11 +515,6 @@ documents for the comparison design and research.
 | [OSQP](https://osqp.org/) | QP solving for the MPC tracker (optional `mpc` dependency, included in the exe) | Apache-2.0 |
 | [SciPy](https://scipy.org/) | sparse matrices used by OSQP (optional `mpc` dependency, included in the exe) | BSD-3-Clause |
 | [Jinja2](https://jinja.palletsprojects.com/), [MarkupSafe](https://markupsafe.palletsprojects.com/) | imported by OSQP (included in the exe) | BSD-3-Clause |
-
-</details>
-
-<details>
-<summary>Algorithm and model references (implemented in this repository from their descriptions)</summary>
 
 - E. W. Dijkstra, "A note on two problems in connexion with graphs," *Numerische Mathematik* 1, 1959.
 - P. E. Hart, N. J. Nilsson, B. Raphael, "A Formal Basis for the Heuristic Determination of Minimum Cost Paths,"
@@ -604,11 +531,6 @@ documents for the comparison design and research.
   *Mathematical Programming Computation* 12(4), 2020. (QP solving in MPC)
 - R. Rajamani, *Vehicle Dynamics and Control*, Springer. (kinematic bicycle model)
 - Maps are read in the ROS `map_server` format (yaml + grayscale image, occupancy thresholds).
-
-</details>
-
-<details>
-<summary>Papers and material consulted for the comparison design and research (no code taken)</summary>
 
 Used for comparison and analysis methods and the prior-work review in [docs/LITERATURE_GAP.md](docs/LITERATURE_GAP.md) (Korean).
 
@@ -631,11 +553,14 @@ Used for comparison and analysis methods and the prior-work review in [docs/LITE
 - Nav2 inflation layer documentation (inflation radius practice), https://docs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/costmap_2d/costmap_plugins/inflation ,
   navigation2 issue #4314, https://github.com/ros-navigation/navigation2/issues/4314
 
-</details>
-
 **Development tools**: Anthropic's AI coding assistant Claude (Claude Code) was used in development; commits written
 with it carry `Co-Authored-By: Claude`.
 
-## 12. License
+</details>
+
+<details>
+<summary><h2>12. License</h2></summary>
 
 MIT. See [LICENSE](LICENSE). Third-party notices are listed in section 11 and shipped in the exe's `licenses/` folder.
+
+</details>
