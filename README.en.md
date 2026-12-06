@@ -68,7 +68,7 @@ flowchart LR
 RacePlan does not replace ROS or Gazebo; it screens algorithms quickly and fairly before them.
 
 - **Useful for**: showing differences that planning metrics hide by actually driving ([research results](docs/LITERATURE_GAP.md), Korean).
-  The same seed gives the same result, faster than real time.
+  The same seed gives the same trajectory and outcome, faster than real time.
 - **Limits**: kinematic model only, with no sensors or dynamics, so there is no evidence that results carry over to a real
   vehicle. The tracker is Pure Pursuit + PID only ([tracker selection plan](docs/TRACKER_PLAN.md), Korean).
 
