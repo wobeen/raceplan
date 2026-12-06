@@ -67,21 +67,10 @@ flowchart LR
 
 RacePlan does not replace ROS or Gazebo; it screens algorithms quickly and fairly before them.
 
-- **Useful for**
-  - Showing differences that planning metrics hide by actually driving. In this repository's preregistered experiments, a
-    planned path's clearance relative to vehicle width separated reaching the goal better than the planner name
-    (balanced accuracy 0.967 vs 0.765 on unseen maps, [docs/LITERATURE_GAP.md](docs/LITERATURE_GAP.md) 8.3, Korean).
-  - One process with a fixed time step: the same seed gives the same result, faster than real time (the 108-episode
-    benchmark took about 2 minutes on the development PC).
-  - Pairing episodes by seed shows planner differences with few episodes.
-  - A Windows exe or one Python file is enough to start, which suits learning and teaching.
-- **Limits**
-  - Kinematic model only, with no sensors, localization or dynamics. There is no evidence that results carry over to
-    ROS or a real vehicle as they are.
-  - The tracker is fixed to Pure Pursuit + PID; another tracker may rank planners differently
-    ([tracker selection plan](docs/TRACKER_PLAN.md), Korean).
-  - Some results did not generalize even within the simulator when the map family or resolution changed.
-  - There is no external user validation or quantitative comparison with other benchmark tools yet.
+- **Useful for**: showing differences that planning metrics hide by actually driving ([research results](docs/LITERATURE_GAP.md), Korean).
+  The same seed gives the same result, faster than real time.
+- **Limits**: kinematic model only, with no sensors or dynamics, so there is no evidence that results carry over to a real
+  vehicle. The tracker is Pure Pursuit + PID only ([tracker selection plan](docs/TRACKER_PLAN.md), Korean).
 
 ## 2. Quick start
 
