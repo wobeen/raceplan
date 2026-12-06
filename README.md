@@ -84,6 +84,15 @@ python -m venv .venv
 .\.venv\Scripts\raceplan-gui.exe
 ```
 
+실제로 새 폴더에서 위 명령을 차례로 실행하면 이렇게 나옵니다(내려받기 진행 줄 등은 줄였고, 줄인 곳은 표시했습니다).
+
+![pip 설치부터 탐색기 실행까지의 PowerShell 출력](docs/images/guide/pip-1-terminal.webp)
+
+마지막 명령이 브라우저에 탐색기를 엽니다. 방금 돌린 첫 비교(`comparison`)가 리더보드·에피소드 표·지도 위 주행으로 바로 보이고,
+왼쪽 위 `+ 새 실행`으로 다음 비교를 돌립니다. 이어지는 화면은 [3. 사용 방법](#3-사용-방법-화면-순서)에 있습니다.
+
+![pip으로 설치한 뒤 열린 탐색기](docs/images/guide/pip-2-explorer.webp)
+
 - 마지막 명령이 탐색기를 엽니다(결과 폴더 `results/raw`). `Ctrl+C`로 끕니다. 예제 시나리오(`scenarios/`)를 쓰므로 받은 폴더 안에서 실행합니다.
 - macOS·Linux에서는 `.\.venv\Scripts\X.exe` 대신 `.venv/bin/X`를 씁니다.
 - `[mpc]`는 MPC 추종기용 선택 의존성(OSQP·SciPy)입니다. 빼고 `"."`만 설치하면 MPC만 이유와 함께 고를 수 없게 표시됩니다.

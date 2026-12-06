@@ -92,6 +92,17 @@ python -m venv .venv
 .\.venv\Scripts\raceplan-gui.exe
 ```
 
+Running these commands in a fresh folder looks like this (download progress and a few path lines are shortened, and
+each cut is marked):
+
+![PowerShell output from pip install to opening the explorer](docs/images/guide/pip-1-terminal.webp)
+
+The last command opens the explorer in your browser. The first comparison you just ran (`comparison`) shows up right
+away in the leaderboard, episode table and on the map; `+ 새 실행` (new run) at the top left starts the next one. The
+screens that follow are in [3. How to use it](#3-how-to-use-it-screens-in-order).
+
+![The explorer opened after installing with pip](docs/images/guide/pip-2-explorer.webp)
+
 - The last command opens the explorer on `results/raw`; stop it with `Ctrl+C`. It uses the example scenarios
   (`scenarios/`), so run it inside the downloaded folder.
 - On macOS and Linux use `.venv/bin/X` instead of `.\.venv\Scripts\X.exe`.
