@@ -497,6 +497,7 @@ class MPCTracker(PathTracker):
         self.params: MPCParams = config.params
         self._solver = None
         self._previous_steering = 0.0
+        self.last_solver_status: str | None = None
 
     def _matrices(self, speed: float):
         import numpy as np

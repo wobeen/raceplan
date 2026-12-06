@@ -92,14 +92,14 @@ RacePlan does not replace ROS or Gazebo; it screens algorithms quickly and fairl
 git clone https://github.com/wobeen/raceplan.git
 cd raceplan
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[dev,mpc]"
+.\.venv\Scripts\python.exe -m pip install ".[dev]"
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
 .\.venv\Scripts\raceplan-gui.exe
 ```
 
 - The last command opens the explorer on `results/raw`; stop it with `Ctrl+C`.
 - On macOS and Linux use `.venv/bin/X` instead of `.\.venv\Scripts\X.exe`.
-- `mpc` is the optional dependency (OSQP) of the MPC tracker. Without it, install `".[dev]"`; MPC is then shown as
+- To use the MPC tracker too, install `".[dev,mpc]"` (optional OSQP and SciPy). Without it, MPC alone is shown as
   unavailable with the reason.
 - For locked dependencies use `uv sync --locked --python 3.13 --extra dev --extra mpc --no-editable` instead of the install command.
 - A PyPI package is prepared but not uploaded yet; once it is, `python -m pip install raceplan` installs the commands and
@@ -198,7 +198,7 @@ On the command line, `raceplan-workflow` also writes a summary figure (`comparis
 |---|---|
 | planner | An algorithm that takes a map, start and goal and returns a path: built-in `dijkstra`, `astar`, `hybrid_astar`, or yours |
 | tracker | The controller that chooses steering and acceleration to follow the planned path: `pure_pursuit` by default, five more built-ins, or your steering law |
-| scenario | A YAML with the map file, start and goal poses, and vehicle, tracker and simulation settings (`scenarios/`) |
+| scenario | A YAML with the map file, start and goal poses, seeds and the planning time limit (`scenarios/`); trackers are chosen with run options (`--trackers`) |
 | driving seed | The random seed of driving noise (initial pose, steering, speed measurement); every planner gets the same noise for the same seed |
 | episode | One drive: one planner × one tracker × one seed |
 | outcome | reached (rear-axle centre within 0.5 m of the goal without collision), collision, timeout, planning failure (no path, …), planning error (your planner raised), tracker error (your steering law raised) |
@@ -399,7 +399,7 @@ raceplan/
 │  │                      #   data.py (saved results), planner_files.py (editor), difficulty.py, export.py, run_compare.py
 │  └─ research_*.py       # modules used by research runners (kept unchanged to reproduce sealed results)
 ├─ scenarios/  maps/      # example scenarios and maps
-├─ examples/              # example planner (my_planner.py), research candidates, an example suite
+├─ examples/              # example planner (my_planner.py) and steering law (my_steering.py), research candidates, an example suite
 ├─ benchmarks/v1/         # functional benchmark suite settings
 ├─ tests/                 # pytest (CI on Windows and Ubuntu)
 ├─ docs/                  # feature and research docs; docs/dev/ holds internal work records

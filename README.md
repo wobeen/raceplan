@@ -83,14 +83,14 @@ ROS·Gazebo를 대신하지 않고, 그 앞에서 알고리즘을 빠르고 공�
 git clone https://github.com/wobeen/raceplan.git
 cd raceplan
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".[dev,mpc]"
+.\.venv\Scripts\python.exe -m pip install ".[dev]"
 .\.venv\Scripts\raceplan-workflow.exe scenarios/demo.yaml --simulation-seeds 0 1 2 --output-dir results/raw/comparison
 .\.venv\Scripts\raceplan-gui.exe
 ```
 
 - 마지막 명령이 탐색기를 엽니다(결과 폴더 `results/raw`). `Ctrl+C`로 끕니다.
 - macOS·Linux에서는 `.\.venv\Scripts\X.exe` 대신 `.venv/bin/X`를 씁니다.
-- `mpc`는 MPC 추종기용 선택 의존성(OSQP)입니다. 필요 없으면 `".[dev]"`만 설치해도 되고, 그때 MPC는 이유와 함께 고를 수 없게 표시됩니다.
+- MPC 추종기까지 쓰려면 `".[dev,mpc]"`로 설치합니다(선택 의존성 OSQP·SciPy). 없으면 MPC만 이유와 함께 고를 수 없게 표시됩니다.
 - 잠긴 의존성으로 설치하려면 설치 명령 대신 `uv sync --locked --python 3.13 --extra dev --extra mpc --no-editable`을 씁니다.
 - PyPI 패키지는 준비만 되어 있고 아직 올리지 않았습니다. 올린 뒤에는 `python -m pip install raceplan`으로 명령과 GUI를
   설치할 수 있습니다(예제 지도·시나리오는 저장소에 있음, 절차는 [docs/RELEASING.md](docs/RELEASING.md)).
@@ -184,7 +184,7 @@ Hybrid A*를 부르도록 바꿔 저장했습니다.
 |---|---|
 | planner | 지도·출발·목표를 받아 경로를 내는 알고리즘. 기본 `dijkstra`, `astar`, `hybrid_astar`와 사용자 플래너 |
 | 추종기 (tracker) | 계획 경로를 따라가도록 조향·가속을 정하는 제어기. 기본 `pure_pursuit`, 그 밖의 내장 5종과 사용자 조향 규칙 |
-| 시나리오 | 지도 파일, 출발·목표 자세, 차량·추종기·시뮬레이션 설정을 담은 YAML(`scenarios/`) |
+| 시나리오 | 지도 파일, 출발·목표 자세, seed, 계획 시간 제한을 담은 YAML(`scenarios/`). 추종기는 실행 옵션(`--trackers`)으로 고름 |
 | 주행 seed | 주행 잡음(초기 위치·방향, 조향, 속도 측정)의 난수 seed. 같은 seed면 모든 planner가 같은 잡음을 받음 |
 | 에피소드 | planner 하나 × 추종기 하나 × seed 하나의 주행 한 번 |
 | 결과 | 도달(충돌 없이 후륜 축 중심이 목표 0.5 m 안), 충돌, 시간 초과, 계획 실패(경로 없음 등), 계획 오류(사용자 플래너 예외), 추종 오류(사용자 조향 규칙 예외) |
@@ -369,7 +369,7 @@ raceplan/
 │  │                      #   data.py(저장 결과 읽기), planner_files.py(편집기), difficulty.py, export.py, run_compare.py
 │  └─ research_*.py       # 연구 runner가 쓰는 모듈(봉인 결과 재현용, 동작을 바꾸지 않음)
 ├─ scenarios/  maps/      # 예제 시나리오와 지도
-├─ examples/              # 사용자 플래너 예제(my_planner.py)와 연구용 후보, suite 예제
+├─ examples/              # 사용자 플래너(my_planner.py)·조향 규칙(my_steering.py) 예제, 연구용 후보, suite 예제
 ├─ benchmarks/v1/         # 기능용 벤치마크 suite 설정
 ├─ tests/                 # pytest(CI에서 Windows·Ubuntu)
 ├─ docs/                  # 기능·연구 문서, docs/dev/는 내부 작업 기록
