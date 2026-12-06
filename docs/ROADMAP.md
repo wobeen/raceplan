@@ -46,7 +46,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 | 표준 벤치마크 세트 v1(기능용) | 같은 조건 비교용 고정 입력: `seed_maps` r1 3종 기본값·지도 seed 500–503·주행 0–2, `raceplan-benchmark` 생성·검증·suite 파일. 연구 근거 아님 | 완료(12-05, `docs/BENCHMARK.md`) |
 | 0.3.0 애자일 단계 | 계획 오류 위치·편집기 이동, 지도 난이도 표시(연구 결과 아님), 실행 HTML 내보내기, suite 행렬 쪽 나눔, `--window` 앱 창, PyPI 배포 준비(업로드는 사용자 등록 뒤) | `v0.3.0` 공개(12-05, `d9751e8`, CI 산출물 zip, 줄인 exe 확인). `docs/GUI_PLAN.md` 보완 4–6 |
 | 0.3.1 가독성 패치 | 실행 비교 표 묶음 머리글·설명·색, 지표 이름 풀어 쓰기 | `v0.3.1` 공개(12-06, `94db1b7`, CI 산출물 zip) |
-| 추종기 선택 | Pure Pursuit·Stanley·적응 PP·후륜 피드백·LQR·MPC(OSQP, 선택 의존성), planner × 추종기 조합, 추종기 A/B 실행 비교, 사용자 조향 규칙 | 완료(12-06, `docs/TRACKERS.md`, `docs/TRACKER_PLAN.md`), 미릴리스 |
+| 추종기 선택 | Pure Pursuit·Stanley·적응 PP·후륜 피드백·LQR·MPC(OSQP, 선택 의존성), planner × 추종기 조합, 추종기 A/B 실행 비교, 사용자 조향 규칙 | `v0.4.0` 공개(12-06, `c056422`, CI 산출물 zip). `docs/TRACKERS.md`, `docs/TRACKER_PLAN.md` |
 | 터미널 패널 | 탐색기 안 셸 | 보류 권장 |
 | 다른 OS 배포 | Linux·macOS는 PyPI(pip)로, exe는 Windows만 | PyPI 준비 완료, 첫 업로드 대기 |
 
@@ -121,7 +121,7 @@ RacePlan은 Dijkstra, A*, Hybrid A*와 사용자 플래너를 **같은 지도·�
 1. 연구 트랙: 보류(2026-12-03, C절 재개 조건). T1·T2 완료, T3 첫 단위(기능 브랜치 병합·LICENSE MIT·v0.1.0 릴리스) 완료.
 2. T3 다음 단위: 깨끗한 PC 검증(사용자 직접, 실패하면 다음 패치), PyPI 첫 업로드(Trusted Publisher 등록, `docs/RELEASING.md`),
    그다음 보완 단계. 편집기(12-04)와 0.3.0 애자일 단계(12-05)는 완료. 터미널 패널은 보류 권장 유지.
-3. 추종기 선택: 사용자가 전체 진행으로 결정(12-06), 구현 완료. 다음 릴리스(0.4.0) 여부는 사용자 결정.
+3. 추종기 선택: 구현·`v0.4.0` 공개 완료(12-06). 깨끗한 PC 검증은 2와 같이 남음.
 
 ## 자원 소진 현황
 

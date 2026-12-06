@@ -182,3 +182,15 @@ main `44ae339`(배포 기반·seed 지도·job 수정·LICENSE 병합 뒤)를 �
   `5c6732daab9be68621015ceb4bcfc8848650a08b1253e8c156535cda5d4acd75`(Release에서 다시 받아 일치), 28.0 MiB.
 - 확인: 깨끗한 환경 흉내 `watch --once` 2회 성공(0), exe 탐색기에서 리더보드·에피소드 표 새 머리글과 실행 비교 표 ①②③ 묶음 머리글.
   나머지 항목과 미확인은 0.3.0 기록과 같다.
+
+### 기록: 0.4.0 공개 릴리스 (2026-12-06, GitHub Release `v0.4.0`, Windows 11 x64, 개발 PC)
+
+- 추종기 선택(6종, planner × 추종기 조합, 사용자 조향 규칙). 태그 `v0.4.0` = `c056422`. 첨부 zip은 그 커밋의 CI 산출물
+  (run 47602587244, `BUILD-INFO.txt`: RacePlan 0.4.0, 커밋 `c056422`, osqp 1.1.3·scipy 1.18.1). sha256
+  `4026b1e35d8bc7e44686e786178f71a66a400981ece345b1b20c1fa8869af743`(Release에서 다시 받아 일치), 56.2 MiB(MPC 의존성으로 커짐).
+- 확인: 공백·한글 폴더, PATH=System32·PYTHON* 제거 환경에서 `watch --once --trackers pure_pursuit stanley mpc --custom-tracker
+  examples/my_steering.py:MySteering` 성공(0, 4 단위 모두 도달). exe 탐색기에서 그 실행의 단위 4개와 "MPC (조향+가속)" 표시.
+- 발견·수정(릴리스 전): 첫 CI exe는 OSQP 백엔드(`osqp.ext_builtin`)가 빠져 `watch`가 시작 때 죽었다 → spec hiddenimports 추가,
+  osqp 로드 실패는 MPC만 비활성(`72b26e4`).
+- 참고: `HOME`·`USERPROFILE`까지 지운 환경에서는 기본 결과 폴더(`Path.home()`)를 못 정해 시작하지 않는다. 실제 Windows에서는 항상
+  설정되어 있어 이번 확인에서는 남겼다. 나머지 항목과 미확인은 0.3.0 기록과 같다.

@@ -120,7 +120,7 @@ origin에 올렸다.
      main 병합. 추종기 6종(MPC는 선택 의존성 `raceplan[mpc]` = OSQP, exe 포함), planner × 추종기 조합, 추종기 A/B 실행 비교,
      사용자 조향 규칙(`--custom-tracker`, `tracker_error` 격리), 탐색기 전부. 기본 동작은 main 시점 golden과 같음을 테스트로 고정.
      기본 게인은 seed_maps 600–603(새로 노출)과 손 지도 2개에서 골랐다(`docs/TRACKERS.md` 3절). 전체 pytest 417 passed·2 skipped.
-     릴리스(0.4.0)는 하지 않았다(사용자 결정).
+     릴리스: 사용자 지시 "ㅇㅇ 0.4.0으로 릴리스 진행해줘"로 `v0.4.0` = `c056422`(Latest), 기록은 `docs/WINDOWS_EXE.md` "기록: 0.4.0".
 
 이하 1–3은 끝난 연구·정책 항목의 이력이다.
 
