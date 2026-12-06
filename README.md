@@ -9,7 +9,9 @@
 **같은 차량·같은 추종기·같은 잡음에서 경로계획 알고리즘만 바꿔 실제로 달려 보고 비교하는 2D 주행 시뮬레이터입니다.**
 Dijkstra, A*, Hybrid A*와 직접 만든 플래너를 한 번에 돌리고, 계획 경로와 실제 주행 결과를 저장해 브라우저 탐색기로 비교합니다.
 
-![RacePlan 탐색기: 리더보드, 지도 위 동시 주행, Inspector](docs/images/guide/04-results.webp)
+![RacePlan 탐색기 작동 화면: 세 planner가 같은 지도를 동시에 주행하고 리더보드·Inspector 시계열이 시각에 맞춰 움직임](docs/images/guide/replay.gif)
+
+<sub>데모 시나리오에서 Dijkstra·A*·Hybrid A*를 같은 seed로 주행한 결과를 탐색기 타임라인으로 재생한 화면(1.5배속).</sub>
 
 > 라이선스는 [MIT](LICENSE)입니다. 참고한 논문과 사용한 오픈소스는
 > 아래 11절에 모두 적었습니다.

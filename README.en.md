@@ -10,7 +10,9 @@
 how each one actually drives.** Run Dijkstra, A*, Hybrid A* and your own planner together, save planned paths and
 driven trajectories, and compare them in a browser explorer.
 
-![The RacePlan explorer: leaderboard, synchronized driving, Inspector](docs/images/guide/04-results.webp)
+![The RacePlan explorer at work: three planners drive the same map together while the leaderboard and Inspector time series follow the timeline](docs/images/guide/replay.gif)
+
+<sub>Dijkstra, A* and Hybrid A* driven with the same seed on the demo scenario, replayed on the explorer timeline (1.5× speed).</sub>
 
 > Licensed under [MIT](LICENSE). All referenced papers and open-source components are listed in
 > section 11 below.
