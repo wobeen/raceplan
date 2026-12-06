@@ -1,7 +1,7 @@
 """Development defaults shared by command-line smoke experiments."""
 
 from raceplan.common import VehicleGeometry
-from raceplan.controllers import PIDConfig, PurePursuitConfig
+from raceplan.controllers import DEFAULT_TRACKER, TRACKERS, PIDConfig, PurePursuitConfig, TrackerConfig
 from raceplan.planners import HybridAStarConfig, HybridAStarPlanner
 from raceplan.planners.hybrid_primitives import MotionPrimitiveConfig
 from raceplan.simulator import SimulationConfig
@@ -48,6 +48,33 @@ def baseline_tracker_config() -> PurePursuitConfig:
             output_max=2.0,
             integral_limit=2.0,
         ),
+    )
+
+
+def tracker_config(kind: str = DEFAULT_TRACKER, params: object = None) -> PurePursuitConfig | TrackerConfig:
+    """Settings for one tracker kind; every kind shares the baseline speed and steering limits.
+
+    ``pure_pursuit`` returns ``baseline_tracker_config()`` unchanged so default runs stay identical.
+    """
+
+    baseline = baseline_tracker_config()
+    if kind == DEFAULT_TRACKER:
+        if params is not None:
+            raise ValueError("pure_pursuit uses the baseline settings; use adaptive_pure_pursuit to tune lookahead")
+        return baseline
+    spec = TRACKERS.get(kind)
+    if spec is None:
+        raise ValueError(f"unknown tracker kind: {kind!r}; choose from {', '.join(TRACKERS)}")
+    if params is None and spec.params_type is not None:
+        params = spec.params_type()
+    return TrackerConfig(
+        kind=kind,
+        target_speed=baseline.target_speed,
+        max_steering_angle=baseline.max_steering_angle,
+        speed_pid=baseline.speed_pid,
+        approach_distance=baseline.approach_distance,
+        approach_min_speed=baseline.approach_min_speed,
+        params=params,
     )
 
 
